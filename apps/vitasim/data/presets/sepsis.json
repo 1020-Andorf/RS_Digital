@@ -1,0 +1,126 @@
+{
+  "name": "Sepsis",
+  "description": "Tachykarder, hypotensiver, febriler Ausgangszustand",
+  "values": {
+    "hr": 118,
+    "spo2": 94,
+    "rr": 24,
+    "systolic": 92,
+    "diastolic": 55,
+    "temp": 39.1,
+    "etco2": 4.2,
+    "glucose": 145
+  },
+  "rhythm": "sinus",
+  "images": [],
+  "instructorText": "",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Kreislauf dekompensiert",
+      "description": "Die Sepsis führt zu zunehmender Hypotonie und Tachykardie.",
+      "duration": 45,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 138,
+        "spo2": 91,
+        "rr": 30,
+        "systolic": 72,
+        "diastolic": 40,
+        "temp": 39.2,
+        "etco2": 3.6,
+        "glucose": 155
+      }
+    },
+    {
+      "name": "Therapie zeigt Wirkung",
+      "description": "Kreislauf und Atemarbeit bessern sich schrittweise.",
+      "duration": 90,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 104,
+        "spo2": 96,
+        "rr": 20,
+        "systolic": 108,
+        "diastolic": 66,
+        "temp": 38.6,
+        "etco2": 4.3,
+        "glucose": 140
+      }
+    }
+  ],
+  "sample": {
+    "S": "",
+    "A": "",
+    "M": "",
+    "P": "",
+    "L": "",
+    "E": "",
+    "R": ""
+  },
+  "eventCards": [
+    {
+      "name": "Kreislauf dekompensiert",
+      "category": "Patient",
+      "description": "Die Sepsis führt zu zunehmender Hypotonie und Tachykardie.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Therapie zeigt Wirkung",
+      "category": "Patient",
+      "description": "Kreislauf und Atemarbeit bessern sich schrittweise.",
+      "action": "custom:1",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "measureReactions": {
+    "Sauerstoffgabe": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "i.v. Zugang": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "AML Applikation": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "libraryText": "Tachykarder, hypotensiver, febriler Ausgangszustand",
+  "caseText": "Tachykarder, hypotensiver, febriler Ausgangszustand",
+  "autoTriggers": []
+}

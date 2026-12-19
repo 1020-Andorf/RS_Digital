@@ -1,0 +1,1742 @@
+[
+  {
+    "id": "mw620-thoraxschmerz",
+    "title": "Thoraxschmerz",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Thorakale Schmerzen sind ein Symptom mit kardialen und extrakardialen Ursachen. Weder Intensität noch Lokalisation schließen eine zeitkritische Ursache sicher aus.</p><h2>Medizinische Hintergründe</h2><p>Myokardischämie, Aortenerkrankung, Lungenembolie, Pneumothorax und Ösophaguserkrankungen können sich überlappen; vegetative Symptome sind möglich.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Akutes Koronarsyndrom, akutes Aortensyndrom, Lungenembolie, Pneumothorax, muskuloskelettaler Schmerz</p><h2>Rettungsdienstliche Beurteilung</h2><p>Ein 12-Kanal-EKG liefert wichtige Hinweise, ein unauffälliger Einzelbefund schließt ein ACS jedoch nicht aus.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Kreislaufinstabilität</li><li>plötzlicher Vernichtungsschmerz</li><li>Dyspnoe oder Synkope</li><li>neue neurologische Ausfälle</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Wann begann der Schmerz und wie entwickelte er sich?</li><li>Ausstrahlung, Charakter, Belastungsbezug?</li><li>Begleitsymptome und kardiovaskuläre Risikofaktoren?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-synkope-kollaps",
+    "title": "Synkope / Kollaps",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine Synkope ist ein vorübergehender Bewusstseinsverlust infolge globaler zerebraler Minderperfusion, typischerweise mit rascher Erholung.</p><h2>Medizinische Hintergründe</h2><p>Reflexsynkope, Orthostase und kardiale Rhythmus- oder Strukturprobleme unterscheiden sich hinsichtlich ihres Risikoprofils.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Vasovagale Synkope, orthostatische Hypotonie, Brady-/Tachyarrhythmie, strukturelle Herzerkrankung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Ereignisablauf, Bewusstseinsdauer, Verletzungen, Vitalwerte und EKG helfen bei der Risikoeinschätzung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Synkope unter Belastung</li><li>Brustschmerz oder Herzrasen</li><li>familiärer plötzlicher Herztod</li><li>anhaltende Verwirrtheit</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Prodromi wie Schwindel, Übelkeit oder Sehstörungen?</li><li>Lagewechsel oder Belastung?</li><li>Medikamente, Vorerkrankungen und Zeugenbericht?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-palpitationen-herzrasen",
+    "title": "Palpitationen / Herzrasen",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Palpitationen sind subjektiv wahrgenommene Herzschläge, etwa als schnell, unregelmäßig oder besonders kräftig.</p><h2>Medizinische Hintergründe</h2><p>Sinustachykardie kann eine physiologische Reaktion sein; supraventrikuläre und ventrikuläre Arrhythmien unterscheiden sich in ihrer Gefährdung.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Sinustachykardie, Vorhofflimmern, supraventrikuläre Tachykardie, ventrikuläre Tachykardie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Pulsfrequenz, Regelmäßigkeit, Perfusion und Rhythmusstreifen beziehungsweise EKG gemeinsam betrachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Synkope</li><li>Hypotonie</li><li>Thoraxschmerz</li><li>schwere Atemnot</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Plötzlicher Beginn und Ende?</li><li>Regelmäßig oder unregelmäßig?</li><li>Bekannte Arrhythmien, Medikamente oder Stimulanzien?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-bradykardie",
+    "title": "Bradykardie",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine Bradykardie bezeichnet eine langsame Herzfrequenz. Klinische Bedeutung entsteht vor allem bei unzureichender Organperfusion.</p><h2>Medizinische Hintergründe</h2><p>Sinusknotenstörung, AV-Überleitungsblock, Medikamente oder metabolische Ursachen können den Herzrhythmus verlangsamen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>AV-Block, Sinusbradykardie, Medikamenteneffekt, Hypoxie, Hyperkaliämie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Entscheidend ist die Kombination aus EKG, Blutdruck, Bewusstsein und klinischen Perfusionszeichen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Hypotonie</li><li>Synkope</li><li>Brustschmerz</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Schwindel oder Kollaps?</li><li>Betablocker oder andere frequenzsenkende Medikamente?</li><li>Kürzliche Erkrankung oder Elektrolytprobleme?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hypotonie-schockzeichen",
+    "title": "Hypotonie / Schockzeichen",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Schock bedeutet eine kritische Störung der Gewebeperfusion und kann bei anfangs normalem Blutdruck bestehen.</p><h2>Medizinische Hintergründe</h2><p>Hypovolämie, Pumpversagen, Vasodilatation und mechanische Flussbehinderung führen über unterschiedliche Wege zur Minderperfusion.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Hypovolämischer, kardiogener, distributiver oder obstruktiver Schock</p><h2>Rettungsdienstliche Beurteilung</h2><p>Hautperfusion, mentaler Status, Puls, Atmung, Temperatur und Verlauf sind zusammen aussagekräftiger als ein einzelner Messwert.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Bewusstseinsabnahme</li><li>kaltschweißige oder marmorierte Haut</li><li>schwere Dyspnoe</li><li>rasche Verschlechterung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Blutungs- oder Flüssigkeitsverlust?</li><li>Fieber, Allergie, Brustschmerz?</li><li>Medikamente, Vorerkrankungen und zeitlicher Verlauf?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hypertonie-mit-akuten-beschwerden",
+    "title": "Hypertonie mit akuten Beschwerden",
+    "group": "Kreislauf",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein hoher Blutdruck allein ist nicht mit einem hypertensiven Notfall gleichzusetzen. Entscheidend sind Hinweise auf akute Organschädigung.</p><h2>Medizinische Hintergründe</h2><p>Akut erhöhter Gefäßwiderstand kann mit zerebralen, kardialen, renalen oder vaskulären Komplikationen einhergehen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Hypertensive Entgleisung, Schlaganfall, ACS, Aortensyndrom, Lungenödem</p><h2>Rettungsdienstliche Beurteilung</h2><p>Wiederholte korrekt durchgeführte Messungen sowie neurologische und kardiopulmonale Befunde einordnen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neue neurologische Ausfälle</li><li>Brust- oder Rückenschmerz</li><li>akute Atemnot</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Kopfschmerz oder Sehstörung?</li><li>Medikamenteneinnahme und -pause?</li><li>Verlauf und bekannte Blutdruckwerte?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akutes-koronarsyndrom",
+    "title": "Akutes Koronarsyndrom",
+    "group": "Kreislauf",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Das akute Koronarsyndrom umfasst klinische Zustände durch akute myokardiale Ischämie, darunter STEMI und NSTE-ACS.</p><h2>Medizinische Hintergründe</h2><p>Eine Plaqueruptur oder -erosion kann eine Koronarthrombose auslösen; der resultierende Sauerstoffmangel schädigt Herzmuskel.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Myokardinfarkt, instabile Angina pectoris; abzugrenzen von Aortensyndrom, Lungenembolie und anderen Thoraxschmerzursachen</p><h2>Rettungsdienstliche Beurteilung</h2><p>Symptome, 12-Kanal-EKG und im Krankenhaus Biomarker werden gemeinsam beurteilt; atypische Verläufe sind möglich.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Anhaltende Schmerzen mit Instabilität</li><li>Rhythmusstörung</li><li>akute Dyspnoe</li><li>Synkope</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Beginn, Dauer und Begleitsymptome?</li><li>Vorbekannte KHK und Interventionen?</li><li>Antikoagulanzien oder andere Medikamente?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akute-herzinsuffizienz-lungenodem",
+    "title": "Akute Herzinsuffizienz / Lungenödem",
+    "group": "Kreislauf",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Bei akuter Herzinsuffizienz kann das Herz die notwendige Kreislaufleistung nicht ausreichend bereitstellen; pulmonale Stauung ist eine mögliche Folge.</p><h2>Medizinische Hintergründe</h2><p>Erhöhter linksventrikulärer Füllungsdruck begünstigt Flüssigkeitsverlagerung in das Lungeninterstitium und erschwert den Gasaustausch.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Akutes kardiales Lungenödem, Exazerbation einer chronischen Herzinsuffizienz; Differenzialdiagnosen sind COPD und Pneumonie.</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemarbeit, Sauerstoffsättigung, Blutdruck, Auskultation und Begleiterkrankungen gemeinsam beurteilen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schwere Atemnot</li><li>Erschöpfung</li><li>Hypoxämie</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Orthopnoe oder nächtliche Atemnot?</li><li>Gewichtszunahme, Ödeme?</li><li>Bekannte Herzinsuffizienz und Medikamenteneinnahme?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-herzrhythmusstorungen",
+    "title": "Herzrhythmusstörungen",
+    "group": "Kreislauf",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Herzrhythmusstörungen umfassen Abweichungen der Frequenz, Regelmäßigkeit oder Erregungsleitung und können harmlos bis lebensbedrohlich sein.</p><h2>Medizinische Hintergründe</h2><p>Störungen der Impulsbildung und -leitung verändern die kardiale Auswurfleistung, insbesondere bei sehr hohen oder niedrigen Frequenzen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Vorhofflimmern, AV-Block, supraventrikuläre oder ventrikuläre Tachykardie</p><h2>Rettungsdienstliche Beurteilung</h2><p>EKG und klinische Stabilität gehören zusammen; die elektrische Diagnose allein beschreibt nicht die Kreislaufwirkung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Synkope</li><li>Thoraxschmerz</li><li>Schockzeichen</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Neu oder bekannt?</li><li>Abrupter Beginn?</li><li>Medikamente, Schilddrüsenerkrankung, Herzkrankheiten?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-herz-kreislauf-physiologie",
+    "title": "Herz-Kreislauf-Physiologie",
+    "group": "Kreislauf",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Das Herz erzeugt einen gerichteten Blutfluss durch Körper- und Lungenkreislauf; Druck, Volumen und Gefäßwiderstand bestimmen die Organperfusion.</p><h2>Medizinische Hintergründe</h2><p>Herzzeitvolumen ergibt sich aus Herzfrequenz und Schlagvolumen. Vorlast, Nachlast und Kontraktilität beeinflussen das Schlagvolumen.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: Herzinsuffizienz, Schock, Rhythmusstörungen, Blutdruckregulation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: Perfusionszeichen, Pulsqualität, Blutdruck und deren Grenzen als Einzelparameter verstehen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-dyspnoe",
+    "title": "Dyspnoe",
+    "group": "Atmung",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Dyspnoe ist das subjektive Gefühl erschwerter Atmung und kann pulmonale, kardiale, metabolische oder psychische Ursachen haben.</p><h2>Medizinische Hintergründe</h2><p>Atemwegswiderstand, Compliance, Gasaustausch und zentraler Atemantrieb beeinflussen die Atemarbeit.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Asthma, COPD-Exazerbation, Lungenödem, Pneumonie, Lungenembolie, metabolische Azidose</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemfrequenz, Atemarbeit, Sprechfähigkeit, Auskultation, Vigilanz und Sättigung gemeinsam beurteilen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Stridor</li><li>Erschöpfung oder Bewusstseinsabnahme</li><li>schwere Hypoxämie</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Plötzlich oder allmählich?</li><li>Husten, Fieber, Brustschmerz?</li><li>Bekannte Atemwegserkrankung und bisherige Medikation?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-stridor-atemwegsverlegung",
+    "title": "Stridor / Atemwegsverlegung",
+    "group": "Atmung",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Stridor weist auf eine turbulente Luftströmung bei Verengung der oberen Atemwege hin und ist potenziell zeitkritisch.</p><h2>Medizinische Hintergründe</h2><p>Fremdkörper, allergisches Ödem, Infektion, Trauma oder anatomische Veränderungen können den Luftweg verengen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Fremdkörperaspiration, Anaphylaxie, Epiglottitis, Larynxödem</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemwegsdurchgängigkeit und Atemarbeit haben Priorität; bei instabilem Verlauf ist rasche Eskalation wichtig.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Zunehmender Stridor</li><li>Speichelfluss und Schluckunfähigkeit</li><li>Zyanose</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Plötzlicher Beginn beim Essen?</li><li>Allergenkontakt?</li><li>Fieber oder Halsbeschwerden?</li><li>Veränderung der Stimme?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hypoxamie-zyanose",
+    "title": "Hypoxämie / Zyanose",
+    "group": "Atmung",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Hypoxämie bezeichnet einen verminderten Sauerstoffgehalt im arteriellen Blut; sichtbare Zyanose kann auftreten, muss aber nicht.</p><h2>Medizinische Hintergründe</h2><p>Ventilations-Perfusions-Mismatch, Shunt, Diffusionsstörung oder Hypoventilation können die Oxygenierung beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Pneumonie, Lungenödem, schwere Obstruktion, Pneumothorax, Kreislaufstörung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Pulsoxymetrie kann durch Durchblutung, Bewegung und Messbedingungen beeinflusst werden und ersetzt nicht die klinische Beurteilung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Zunehmende Atemarbeit</li><li>Verwirrtheit</li><li>schwere Dyspnoe</li><li>schlechte Perfusion</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Seit wann besteht die Veränderung?</li><li>Lungenerkrankung oder Exposition?</li><li>Messbedingungen und Verlauf?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-husten-auswurf",
+    "title": "Husten / Auswurf",
+    "group": "Atmung",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Husten ist ein Schutzreflex zur Reinigung der Atemwege; Dauer, Charakter und Begleitsymptome helfen bei der Einordnung.</p><h2>Medizinische Hintergründe</h2><p>Entzündung, Sekret, Reizung oder mechanische Veränderungen aktivieren bronchiale und laryngeale Rezeptoren.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Infektion, Asthma, COPD, Herzinsuffizienz, Aspiration</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemnot, Fieber, Sättigung, Atemgeräusche und Allgemeinzustand beurteilen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Bluthusten</li><li>schwere Atemnot</li><li>Bewusstseinsstörung</li><li>Kreislaufprobleme</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Trocken oder produktiv?</li><li>Dauer und Farbe des Sputums?</li><li>Fieber, Kontaktpersonen, bekannte Erkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hamoptyse-bluthusten",
+    "title": "Hämoptyse / Bluthusten",
+    "group": "Atmung",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Hämoptyse ist das Abhusten von Blut aus den unteren Atemwegen; Ursache und Ausmaß sind unterschiedlich.</p><h2>Medizinische Hintergründe</h2><p>Schädigung bronchialer oder pulmonaler Gefäße kann Blutungen in das Bronchialsystem verursachen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Infektion, Bronchiektasen, Tumor, Lungenembolie, Gerinnungsstörung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Blutmenge, Atemwegssituation, respiratorische Funktion und hämodynamischen Zustand beachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Größere Blutmengen</li><li>Atemwegsgefährdung</li><li>Hypoxie</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Blut im Husten oder Erbrechen?</li><li>Menge und Dauer?</li><li>Antikoagulation, Infekte und Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-asthma-bronchiale-exazerbation",
+    "title": "Asthma bronchiale / Exazerbation",
+    "group": "Atmung",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Asthma ist eine chronisch entzündliche Atemwegserkrankung mit variabler bronchialer Obstruktion und häufig wechselnden Symptomen.</p><h2>Medizinische Hintergründe</h2><p>Bronchokonstriktion, Schleimhautödem und Schleimproduktion erhöhen den Atemwegswiderstand.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Akuter Asthmaanfall; abzugrenzen von COPD, Anaphylaxie, Fremdkörper und kardialer Dyspnoe</p><h2>Rettungsdienstliche Beurteilung</h2><p>Exspiratorisches Giemen ist häufig; ein kaum hörbares Atemgeräusch bei schwerer Erschöpfung kann alarmierend sein.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Sprechunfähigkeit</li><li>Erschöpfung</li><li>Bewusstseinsstörung</li><li>kaum hörbarer Luftstrom</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Auslöser, frühere schwere Anfälle?</li><li>Inhalatoren und deren Wirkung?</li><li>Allergien, Infektsymptome?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-copd-exazerbation",
+    "title": "COPD-Exazerbation",
+    "group": "Atmung",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine COPD-Exazerbation ist eine akute Verschlechterung respiratorischer Symptome über die üblichen täglichen Schwankungen hinaus.</p><h2>Medizinische Hintergründe</h2><p>Chronische Atemwegsobstruktion und Überblähung erschweren die Ausatmung; Infektionen können die Belastung erhöhen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>COPD-Exazerbation, Pneumonie, Herzinsuffizienz, Lungenembolie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemarbeit, mentale Verfassung, Sättigung und Verlauf beachten; auch Hyperkapnie kann klinisch relevant sein.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Zunehmende Somnolenz</li><li>Erschöpfung</li><li>schwere Dyspnoe</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Baseline-Sättigung und Sauerstofftherapie?</li><li>Änderung von Sputum oder Husten?</li><li>Medikamente und frühere Klinikaufenthalte?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-pneumonie",
+    "title": "Pneumonie",
+    "group": "Atmung",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Die Pneumonie ist eine Entzündung des Lungenparenchyms, meist infektiös bedingt, und kann die Oxygenierung beeinträchtigen.</p><h2>Medizinische Hintergründe</h2><p>Entzündliches Exsudat in den Alveolen verschlechtert Ventilation und Gasaustausch; eine systemische Reaktion kann hinzukommen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Bakterielle oder virale Pneumonie; abzugrenzen von Herzinsuffizienz, Lungenembolie und anderen Infekten</p><h2>Rettungsdienstliche Beurteilung</h2><p>Fieber muss nicht vorliegen, besonders bei älteren oder immunsupprimierten Menschen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Tachypnoe</li><li>Hypoxämie</li><li>Verwirrtheit</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Husten, Auswurf und Fieber?</li><li>Verlauf der Atemnot?</li><li>Immunsuppression, Pflegebedürftigkeit und Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-pneumothorax",
+    "title": "Pneumothorax",
+    "group": "Atmung",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Bei einem Pneumothorax gelangt Luft in den Pleuraspalt; dadurch kann die betroffene Lunge teilweise oder vollständig kollabieren.</p><h2>Medizinische Hintergründe</h2><p>Der Druckausgleich zwischen Pleuraspalt und Umgebung wird gestört; bei Spannungspneumothorax kommt es zusätzlich zu Kreislaufbeeinträchtigung.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Spontanpneumothorax, traumatischer Pneumothorax, Spannungspneumothorax</p><h2>Rettungsdienstliche Beurteilung</h2><p>Plötzlicher einseitiger Schmerz, Atemnot und asymmetrische Auskultationsbefunde können Hinweise geben.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Hypotonie</li><li>schwere Dyspnoe</li><li>zunehmende Hypoxie</li><li>rasche Verschlechterung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Trauma oder vorbestehende Lungenerkrankung?</li><li>Plötzlicher Beginn?</li><li>Vorherige Pneumothoraces?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-atmungsphysiologie-gasaustausch",
+    "title": "Atmungsphysiologie / Gasaustausch",
+    "group": "Atmung",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ventilation bewegt Luft in die Alveolen, während Perfusion das Blut durch das pulmonale Kapillarbett transportiert.</p><h2>Medizinische Hintergründe</h2><p>Gasaustausch ist von Ventilations-Perfusions-Verhältnis, Diffusionsstrecke und alveolärer Ventilation abhängig.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: Hypoxämie, Hyperkapnie, Pneumonie, COPD, Lungenembolie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: Unterschied zwischen Oxygenierungsstörung und Ventilationsstörung sowie Grenzen der Pulsoxymetrie.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-bewusstseinsstorung",
+    "title": "Bewusstseinsstörung",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine akute Änderung von Vigilanz oder Bewusstsein ist ein unspezifisches, aber potenziell kritisches Symptom.</p><h2>Medizinische Hintergründe</h2><p>Zerebrale Durchblutung, Glukoseversorgung, Oxygenierung, Stoffwechsel und toxische Einflüsse können die neuronale Funktion beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Hypoglykämie, Schlaganfall, Intoxikation, Infektion, Krampfanfall, Hypoxie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Bewusstseinslage wiederholt dokumentieren; Glukose, Atmung, Kreislauf und fokale Defizite beurteilen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Fehlende Schutzreflexe</li><li>Krampfaktivität</li><li>fokale Ausfälle</li><li>Ateminsuffizienz</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Zeitpunkt zuletzt unauffällig?</li><li>Medikamente, Diabetes, Trauma, Alkohol oder Drogen?</li><li>Zeugenbericht?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-fokale-lahmung-sprachstorung",
+    "title": "Fokale Lähmung / Sprachstörung",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Plötzlich neu aufgetretene fokal-neurologische Symptome sind ein Warnsignal für zerebrovaskuläre Erkrankungen.</p><h2>Medizinische Hintergründe</h2><p>Durchblutungsstörungen oder Blutungen in bestimmten Hirnarealen verursachen regional passende Defizite.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Ischämischer Schlaganfall, Hirnblutung, postiktale Parese, Hypoglykämie</p><h2>Rettungsdienstliche Beurteilung</h2><p>FAST-orientierte Untersuchung, Symptombeginn und Glukosewert sind wichtige Bestandteile der Ersteinschätzung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neue Hemiparese</li><li>Aphasie</li><li>Blickabweichung</li><li>Bewusstseinsabnahme</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Wann zuletzt symptomfrei?</li><li>Antikoagulanzien?</li><li>Vorherige Schlaganfälle oder ähnliche Episoden?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-krampfanfall",
+    "title": "Krampfanfall",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein epileptischer Anfall ist eine vorübergehende klinische Manifestation abnormer neuronaler Aktivität; nicht jede motorische Episode ist epileptisch.</p><h2>Medizinische Hintergründe</h2><p>Entladungen neuronaler Netzwerke können motorische, sensible, autonome oder Bewusstseinsveränderungen auslösen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Epilepsie, Hypoglykämie, Intoxikation, zerebrale Läsion, Fieberkrampf</p><h2>Rettungsdienstliche Beurteilung</h2><p>Anfallsdauer, Erholung, Atmung, Verletzungen und Glukose erfassen; Status epilepticus ist zeitkritisch.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Anhaltender Anfall</li><li>Serien ohne Erholung</li><li>Atemprobleme</li><li>schwere Verletzung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Erster Anfall?</li><li>Dauer und Verlauf?</li><li>Medikamente, Auslöser, Schwangerschaft, bekannte Epilepsie?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akuter-kopfschmerz",
+    "title": "Akuter Kopfschmerz",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Kopfschmerz hat häufig gutartige Ursachen, kann aber selten Ausdruck einer gefährlichen intrakraniellen Erkrankung sein.</p><h2>Medizinische Hintergründe</h2><p>Meningeale Reizung, Gefäßpathologien oder intrakranielle Druckveränderungen können Schmerz auslösen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Migräne, Spannungskopfschmerz, Subarachnoidalblutung, Meningitis</p><h2>Rettungsdienstliche Beurteilung</h2><p>Plötzlichkeit, Intensitätsmaximum, neurologischen Status und Begleitsymptome beachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Donnerschlagbeginn</li><li>neue neurologische Ausfälle</li><li>Fieber mit Meningismus</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Beginn und maximaler Schmerzzeitpunkt?</li><li>Bekannte Kopfschmerzen?</li><li>Fieber, Trauma, Antikoagulation?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akuter-schwindel-gleichgewichtsstorung",
+    "title": "Akuter Schwindel / Gleichgewichtsstörung",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Schwindel beschreibt unterschiedliche Wahrnehmungen von Drehung, Schwanken oder Benommenheit.</p><h2>Medizinische Hintergründe</h2><p>Vestibuläre, zentrale, kardiovaskuläre und metabolische Ursachen unterscheiden sich in Mechanismus und Risiko.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Peripher-vestibuläre Störung, Schlaganfall im hinteren Kreislauf, Orthostase, Arrhythmie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Gangbild, Augenbewegungen, neurologische Begleitzeichen und zeitliches Muster erfassen; einzelne Tests benötigen Ausbildung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neue Gangunfähigkeit</li><li>Doppelbilder</li><li>Dysarthrie</li><li>fokale Ausfälle</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Dauerhaft oder anfallsweise?</li><li>Lage- oder bewegungsabhängig?</li><li>Neurologische oder kardiale Begleitsymptome?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-verwirrtheit-delir",
+    "title": "Verwirrtheit / Delir",
+    "group": "Neurologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein Delir ist eine akute, fluktuierende Störung von Aufmerksamkeit und Kognition, meist mit zugrunde liegendem Auslöser.</p><h2>Medizinische Hintergründe</h2><p>Infektionen, Medikamente, Stoffwechselstörungen und Organinsuffizienz können Gehirnfunktionen vorübergehend beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Delir, Demenz, Intoxikation, Hypoxie, Hypoglykämie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Veränderung gegenüber dem Ausgangszustand ist entscheidend; Vitalwerte, Glukose und Medikamentenanamnese prüfen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neu aufgetretene Vigilanzstörung</li><li>Fieber mit Instabilität</li><li>fokale Defizite</li><li>Ateminsuffizienz</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Was ist der Normalzustand?</li><li>Seit wann anders?</li><li>Neue Medikamente, Flüssigkeitsmangel oder Infektsymptome?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-ischamischer-schlaganfall",
+    "title": "Ischämischer Schlaganfall",
+    "group": "Neurologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein ischämischer Schlaganfall entsteht durch eine unzureichende Durchblutung von Hirngewebe und führt zu akuten neurologischen Ausfällen.</p><h2>Medizinische Hintergründe</h2><p>Arterieller Verschluss oder hochgradige Minderperfusion verursacht eine zeitabhängige Gewebeschädigung.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Hirninfarkt; abzugrenzen von Blutung, Hypoglykämie, Migräne und postiktalen Defiziten</p><h2>Rettungsdienstliche Beurteilung</h2><p>Zeitpunkt zuletzt neurologisch unauffällig und dokumentierte Defizite sind für die weitere Versorgung zentral.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neue Lähmung</li><li>Aphasie</li><li>Sehverlust</li><li>Bewusstseinsabnahme</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Symptombeginn oder Last-known-well?</li><li>Antikoagulation?</li><li>Vorherige Defizite und selbstständiges Funktionsniveau?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-intrakranielle-blutung",
+    "title": "Intrakranielle Blutung",
+    "group": "Neurologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine Blutung im Schädelinneren kann intrazerebral, subarachnoidal oder traumatisch bedingt sein.</p><h2>Medizinische Hintergründe</h2><p>Blutansammlung und entzündliche Reaktionen können Hirngewebe schädigen und intrakraniellen Druck erhöhen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Intrazerebrale Blutung, Subarachnoidalblutung, Subduralhämatom</p><h2>Rettungsdienstliche Beurteilung</h2><p>Klinisch ist eine sichere Unterscheidung vom Hirninfarkt ohne Bildgebung meist nicht möglich.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Akute Bewusstseinsstörung</li><li>Donnerschlagkopfschmerz</li><li>Krampfanfall</li><li>neurologisches Defizit</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Plötzlicher Beginn?</li><li>Kopftrauma?</li><li>Blutverdünner, Hypertonie, vorherige Ereignisse?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-epilepsie-status-epilepticus",
+    "title": "Epilepsie / Status epilepticus",
+    "group": "Neurologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Epilepsie beschreibt eine erhöhte Neigung zu wiederkehrenden unprovozierten Anfällen; ein anhaltender Anfall stellt einen Notfall dar.</p><h2>Medizinische Hintergründe</h2><p>Anhaltende neuronale Entladung kann zu metabolischer Belastung, Atemproblemen und sekundären Verletzungen führen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Fokale oder generalisierte Epilepsie, symptomatischer Anfall, psychogener nicht-epileptischer Anfall</p><h2>Rettungsdienstliche Beurteilung</h2><p>Das Beobachten und Dokumentieren von Anfallsdauer und Erholungsphase ist wesentlich.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Anhaltende Krampfaktivität</li><li>wiederholte Anfälle ohne Wiedererlangen des Bewusstseins</li><li>Hypoxie</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Bekannte Anfälle und Therapie?</li><li>Kürzliche Auslassung von Medikamenten?</li><li>Vorangegangenes Trauma, Fieber, Schwangerschaft?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-neurophysiologie-bewusstsein",
+    "title": "Neurophysiologie / Bewusstsein",
+    "group": "Neurologie",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Bewusstsein entsteht durch das Zusammenspiel kortikaler Netzwerke und aktivierender Systeme im Hirnstamm.</p><h2>Medizinische Hintergründe</h2><p>Neuronen kommunizieren mittels elektrischer Signale und Neurotransmitter; Sauerstoff- und Glukosemangel stören die Funktion rasch.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: Bewusstseinsstörung, epileptischer Anfall, Schlaganfall, Intoxikation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: Vigilanz, Orientierung und fokale neurologische Befunde auseinanderhalten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akuter-bauchschmerz",
+    "title": "Akuter Bauchschmerz",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Akuter Bauchschmerz kann viszerale, parietale, vaskuläre oder extraabdominelle Ursachen haben.</p><h2>Medizinische Hintergründe</h2><p>Dehnung, Ischämie, Entzündung oder Peritonealreizung erzeugen unterschiedliche Schmerzmuster.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Appendizitis, Cholezystitis, Pankreatitis, Ileus, Aortenaneurysma, Extrauteringravidität</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lokalisation und Abwehrspannung sind Hinweise, schließen gefährliche Verläufe aber nicht aus.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Kreislaufinstabilität</li><li>harter Bauch</li><li>Synkope</li><li>starke plötzlich einsetzende Schmerzen</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Beginn, Lokalisation und Verlauf?</li><li>Stuhlgang, Erbrechen, Fieber?</li><li>Operationen, Schwangerschaftsmöglichkeit, Medikamente?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-ubelkeit-erbrechen",
+    "title": "Übelkeit / Erbrechen",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Erbrechen ist ein koordinierter Reflex mit gastrointestinalen, zentralnervösen, vestibulären oder metabolischen Auslösern.</p><h2>Medizinische Hintergründe</h2><p>Brechzentrum und periphere afferente Bahnen reagieren unter anderem auf Entzündung, Dehnung, Toxine und intrakranielle Reize.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Gastroenteritis, Ileus, Migräne, ACS, Stoffwechselentgleisung, Intoxikation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Begleitende Schmerzen, Kreislaufsituation, Dehydratation und Bewusstseinslage sind entscheidend.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Blutiges Erbrechen</li><li>schwere Dehydratation</li><li>Bewusstseinsstörung</li><li>starke Bauchschmerzen</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Häufigkeit und Dauer?</li><li>Blut oder galliger Inhalt?</li><li>Medikamente, mögliche Exposition, Flüssigkeitsaufnahme?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-gastrointestinale-blutung",
+    "title": "Gastrointestinale Blutung",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Blutungen im Verdauungstrakt können sich als Hämatemesis, Meläna oder Hämatochezie zeigen.</p><h2>Medizinische Hintergründe</h2><p>Verlust von zirkulierendem Blutvolumen beeinträchtigt die Gewebeperfusion; die sichtbare Blutmenge unterschätzt manchmal den Verlust.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Ulkusblutung, Varizenblutung, Divertikelblutung, Tumorblutung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Stuhl-/Erbrochenencharakter, Vitalwerte, Perfusion und Gerinnungsmedikation erfassen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schockzeichen</li><li>Bewusstseinsstörung</li><li>anhaltende starke Blutung</li><li>Synkope</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Blutungsbeginn und -menge?</li><li>Antikoagulation, Leberkrankheit, Ulkus?</li><li>Schwindel oder Stürze?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hypoglykamie",
+    "title": "Hypoglykämie",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Hypoglykämie bezeichnet einen zu niedrigen Blutzucker und kann neuroglykopene sowie autonome Symptome verursachen.</p><h2>Medizinische Hintergründe</h2><p>Das Gehirn ist auf eine kontinuierliche Energieversorgung angewiesen; adrenerge Gegenregulation führt zu Zittern und Schwitzen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Insulin-/Antidiabetikaeffekt, reduzierte Nahrungsaufnahme, Alkohol, schwere Erkrankung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Glukosemessung bei Bewusstseins- oder Verhaltensänderung ist ein zentraler diagnostischer Schritt.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Krampfanfall</li><li>Bewusstlosigkeit</li><li>fehlende Schluckfähigkeit</li><li>anhaltende Verwirrtheit</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Diabetes und Medikamente?</li><li>Letzte Mahlzeit?</li><li>Sport, Alkoholkonsum, vorangegangene Episoden?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hyperglykamie-metabolische-entgleisung",
+    "title": "Hyperglykämie / metabolische Entgleisung",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ausgeprägte Hyperglykämie kann mit Dehydratation, Ketoazidose oder hyperosmolarem Syndrom einhergehen.</p><h2>Medizinische Hintergründe</h2><p>Insulinmangel fördert Glukoseanstieg, osmotische Diurese und gegebenenfalls Ketonkörperbildung mit Azidose.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Diabetische Ketoazidose, hyperosmolares Syndrom, Stresshyperglykämie</p><h2>Rettungsdienstliche Beurteilung</h2><p>Durst, Polyurie, Dehydratation, Bewusstsein und Atemmuster berücksichtigen; Diagnosesicherung benötigt weitere Laborwerte.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Vigilanzminderung</li><li>Kussmaul-Atmung</li><li>schwere Dehydratation</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Diabetes-Typ und Therapie?</li><li>Infekt, Insulin-Auslassung?</li><li>Erbrechen, Durst, Gewichtsverlust?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-fieber-infektionszeichen",
+    "title": "Fieber / Infektionszeichen",
+    "group": "Abdomen",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Fieber ist Ausdruck einer veränderten zentralen Temperaturregulation und kann, muss aber nicht, bei schwerer Infektion auftreten.</p><h2>Medizinische Hintergründe</h2><p>Zytokine erhöhen den hypothalamischen Sollwert; eine systemische Entzündung kann Kreislauf und Organe beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Virale oder bakterielle Infektion, Sepsis, nichtinfektiöse Entzündung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Gesamtzustand, Atemfrequenz, Blutdruck, Vigilanz und mögliche Infektionsquelle sind wichtiger als Temperatur allein.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Verwirrtheit</li><li>Hypotonie</li><li>Ateminsuffizienz</li><li>marmorierte Haut</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Beginn, möglicher Fokus?</li><li>Antibiotika oder Immunsuppression?</li><li>Kontaktpersonen und Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-sepsis",
+    "title": "Sepsis",
+    "group": "Abdomen",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Sepsis ist eine lebensbedrohliche Organdysfunktion infolge einer fehlregulierten Reaktion auf Infektion.</p><h2>Medizinische Hintergründe</h2><p>Entzündungs- und Gerinnungsprozesse können Mikrozirkulation und Organfunktion beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Sepsis bei pulmonalem, abdominalem, urogenitalem oder anderem Fokus</p><h2>Rettungsdienstliche Beurteilung</h2><p>Sepsis lässt sich präklinisch nicht durch einen Einzelwert sicher bestätigen oder ausschließen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Bewusstseinsänderung</li><li>Hypotonie</li><li>schnelle Atmung</li><li>Zeichen schlechter Perfusion</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Infektionsverdacht und Verlauf?</li><li>Immunsuppression?</li><li>Neue Verwirrtheit oder abnehmende Urinmenge?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-diabetische-ketoazidose",
+    "title": "Diabetische Ketoazidose",
+    "group": "Abdomen",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Die diabetische Ketoazidose ist eine akute Stoffwechselentgleisung mit Ketonkörperbildung und metabolischer Azidose bei unzureichender Insulinwirkung.</p><h2>Medizinische Hintergründe</h2><p>Lipolyse und Ketogenese erhöhen die Säurelast; osmotische Diurese verursacht Wasser- und Elektrolytverluste.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>DKA; abzugrenzen von hyperosmolarer Entgleisung und anderen Azidosen</p><h2>Rettungsdienstliche Beurteilung</h2><p>Klinische Zeichen sind Durst, Erbrechen, Bauchschmerz und vertiefte Atmung; Laborwerte bestätigen die Diagnose.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Vigilanzminderung</li><li>schwere Dehydratation</li><li>Kreislaufinstabilität</li><li>Atemauffälligkeiten</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Insulintherapie?</li><li>Kürzlicher Infekt?</li><li>Beginn von Durst, Erbrechen und Bauchschmerz?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akutes-abdomen-ileus",
+    "title": "Akutes Abdomen / Ileus",
+    "group": "Abdomen",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein akutes Abdomen beschreibt einen potenziell dringlichen Symptomkomplex; der Ileus ist eine mögliche Ursache.</p><h2>Medizinische Hintergründe</h2><p>Mechanische Obstruktion oder funktionelle Darmlähmung kann zu Distension, Erbrechen und Flüssigkeitsverschiebungen führen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Mechanischer oder paralytischer Ileus, Peritonitis, Perforation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Bauchumfang, Schmerzverlauf, Erbrechen, Stuhl-/Windabgang und Kreislauf erfassen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Peritonismus</li><li>Kreislaufinstabilität</li><li>anhaltendes Erbrechen</li><li>starke progressive Schmerzen</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Voroperationen oder Hernien?</li><li>Letzter Stuhl-/Windabgang?</li><li>Koliken oder Dauerschmerz?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-glukosestoffwechsel-und-saure-basen-haushalt",
+    "title": "Glukosestoffwechsel und Säure-Basen-Haushalt",
+    "group": "Abdomen",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Der Organismus reguliert Blutglukose und pH-Wert durch Hormone, Atmung, Nieren und Puffersysteme.</p><h2>Medizinische Hintergründe</h2><p>Insulin und Glukagon steuern Stoffwechselwege; CO₂-Abatmung und renale Ausscheidung beeinflussen den Säure-Basen-Haushalt.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: Hypoglykämie, DKA, Laktatazidose, Hyperventilation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: Ursache und Kompensation einer Azidose unterscheiden und Blutzuckerwerte im Kontext interpretieren.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-flankenschmerz",
+    "title": "Flankenschmerz",
+    "group": "Urologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Flankenschmerz kann aus Niere, Harnleiter, Muskulatur oder benachbarten Strukturen stammen.</p><h2>Medizinische Hintergründe</h2><p>Dehnung des Nierenbeckens, Harnleiterkrampf oder entzündliche Prozesse lösen unterschiedliche Schmerzqualitäten aus.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Ureterstein, Pyelonephritis, muskuloskelettaler Schmerz, Aortenerkrankung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Einseitigkeit, Kolikcharakter, Urinveränderungen, Fieber und Kreislauf beurteilen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Fieber mit Schüttelfrost</li><li>Anurie</li><li>Kreislaufinstabilität</li><li>starke Dauerschmerzen</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Kolikartiger Verlauf?</li><li>Dysurie oder Blut im Urin?</li><li>Bekannte Steine, Schwangerschaft, Infekt?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-harnverhalt",
+    "title": "Harnverhalt",
+    "group": "Urologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Harnverhalt bezeichnet die Unfähigkeit, die gefüllte Harnblase ausreichend zu entleeren.</p><h2>Medizinische Hintergründe</h2><p>Abflussbehinderung oder neurologische Funktionsstörung kann schmerzhafte Blasenüberdehnung verursachen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Prostataobstruktion, Medikamente, neurogene Blasenentleerungsstörung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Unterbauchbeschwerden, Harndrang, letzte Miktion und neurologische Begleitsymptome erfassen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schwere Unterbauchschmerzen</li><li>Fieber und Instabilität</li><li>neue Beinlähmung oder Reithosenanästhesie</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Seit wann keine Miktion?</li><li>Medikamente, urologische Eingriffe?</li><li>Rücken- oder neurologische Symptome?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hamaturie",
+    "title": "Hämaturie",
+    "group": "Urologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Hämaturie bezeichnet Blut im Urin; die Ursachen reichen von Infektionen bis zu Steinen oder Tumoren.</p><h2>Medizinische Hintergründe</h2><p>Blutung aus Niere, ableitenden Harnwegen oder Blase führt zu sichtbarer oder nur mikroskopischer Rotfärbung.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Harnwegsinfekt, Urolithiasis, Tumor, Trauma, Gerinnungsstörung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Urinfarbe allein quantifiziert den Blutverlust nicht; Schmerz, Kreislauf und Harnabfluss beachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Harnverhalt durch Koagel</li><li>Kreislaufinstabilität</li><li>Fieber mit Flankenschmerz</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Schmerzhaft oder schmerzlos?</li><li>Antikoagulation?</li><li>Trauma, Infekt, frühere Hämaturie?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-dysurie-harnwegsbeschwerden",
+    "title": "Dysurie / Harnwegsbeschwerden",
+    "group": "Urologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Dysurie ist schmerzhaftes Wasserlassen und kann Teil einer Infektion oder mechanischen Reizung sein.</p><h2>Medizinische Hintergründe</h2><p>Entzündung der Harnwegsschleimhaut verursacht Brennen, Harndrang und gegebenenfalls Unterbauchschmerzen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Zystitis, Pyelonephritis, Urethritis, Harnstein</p><h2>Rettungsdienstliche Beurteilung</h2><p>Allgemeinzustand, Fieber, Flankenschmerz und relevante Risikofaktoren erfassen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Fieber mit Kreislaufproblemen</li><li>neue Verwirrtheit</li><li>Flankenschmerz mit Schüttelfrost</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Brennen, Harndrang, häufige Miktion?</li><li>Schwangerschaft?</li><li>Harnkatheter oder wiederkehrende Infekte?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-oligurie-anurie",
+    "title": "Oligurie / Anurie",
+    "group": "Urologie",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Oligurie bedeutet eine verminderte Urinproduktion, Anurie nahezu fehlende Urinausscheidung.</p><h2>Medizinische Hintergründe</h2><p>Verminderte Nierenperfusion, intrinsische Nierenschädigung oder Abflussbehinderung können zugrunde liegen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Dehydratation, akute Nierenschädigung, Harnverhalt, Kreislaufschock</p><h2>Rettungsdienstliche Beurteilung</h2><p>Urinausscheidung im zeitlichen Verlauf und Flüssigkeitsbilanz sind entscheidend; Laborwerte fehlen präklinisch häufig.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schockzeichen</li><li>Lungenödem</li><li>Bewusstseinsstörung</li><li>kompletter Harnverhalt</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Letzte Urinmenge?</li><li>Trinken, Verluste, bekannte Nierenerkrankung?</li><li>Medikamente oder neuer Katheter?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-nierenkolik-urolithiasis",
+    "title": "Nierenkolik / Urolithiasis",
+    "group": "Urologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein Harnleiterstein kann kolikartige Flankenschmerzen auslösen, häufig mit Ausstrahlung in Leiste oder Genitale.</p><h2>Medizinische Hintergründe</h2><p>Die Obstruktion erhöht den Druck im Harnsystem; Harnleiterkontraktionen führen zu Schmerzattacken.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Ureterstein; abzugrenzen von Pyelonephritis und vaskulären oder abdominalen Ursachen</p><h2>Rettungsdienstliche Beurteilung</h2><p>Typisch sind Unruhe, Kolik und eventuell Hämaturie; nicht alle Betroffenen zeigen das klassische Muster.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Fieber</li><li>Anurie</li><li>Kreislaufinstabilität</li><li>unstillbare Beschwerden</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Bekannte Steine?</li><li>Fieber, Dysurie, Blut im Urin?</li><li>Einzelniere oder Nierenerkrankung?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-pyelonephritis-urosepsis",
+    "title": "Pyelonephritis / Urosepsis",
+    "group": "Urologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Bei Pyelonephritis handelt es sich um eine Infektion des Nierenbeckens und Nierengewebes, die systemisch schwer verlaufen kann.</p><h2>Medizinische Hintergründe</h2><p>Aufsteigende Infektion kann Entzündung, Fieber und gegebenenfalls Sepsis mit Organfunktionsstörung auslösen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Akute Pyelonephritis, obstruktive Uropathie mit Infektion, Urosepsis</p><h2>Rettungsdienstliche Beurteilung</h2><p>Fieber, Flankenschmerz und Harnwegsbeschwerden können auftreten, sind aber nicht bei allen Patienten vollständig vorhanden.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Hypotonie</li><li>Verwirrtheit</li><li>Schüttelfrost</li><li>Anurie</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Fieber, Flankenschmerz, Dysurie?</li><li>Harnsteine, Katheter?</li><li>Immunsuppression oder Schwangerschaft?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akute-nierenschadigung",
+    "title": "Akute Nierenschädigung",
+    "group": "Urologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine akute Nierenschädigung ist eine rasche Verschlechterung der Nierenfunktion, klinisch teilweise ohne eindeutige Symptome.</p><h2>Medizinische Hintergründe</h2><p>Verminderte Perfusion, Schädigung von Nierenstrukturen oder Harnabflussstörungen können Filtration und Elektrolytregulation stören.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Prärenales, intrarenales und postrenales Nierenversagen</p><h2>Rettungsdienstliche Beurteilung</h2><p>Präklinisch lassen sich Ursache und Ausmaß nur begrenzt feststellen; Volumenstatus und Begleitsymptome sind wichtig.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Anurie</li><li>schwere Atemnot</li><li>Rhythmusstörungen</li><li>Bewusstseinsstörung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Erkrankung, Flüssigkeitsverlust oder Blutdruckabfall?</li><li>Neue Medikamente?</li><li>Urinmenge und bekannte Nierenfunktion?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-akute-gynakologische-geburtshilfliche-blutung",
+    "title": "Akute gynäkologische / geburtshilfliche Blutung",
+    "group": "Urologie",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Vaginale Blutungen können gynäkologische Ursachen haben; in der Schwangerschaft sind potenziell zeitkritische Komplikationen zu bedenken.</p><h2>Medizinische Hintergründe</h2><p>Blutverlust und mögliche Schwangerschaftskomplikationen können Kreislaufstörungen auslösen; Ursachen sind abhängig von Schwangerschaftswoche und Situation.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Extrauteringravidität, Fehlgeburt, Plazentakomplikation, postpartale Blutung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Schwangerschaftsmöglichkeit, Blutungsmenge, Schmerzen, Vitalwerte und Schwangerschaftsstatus beachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schockzeichen</li><li>starke Blutung</li><li>Synkope</li><li>starke Unterbauchschmerzen</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Schwangerschaft und Woche bekannt?</li><li>Blutungsbeginn und -menge?</li><li>Schmerzen, Geburt, vorherige Komplikationen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-nierenphysiologie-flussigkeits-und-elektrolythaushalt",
+    "title": "Nierenphysiologie / Flüssigkeits- und Elektrolythaushalt",
+    "group": "Urologie",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Die Nieren filtern Plasma und regulieren Wasser, Elektrolyte, Säure-Basen-Haushalt und mehrere Hormonsysteme.</p><h2>Medizinische Hintergründe</h2><p>Glomeruläre Filtration, tubuläre Rückresorption und Sekretion bestimmen Zusammensetzung und Menge des Urins.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: Dehydratation, Nierenversagen, Hyperkaliämie, Ödeme</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: Einfluss von Perfusion und Hormonen auf die Urinbildung verstehen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-starke-ausere-blutung",
+    "title": "Starke äußere Blutung",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Eine äußere Blutung kann in kurzer Zeit zu relevantem Blutvolumenverlust und Perfusionsstörung führen.</p><h2>Medizinische Hintergründe</h2><p>Die Kreislaufantwort hängt von Geschwindigkeit, Umfang des Blutverlusts und Kompensationsfähigkeit ab.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Arterielle oder venöse Blutung, traumatische Weichteilverletzung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Blutungsquelle und Zeichen schlechter Perfusion erkennen; unmittelbare Blutungskontrolle erfolgt nach Ausbildung und lokalen Standards.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Nicht kontrollierbare Blutung</li><li>Bewusstseinsänderung</li><li>kaltschweißige Haut</li><li>Hypotonie</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Verletzungsmechanismus?</li><li>Dauer des Blutverlusts?</li><li>Blutverdünner, Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-extremitatenschmerz-nach-trauma",
+    "title": "Extremitätenschmerz nach Trauma",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Schmerz nach Verletzung kann durch Knochen-, Gelenk-, Muskel-, Gefäß- oder Nervenschädigung entstehen.</p><h2>Medizinische Hintergründe</h2><p>Gewebetrauma führt zu Entzündung, Schwellung und Schmerz; Kompartimentdruck oder Gefäßschäden sind gefährliche Komplikationen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Fraktur, Luxation, Bandverletzung, Gefäßverletzung, Kompartmentsyndrom</p><h2>Rettungsdienstliche Beurteilung</h2><p>Fehlstellung, Haut, Durchblutung, Motorik und Sensibilität vor und nach Maßnahmen dokumentieren.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Pulslosigkeit</li><li>zunehmende starke Schmerzen</li><li>Sensibilitätsausfall</li><li>offene Fraktur</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Unfallmechanismus und Zeitpunkt?</li><li>Kann die Extremität bewegt werden?</li><li>Taubheit, Kälte, Blutung?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-kopfverletzung-sht-zeichen",
+    "title": "Kopfverletzung / SHT-Zeichen",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Ein Schädel-Hirn-Trauma kann von oberflächlicher Verletzung bis zu intrakranieller Blutung reichen.</p><h2>Medizinische Hintergründe</h2><p>Primäre Gewalteinwirkung und sekundäre Belastungen wie Hypoxie oder Hypotonie beeinflussen die Hirnfunktion.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Gehirnerschütterung, Hirnkontusion, intrakranielle Blutung, Schädelbruch</p><h2>Rettungsdienstliche Beurteilung</h2><p>Wiederholte neurologische Untersuchung und Verlauf der Vigilanz sind wichtig; Symptome können verzögert auftreten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Bewusstseinsabnahme</li><li>wiederholtes Erbrechen</li><li>Krampfanfall</li><li>neurologische Defizite</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Sturzmechanismus, Aufprall und Bewusstlosigkeit?</li><li>Antikoagulation?</li><li>Gedächtnislücke oder zunehmender Kopfschmerz?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-wirbelsaulenschmerz-nach-trauma",
+    "title": "Wirbelsäulenschmerz nach Trauma",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Rücken- oder Nackenschmerzen nach Trauma können mit Knochen-, Band- oder Rückenmarksverletzungen zusammenhängen.</p><h2>Medizinische Hintergründe</h2><p>Stabilitätsverlust oder Kompression kann neurologische Ausfälle verursachen, auch ohne starke Schmerzen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Wirbelkörperfraktur, Bandverletzung, Rückenmarkverletzung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Mechanismus, Druckschmerz und neurologische Symptome sorgfältig erfassen; Bewegung nach etabliertem Schutzkonzept.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Neue Lähmung</li><li>Sensibilitätsausfälle</li><li>Blasen-/Mastdarmstörung</li><li>hochenergetisches Trauma</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Sturzhöhe, Anprall und Schmerzen?</li><li>Kribbeln oder Schwäche?</li><li>Vorbestehende Rückenprobleme?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-thoraxtrauma",
+    "title": "Thoraxtrauma",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Verletzungen des Thorax können Atmung, Lunge, Herz oder große Gefäße beeinträchtigen.</p><h2>Medizinische Hintergründe</h2><p>Rippenfrakturen, Pneumothorax, Lungenkontusion oder Blutungen verändern Ventilation und Kreislauf.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Rippenfraktur, Pneumothorax, Hämatothorax, Lungenkontusion</p><h2>Rettungsdienstliche Beurteilung</h2><p>Atemarbeit, Thoraxbewegung, Auskultation, Schmerzen und Vitalwerte im Verlauf beobachten.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Schwere Atemnot</li><li>asymmetrische Atmung</li><li>Schockzeichen</li><li>rapide Verschlechterung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Unfallmechanismus und Anprall?</li><li>Atemabhängiger Schmerz?</li><li>Gerinnungshemmung oder Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-verbrennung-verbruhung",
+    "title": "Verbrennung / Verbrühung",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Thermische Verletzungen unterscheiden sich nach Tiefe, Fläche, Lokalisation und Begleitverletzungen.</p><h2>Medizinische Hintergründe</h2><p>Hitze schädigt Haut und tiefere Gewebe; größere Verletzungen können Flüssigkeitsverschiebungen verursachen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Oberflächliche oder tiefe Verbrennung, Inhalationstrauma, chemische Verletzung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Betroffene Körperregionen, mögliche Rauchgasexposition und Allgemeinzustand erfassen.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Atemwegszeichen nach Brand</li><li>großflächige Verletzung</li><li>Kreislaufprobleme</li><li>Gesichts-/Halsverletzung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Hitzequelle, Dauer und Umgebung?</li><li>Geschlossener Raum und Rauch?</li><li>Begleittrauma und Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-hypothermie",
+    "title": "Hypothermie",
+    "group": "Trauma",
+    "knowledgeType": "symptom",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Hypothermie ist eine Absenkung der Körperkerntemperatur, häufig nach Kälteexposition, Immersion oder Erkrankung.</p><h2>Medizinische Hintergründe</h2><p>Abkühlung vermindert Enzymaktivität und kann Bewusstsein, Atmung, Gerinnung und kardiale Erregbarkeit beeinträchtigen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Akzidentelle Hypothermie, sekundäre Hypothermie bei Krankheit oder Intoxikation</p><h2>Rettungsdienstliche Beurteilung</h2><p>Exposition, Bewusstsein, Atmung und mögliche Begleitverletzungen beurteilen; Temperaturmessung kann erschwert sein.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Bewusstseinsstörung</li><li>schwere Bradykardie</li><li>unzureichende Atmung</li><li>Kreislaufinstabilität</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Dauer der Kälteexposition?</li><li>Nasse Kleidung oder Wasserunfall?</li><li>Medikamente, Alkohol, Vorerkrankungen?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-fraktur-luxation",
+    "title": "Fraktur / Luxation",
+    "group": "Trauma",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Frakturen sind Unterbrechungen der Knochenkontinuität, Luxationen Fehlstellungen im Gelenk; beide können Gefäße und Nerven schädigen.</p><h2>Medizinische Hintergründe</h2><p>Traumatische Belastung überschreitet die mechanische Festigkeit von Knochen oder Gelenkstrukturen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Geschlossene oder offene Fraktur, Gelenkluxation, Begleitverletzung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Schmerz, Fehlstellung, Hautverletzung und DMS-Status dokumentieren; definitive Diagnostik erfolgt bildgebend.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Offene Fraktur</li><li>Durchblutungsstörung</li><li>neurologischer Ausfall</li><li>starke Blutung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Mechanismus?</li><li>Vorverletzungen, Osteoporose?</li><li>Taubheitsgefühl oder Kälte distal?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-polytrauma-schwere-mehrfachverletzung",
+    "title": "Polytrauma / schwere Mehrfachverletzung",
+    "group": "Trauma",
+    "knowledgeType": "disease",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Schweres Mehrfachtrauma kann mehrere Organsysteme gleichzeitig betreffen und unmittelbar vital bedrohen.</p><h2>Medizinische Hintergründe</h2><p>Kombination aus Blutverlust, Gewebeschaden, Atemstörung und Entzündungsreaktion kann rasch zu Schock führen.</p><h2>Mögliche Ursachen und Differenzialdiagnosen</h2><p>Thorax-, Abdomen-, Becken-, Schädel-Hirn- und Extremitätenverletzungen</p><h2>Rettungsdienstliche Beurteilung</h2><p>Prioritäten folgen der strukturierten Primärbeurteilung; eine äußerlich geringe Verletzung schließt innere Blutungen nicht aus.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": true,
+        "title": "Red Flags / Warnzeichen",
+        "html": "<ul><li>Atemwegsstörung</li><li>schwere Blutung</li><li>Hypotonie</li><li>Vigilanzminderung</li></ul>"
+      },
+      "anamnesis": {
+        "visible": true,
+        "title": "Anamnese",
+        "html": "<ul><li>Unfallmechanismus, Geschwindigkeit oder Sturzhöhe?</li><li>Sicherheitsausrüstung?</li><li>Vorerkrankungen und Antikoagulation?</li></ul>"
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  },
+  {
+    "id": "mw620-traumamechanik-und-primarbeurteilung",
+    "title": "Traumamechanik und Primärbeurteilung",
+    "group": "Trauma",
+    "knowledgeType": "basics",
+    "articleFormat": "unified",
+    "articleHtml": "<p>Verletzungsmuster ergeben sich aus Energieübertragung, betroffenen Strukturen und Schutzmechanismen.</p><h2>Medizinische Hintergründe</h2><p>Beschleunigung, Verzögerung, Kompression und Penetration verursachen unterschiedliche Gewebeschäden.</p><h2>Klinische Einordnung</h2><p>Klinische Bezüge: SHT, Thoraxtrauma, Beckenverletzung, innere Blutung</p><h2>Rettungsdienstliche Beurteilung</h2><p>Lernfokus: strukturierte Beurteilung lebensbedrohlicher Probleme vor Detailuntersuchung.</p><h2>Weiterführende Recherche</h2><p>Vertiefe je nach Thema Diagnostik, Epidemiologie, medikamentöse Zusammenhänge, Besonderheiten bei Kindern und älteren Menschen sowie lokale Handlungsstandards. Konkrete Therapien und Dosierungen sind den jeweils gültigen, freigegebenen SOPs und Leitlinien zu entnehmen.</p><p><em>KI-Lernentwurf – keine fachlich freigegebene Handlungsanweisung. Angaben und Quellen vor Veröffentlichung prüfen.</em></p>",
+    "quickInfo": {
+      "redflags": {
+        "visible": false,
+        "title": "Red Flags / Warnzeichen",
+        "html": ""
+      },
+      "anamnesis": {
+        "visible": false,
+        "title": "Anamnese",
+        "html": ""
+      }
+    },
+    "editorialStatus": "Entwurf – fachliche Prüfung erforderlich",
+    "editorialOrigin": "KI-Erstbefüllung 620, 2026-11-08",
+    "editorialSources": [
+      "https://www.who.int/publications/i/item/9789241513081"
+    ],
+    "causes": [],
+    "questions": [],
+    "redflags": [],
+    "theory": ""
+  }
+]

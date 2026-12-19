@@ -1,0 +1,126 @@
+{
+  "name": "Hypovolämie",
+  "description": "Tachykardie und niedriger Blutdruck bei Volumenmangel",
+  "values": {
+    "hr": 122,
+    "spo2": 96,
+    "rr": 22,
+    "systolic": 88,
+    "diastolic": 52,
+    "temp": 36.4,
+    "etco2": 3.8,
+    "glucose": 105
+  },
+  "rhythm": "sinus",
+  "images": [],
+  "instructorText": "",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Blutung nimmt zu",
+      "description": "Der Volumenverlust setzt sich fort und der Kreislauf dekompensiert.",
+      "duration": 45,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 148,
+        "spo2": 94,
+        "rr": 28,
+        "systolic": 68,
+        "diastolic": 38,
+        "temp": 36.2,
+        "etco2": 3,
+        "glucose": 105
+      }
+    },
+    {
+      "name": "Kreislauf reagiert auf Therapie",
+      "description": "Perfusion und Blutdruck bessern sich nach Blutstillung und Volumentherapie.",
+      "duration": 75,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 100,
+        "spo2": 97,
+        "rr": 18,
+        "systolic": 108,
+        "diastolic": 66,
+        "temp": 36.5,
+        "etco2": 4.2,
+        "glucose": 108
+      }
+    }
+  ],
+  "sample": {
+    "S": "",
+    "A": "",
+    "M": "",
+    "P": "",
+    "L": "",
+    "E": "",
+    "R": ""
+  },
+  "eventCards": [
+    {
+      "name": "Blutung nimmt zu",
+      "category": "Patient",
+      "description": "Der Volumenverlust setzt sich fort und der Kreislauf dekompensiert.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Kreislauf reagiert auf Therapie",
+      "category": "Patient",
+      "description": "Perfusion und Blutdruck bessern sich nach Blutstillung und Volumentherapie.",
+      "action": "custom:1",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "measureReactions": {
+    "Blutstillung (Druckverband / Tourniquet)": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Lagerung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "i.v. Zugang": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "libraryText": "Tachykardie und niedriger Blutdruck bei Volumenmangel",
+  "caseText": "Tachykardie und niedriger Blutdruck bei Volumenmangel",
+  "autoTriggers": []
+}

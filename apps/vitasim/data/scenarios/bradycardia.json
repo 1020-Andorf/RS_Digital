@@ -1,0 +1,49 @@
+{
+  "name": "Bradykardie",
+  "description": "Herzfrequenz fällt",
+  "timeline": [
+    {
+      "t": 0,
+      "hr": 80,
+      "spo2": 98,
+      "rr": 15,
+      "systolic": 125,
+      "diastolic": 78,
+      "temp": 36.8,
+      "etco2": 4.7,
+      "glucose": 110
+    },
+    {
+      "t": 20,
+      "hr": 55,
+      "spo2": 98,
+      "rr": 13,
+      "systolic": 112,
+      "diastolic": 68,
+      "temp": 36.8,
+      "etco2": 4.5,
+      "glucose": 110
+    },
+    {
+      "t": 45,
+      "hr": 42,
+      "spo2": 97,
+      "rr": 11,
+      "systolic": 98,
+      "diastolic": 58,
+      "temp": 36.8,
+      "etco2": 4.2,
+      "glucose": 110
+    }
+  ],
+  "events": [
+    {
+      "t": 20,
+      "label": "HF fällt"
+    },
+    {
+      "t": 45,
+      "label": "Bradykardie"
+    }
+  ]
+}

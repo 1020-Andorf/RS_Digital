@@ -1,0 +1,2249 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trainingsapp OST Andorf – Monitor</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/smart-training.css"><style>.monitor-content-overlay[hidden],#monitorContentImage[hidden],#monitorContentBody[hidden]{display:none!important}
+#caseIntroImage,#imageOnlyImg{width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+.case-image-stage{width:100%!important;height:100%!important;min-height:0!important;padding:0!important}
+</style><style id="debriefMonitorStyleV5">
+.monitor-content-overlay.debrief-mode .monitor-content-card{padding:12px 14px max(12px,env(safe-area-inset-bottom))}.monitor-debrief-host{gap:10px}.monitor-debrief-layout{flex:1 1 auto;display:grid;grid-template-columns:minmax(300px,38%) minmax(0,1fr);gap:12px;min-height:0;overflow:hidden}.monitor-debrief-guide{border:1px solid #d9e4ec;border-radius:14px;background:#f8fbfd;padding:12px;overflow:auto}.monitor-debrief-guide h3{margin:0 0 10px;font-size:clamp(20px,1.8vw,30px)}.monitor-debrief-guide-list{display:grid;gap:9px}.monitor-debrief-guide-item{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start;border:1px solid #d8e4ea;border-radius:12px;background:#fff;padding:10px}.monitor-debrief-guide-item span{width:36px;height:36px;border-radius:10px;background:#1ea05f;color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}.monitor-debrief-guide-item b{font-size:clamp(16px,1.3vw,22px);line-height:1.25}.monitor-debrief-right{display:flex;flex-direction:column;min-height:0;overflow:hidden}.monitor-debrief-chart{flex:1 1 auto}.monitor-debrief-event{max-height:none} @media(max-width:980px){.monitor-debrief-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr}}
+</style>
+<link rel="stylesheet" href="/pin-unified.css"><style>html,body,button,input,select{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif!important}</style><style id="debriefMonitorStyle">
+.monitor-content-overlay.debrief-mode{background:#eef3f7;padding:8px}.monitor-content-overlay.debrief-mode .monitor-content-card{width:calc(100vw - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);border-radius:14px;padding:12px 16px max(12px,env(safe-area-inset-bottom));overflow:hidden;background:#fff;color:#102c46}.monitor-content-overlay.debrief-mode #monitorContentTitle,.monitor-content-overlay.debrief-mode #monitorContentBody,.monitor-content-overlay.debrief-mode #monitorContentImage{display:none!important}.monitor-debrief-host{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden}.monitor-debrief-head{flex:0 0 auto;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid #173f5f;padding-bottom:7px}.monitor-debrief-head h2{font-size:clamp(27px,3vw,46px)!important;margin:0!important}.monitor-debrief-head p{font-size:clamp(16px,1.5vw,23px)!important;margin:5px 0 0!important;color:#587185}.monitor-debrief-badge{font-size:clamp(14px,1.4vw,21px);font-weight:900;background:#173f5f;color:#fff;padding:8px 12px;border-radius:999px}.monitor-debrief-chart{flex:1 1 auto;display:grid;grid-template-rows:repeat(4,minmax(0,1fr));min-height:0;overflow:hidden}.monitor-debrief-row{display:grid;grid-template-columns:100px 1fr;min-height:0;height:100%;border-bottom:1px solid #d9e3ea;overflow:hidden}.monitor-debrief-label{padding:12px 10px;background:#f7f9fb;border-right:1px solid #d9e3ea}.monitor-debrief-label b{font-size:clamp(18px,1.6vw,26px);display:block}.monitor-debrief-label span{font-size:clamp(12px,1vw,17px);color:#698093}.monitor-debrief-row>div:last-child{min-height:0;height:100%}.monitor-debrief-row svg{width:100%;height:100%;min-height:0;display:block}.monitor-debrief-event{flex:0 0 auto;display:grid;grid-template-columns:46px 1fr auto;gap:10px;align-items:center;margin-top:7px;border:2px solid #1976d2;border-left-width:7px;border-radius:11px;padding:7px 11px;background:#f5faff;max-height:21dvh;overflow:hidden}.monitor-debrief-num{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#1976d2;color:#fff;font-weight:900;font-size:25px}.monitor-debrief-event h3{font-size:clamp(20px,2vw,32px);margin:0 0 4px}.monitor-debrief-event p{font-size:clamp(15px,1.3vw,21px)!important;margin:0!important;color:#5b7183}.monitor-debrief-vitals{font-size:clamp(16px,1.5vw,24px);font-weight:900;text-align:right;white-space:nowrap}
+</style><style id="vitasim-v345-image-display">
+#imageOnlyView{position:fixed;inset:0;background:#071826;color:#fff;display:none;align-items:center;justify-content:center;overflow:hidden}#imageOnlyView.display-view-active{display:flex}#imageOnlyView .image-only-empty{font:800 clamp(20px,3vw,42px) Inter,system-ui,sans-serif;color:#7f9bad;text-align:center}#imageOnlyView img{width:100vw;height:var(--vitasim-viewport-height,100dvh);object-fit:cover;object-position:center;background:#071826}#imageOnlyView .image-only-label{position:absolute;left:18px;bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));background:#071826cc;border:1px solid #36566d;border-radius:10px;padding:8px 12px;font-weight:850;font-size:clamp(13px,1.2vw,19px)}body.image-only-mode .monitor-content-overlay{display:none!important}
+html,body{width:100%;height:var(--vitasim-viewport-height,100dvh);max-height:var(--vitasim-viewport-height,100dvh);overflow:hidden}#classicView.rs-final-view.display-view-active{height:var(--vitasim-viewport-height,100dvh)!important;max-height:var(--vitasim-viewport-height,100dvh)!important}.monitor-content-overlay{height:var(--vitasim-viewport-height,100dvh)!important;max-height:var(--vitasim-viewport-height,100dvh)!important;padding-bottom:env(safe-area-inset-bottom,0px)!important}
+</style><style id="v3187-monitor-clean">
+.rs-final-brand,.rs-final-sim,.rs-final-footer>div:first-child,.adv-device-footer,.adv-boot-logo,#advEvent,#scenario{display:none!important}
+.monitor-home-classic{position:absolute!important;top:max(10px,env(safe-area-inset-top))!important;left:max(10px,env(safe-area-inset-left))!important;z-index:80!important}
+.rs-final-header{justify-content:flex-end!important;padding-left:110px!important}
+body.monitor-idle #classicView{background:#000!important}
+body.monitor-idle #classicView .rs-final-header,body.monitor-idle #classicView .rs-final-body,body.monitor-idle #classicView .rs-final-footer{visibility:hidden!important}
+body.monitor-idle .monitor-home-classic{visibility:visible!important}
+body.monitor-idle #advancedView{background:#000!important}
+body.monitor-idle #advancedView .adv-top-housing,body.monitor-idle #advancedView .adv-device-shell{visibility:hidden!important}
+body.monitor-idle #advancedView .monitor-home-advanced{visibility:visible!important}
+</style><script src="/js/vitasim-notice.js"></script>
+<style id="vitasim-v31929">
+.monitor-debrief-layout{grid-template-columns:minmax(0,1fr)!important}
+.monitor-debrief-right{width:100%!important}
+body.monitor-idle #classicView,body.monitor-idle #advancedView{background:#000!important}
+body.monitor-idle #imageOnlyView{background:#000!important}
+.monitor-debrief-chart{width:100%!important}
+.rs-final-vital-head{font-size:clamp(18px,1.9vw,30px)!important;line-height:1.15!important}
+.rs-final-unit{font-size:clamp(15px,1.45vw,23px)!important;font-weight:850!important}
+.monitor-content-overlay.monitor-overlay-image #monitorContentImage{max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+</style></head>
+<body class="display-page" data-vital-sim-version="2.4.9">
+<script>
+(function(){
+  function syncVitaViewport(){
+    const h=Math.max(240,Math.round(window.visualViewport?.height||window.innerHeight||document.documentElement.clientHeight||0));
+    document.documentElement.style.setProperty('--vitasim-viewport-height',h+'px');
+  }
+  syncVitaViewport();
+  addEventListener('resize',syncVitaViewport,{passive:true});
+  addEventListener('orientationchange',()=>setTimeout(syncVitaViewport,80),{passive:true});
+  window.visualViewport?.addEventListener('resize',syncVitaViewport,{passive:true});
+})();
+</script>
+
+<div id="imageOnlyView" class="display-view" aria-hidden="true"><div id="imageOnlyEmpty" class="image-only-empty">Warte auf Fallbild …</div><img id="imageOnlyImg" hidden alt="Fallbild"><div id="imageOnlyLabel" class="image-only-label" hidden></div></div>
+
+<div id="classicView" class="display-view display-view-active rs-final-view">
+  <a class="monitor-home-link monitor-home-classic" href="/" aria-label="Zurück">Zurück</a>
+  <header class="rs-final-header">
+    <div class="rs-final-brand">
+      <div><b>TRAININGSAPP OST ANDORF</b><small>PATIENTENMONITOR</small></div>
+    </div>
+    <div class="rs-final-status">
+      <span class="rs-final-sim">SIM / DEMO</span>
+      <span class="rs-final-connected"><span>●</span> Verbunden</span>
+      <span class="rs-final-time">◷ <b id="rsTimerTop">00:00</b></span>
+    </div>
+  </header>
+
+  <main class="rs-final-body">
+    <section class="rs-final-pairs" id="rsPairStack">
+      <article class="rs-final-pair" data-row="ecg">
+        <section class="rs-final-wave module-hidden" id="moduleEcgWave" data-module="ecgWave">
+          <div class="rs-final-wave-head"><b>EKG II</b><span>25 mm/s &nbsp; 10 mm/mV</span></div>
+          <canvas id="ecgCanvas"></canvas>
+        </section>
+        <section class="rs-final-number rs-green module-hidden" id="moduleHr" data-module="hr">
+          <div class="rs-final-vital-head"><b>HF</b><span>♥</span></div>
+          <div class="rs-final-unit">bpm</div><strong id="hr">82</strong>
+          <div class="rs-final-limits"><span>160</span><span>50</span></div>
+        </section>
+      </article>
+
+      <article class="rs-final-pair" data-row="pleth">
+        <section class="rs-final-wave module-hidden" id="modulePlethWave" data-module="plethWave">
+          <div class="rs-final-wave-head rs-cyan"><b>SpO₂</b><span>Pleth</span></div>
+          <canvas id="pleth"></canvas>
+        </section>
+        <section class="rs-final-number rs-cyan module-hidden" id="moduleSpo2" data-module="spo2">
+          <div class="rs-final-vital-head"><b>SpO₂</b><span>♟</span></div>
+          <div class="rs-final-unit">%</div><strong id="spo2">97</strong>
+          <div class="rs-final-limits"><span>100</span><span>90</span></div>
+        </section>
+      </article>
+
+      <article class="rs-final-pair" data-row="capno">
+        <section class="rs-final-wave module-hidden" id="moduleCapnoWave" data-module="capnoWave">
+          <div class="rs-final-wave-head rs-yellow"><b>EtCO₂</b><span>50 mm/s</span></div>
+          <canvas id="capno"></canvas>
+        </section>
+        <section class="rs-final-number rs-yellow module-hidden" id="moduleEtco2" data-module="etco2">
+          <div class="rs-final-vital-head"><b>EtCO₂</b><span>◔</span></div>
+          <div class="rs-final-unit">mmHg</div><strong id="co2">35</strong>
+          <div class="rs-final-limits"><span>6,0</span><span>2,0</span></div>
+        </section>
+      </article>
+
+      <article class="rs-final-pair" data-row="resp">
+        <section class="rs-final-wave module-hidden" id="moduleRespWave" data-module="respWave">
+          <div class="rs-final-wave-head"><b>RESP</b><span>Atemkurve</span></div>
+          <canvas id="resp"></canvas>
+        </section>
+        <section class="rs-final-number rs-white module-hidden" id="moduleRr" data-module="resp">
+          <div class="rs-final-vital-head"><b>AF</b><span>◖◗</span></div>
+          <div class="rs-final-unit">/min</div><strong id="rr">16</strong>
+          <div class="rs-final-limits"><span>40</span><span>8</span></div>
+        </section>
+      </article>
+    </section>
+
+    <aside class="rs-final-side" id="rsSideStack">
+      <section class="rs-final-sidecard rs-red module-hidden" id="moduleNibp" data-module="nibp" data-row="nibp">
+        <div class="rs-final-vital-head"><b>NIBP</b><span>♦</span></div>
+        <div class="rs-final-unit">mmHg</div>
+        <div class="rs-final-bp"><strong id="sys">125</strong><b>/</b><strong id="dia">78</strong></div>
+        <div class="rs-final-map">(<span id="map">94</span>)</div>
+        <div class="rs-final-limits rs-final-bp-limits"><span>180 / 100</span><span>90 / 50</span></div>
+      </section>
+      <section class="rs-final-sidecard rs-white module-hidden" id="moduleTemp" data-module="temp" data-row="temp">
+        <div class="rs-final-vital-head"><b>♨ TEMP</b><span>♨</span></div>
+        <div class="rs-final-unit">°C</div><strong id="temp">36.8</strong>
+        <div class="rs-final-limits"><span>38,0</span><span>35,0</span></div>
+      </section>
+      <section class="rs-final-sidecard rs-white module-hidden" id="moduleGlucose" data-module="glucose" data-row="glucose">
+        <div class="rs-final-vital-head"><b>◆ BZ</b><span>♦</span></div>
+        <div class="rs-final-unit">mg/dL</div><strong id="glucose">110</strong>
+        <div class="rs-final-limits"><span>250</span><span>70</span></div>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="rs-final-footer">
+    <div><b>Patientenmonitor – Simulationsmodus</b><span>Keine therapeutischen Entscheidungen treffen.</span></div>
+    <div class="rs-final-run"><span id="run">Ⅱ PAUSED</span><span id="timer">00:00</span></div>
+  </footer>
+  <div id="scenario" hidden>SIMULATION</div>
+</div>
+
+<div id="advancedView" class="display-view advanced-display-view" aria-hidden="true">
+  <a class="monitor-home-link monitor-home-advanced" href="/" aria-label="Zurück zur Startauswahl">← Startauswahl</a>
+  <div class="adv-top-housing">
+    <div class="adv-top-housing-buttons">
+      <button type="button" id="advAlarmAckBtn" class="adv-housing-icon-btn" aria-label="Alarm quittieren" onclick="toggleAdvancedAlarmList()">🔔</button>
+      <button type="button" class="adv-housing-icon-btn" aria-label="Markierung">⚑</button>
+    </div>
+  </div>
+  <div class="adv-device-shell">
+    <section class="adv-device-left">
+      <div class="adv-screen-bezel">
+        <div id="advPowerBlank" class="adv-power-blank" aria-hidden="false"></div>
+                  <div id="advBootScreen" class="adv-boot-screen" aria-hidden="true">
+                    <div class="adv-boot-logo">TRAININGSAPP OST ANDORF</div>
+                    <div class="adv-boot-title">PATIENTENMONITOR</div>
+                    <div class="adv-boot-status">SYSTEMSTART</div>
+                    <div class="adv-boot-progress"><span></span></div>
+                  </div>
+        <header class="adv-screen-header">
+          <div class="adv-left-header-block">
+            <div id="advAlarmBox" class="adv-alarm-box adv-alarm-box-normal">KEINE ALARME</div><div id="advAlarmListPopup" class="adv-alarm-list-popup" aria-hidden="true"></div>
+            <div class="adv-patient-line">ID Pat. n/b</div>
+          </div>
+          <div id="advTopClock" class="adv-case-title">--:--:--</div>
+          <div class="adv-header-status">
+            <span id="advClock">--:--:--</span>
+            <span id="advAlarm" class="adv-alarm-normal">NORMAL</span>
+          </div>
+        </header>
+
+        <main class="advanced-stage">
+          <div id="advEcgMultiView" class="adv-ecg-multi-view" aria-hidden="true">
+            <div id="advEcgMultiGrid" class="adv-ecg-multi-grid"></div>
+          </div>
+          <div id="advTrendView" class="adv-trend-view" aria-hidden="true">
+            <div class="adv-trend-header">
+              <strong>TREND</strong>
+              <span>letzte 5 Minuten</span>
+            </div>
+            <div class="adv-trend-grid">
+              <div class="adv-trend-panel adv-trend-hr"><div class="adv-trend-label"><b>HF</b><span id="advTrendNowHr">-- /min</span></div><canvas id="advTrendCanvasHr"></canvas></div>
+              <div class="adv-trend-panel adv-trend-spo2"><div class="adv-trend-label"><b>SpO₂</b><span id="advTrendNowSpo2">-- %</span></div><canvas id="advTrendCanvasSpo2"></canvas></div>
+              <div class="adv-trend-panel adv-trend-bp"><div class="adv-trend-label"><b>RR</b><span id="advTrendNowBp">--/-- mmHg</span></div><canvas id="advTrendCanvasBp"></canvas></div>
+              <div class="adv-trend-panel adv-trend-co2"><div class="adv-trend-label"><b>Kapno</b><span id="advTrendNowCo2">-- mmHg</span></div><canvas id="advTrendCanvasCo2"></canvas></div>
+            </div>
+          </div>
+          <div id="advNumericView" class="adv-numeric-view" aria-hidden="true">
+            <div class="adv-numeric-grid">
+              <div class="adv-num-tile adv-num-hr" data-module="hr"><span>HF</span><strong id="advNumHr">--</strong><small>/min</small></div>
+              <div class="adv-num-tile adv-num-spo2" data-module="spo2"><span>SpO₂</span><strong id="advNumSpo2">--</strong><small>%</small></div>
+              <div class="adv-num-tile adv-num-resp" data-module="resp"><span>AF</span><strong id="advNumRr">--</strong><small>/min</small></div>
+              <div class="adv-num-tile adv-num-co2" data-module="etco2"><span>EtCO₂</span><strong id="advNumEtco2">--</strong><small>mmHg</small></div>
+              <div class="adv-num-tile adv-num-nibp" data-module="nibp"><span>NIBP</span><strong id="advNumNibp">--/--</strong><small id="advNumMap">MAP --</small></div>
+              <div class="adv-num-tile adv-num-temp" data-module="temp"><span>TEMP</span><strong id="advNumTemp">--</strong><small>°C</small></div>
+              <div class="adv-num-tile adv-num-glucose" data-module="glucose"><span>BLUTZUCKER</span><strong id="advNumGlucose">--</strong><small>mg/dl</small></div>
+            </div>
+          </div>
+
+          <section class="advanced-screen adv-screen-active" data-adv-screen="monitor">
+            <div class="adv-main-monitor">
+              <div class="adv-vital-strip">
+                <article class="adv-vital-box adv-vital-hr" data-adv-module="hr">
+                  <div class="adv-vital-name">HF <span class="adv-bell">●</span></div><strong id="advHr">82</strong><span class="adv-placeholder">--</span><small>1/min</small>
+                </article>
+                <article class="adv-vital-box adv-vital-spo2" data-adv-module="spo2">
+                  <div class="adv-vital-name">SpO₂ <span class="adv-bell">●</span></div><strong id="advSpo2">97</strong><span class="adv-placeholder">--</span><small>%</small>
+                </article>
+                <article class="adv-vital-box adv-vital-co2" data-adv-module="etco2">
+                  <div class="adv-vital-name">CO₂ <span class="adv-bell">●</span></div><strong id="advEtco2">35</strong><span class="adv-placeholder">--</span><small>mmHg</small>
+                </article>
+                <article class="adv-vital-box adv-vital-rr" data-adv-module="resp">
+                  <div class="adv-vital-name">AF <span class="adv-bell">●</span></div><strong id="advRr">16</strong><span class="adv-placeholder">--</span><small>1/min</small>
+                </article>
+                <article class="adv-vital-box adv-vital-nibp" data-adv-module="nibp">
+                  <div class="adv-vital-name">NIBP <span class="adv-bell">●</span></div><strong><i id="advSys">125</i>/<i id="advDia">78</i></strong><span class="adv-placeholder">--/--</span><small>MAP <b id="advMap">94</b> mmHg</small>
+                </article>
+              </div>
+
+              <div class="adv-monitor-body">
+                <div class="adv-wave-column">
+                  <div class="adv-wave-row adv-wave-ecg" data-adv-module="ecg">
+                    <div class="adv-wave-caption"><b>EKG II</b></div>
+                    <canvas id="advEcg"></canvas>
+                  </div>
+                  <div class="adv-wave-row adv-wave-pleth" data-adv-module="pleth">
+                    <div class="adv-wave-caption"><b>Pleth</b><span>SpO₂</span></div>
+                    <canvas id="advPleth"></canvas>
+                  </div>
+                  <div class="adv-wave-row adv-wave-capno" data-adv-module="capno">
+                    <div class="adv-wave-caption"><b>CO₂</b><span>Kapnographie</span></div>
+                    <canvas id="advCapno"></canvas>
+                  </div>
+                </div>
+
+                <aside class="adv-screen-sidebar">
+                  <div class="adv-side-box adv-side-time adv-stopwatch-box">
+                    <span>STOPPUHR</span>
+                    <strong id="advSideTimer">00:00</strong>
+                    <div class="adv-stopwatch-controls">
+                      <button type="button" id="advStopwatchStart" onclick="startManualStopwatch()">START</button>
+                      <button type="button" id="advStopwatchStop" onclick="stopManualStopwatch()">STOPP</button>
+                    </div>
+                  </div>
+                  <div class="adv-side-box adv-temp-box" data-adv-module="temp">
+                    <span>TEMP</span><strong id="advTemp">36.8</strong><small>°C</small>
+                  </div>
+                  <div class="adv-side-box adv-side-glucose" data-adv-module="glucose">
+                    <span>BLUTZUCKER</span><strong id="advSideGlucose">110</strong><small>mg/dL</small>
+                  </div>
+                  <div class="adv-side-box adv-side-time adv-clock-box">
+                    <span>ZEIT</span><strong id="advSideClock">--:--:--</strong>
+                  </div>
+                  <div class="adv-side-box adv-empty-side-box"><strong>--</strong></div>
+                  <div class="adv-side-box adv-empty-side-box"><strong>--</strong></div>
+                  <div class="adv-side-box adv-empty-side-box"><strong>--</strong></div>
+                </aside>
+              </div>
+            </div>
+          </section>
+
+          <section class="advanced-screen" data-adv-screen="ecg">
+            <div class="advanced-focus-view">
+              <div class="advanced-focus-title">
+                <div><b>EKG</b><span id="advEcgRhythmText">Sinusrhythmus</span></div>
+                <div class="advanced-focus-number"><span>HF</span><strong id="advEcgHr">82</strong><small>bpm</small></div>
+              </div>
+              <div class="advanced-focus-canvas"><canvas id="advEcgFocus"></canvas></div>
+              <div class="advanced-focus-footer"><span>ECG II</span><span id="advEcgStatus">Monitoring aktiv</span><span id="advTimer">00:00</span></div>
+            </div>
+          </section>
+
+          <section class="advanced-screen" data-adv-screen="trend">
+            <div class="advanced-focus-view advanced-trend-view">
+              <div class="advanced-focus-title"><div><b>TREND</b><span>Aktuelle Parameterübersicht</span></div></div>
+              <div class="advanced-trend-grid">
+                <div><span>HF</span><strong id="advTrendHr">82</strong><small>bpm</small></div>
+                <div><span>SpO₂</span><strong id="advTrendSpo2">97</strong><small>%</small></div>
+                <div><span>NIBP</span><strong><i id="advTrendSys">125</i>/<i id="advTrendDia">78</i></strong><small>mmHg</small></div>
+                <div><span>EtCO₂</span><strong id="advTrendCo2">35</strong><small>mmHg</small></div>
+                <div><span>AF</span><strong id="advTrendRr">16</strong><small>/min</small></div>
+                <div><span>TEMP</span><strong id="advTrendTemp">36.8</strong><small>°C</small></div>
+              </div>
+              <div class="advanced-focus-footer"><span>Live-Werte</span><span id="advTrendTimer">00:00</span></div>
+            </div>
+          </section>
+
+          <section class="advanced-screen" data-adv-screen="spo2">
+            <div class="advanced-focus-view">
+              <div class="advanced-focus-title">
+                <div><b>SpO₂</b><span>Pulsoxymetrie</span></div>
+                <div class="advanced-focus-number adv-spo2"><span>SpO₂</span><strong id="advSpo2Focus">97</strong><small>%</small></div>
+              </div>
+              <div class="advanced-focus-canvas"><canvas id="advPlethFocus"></canvas></div>
+              <div class="advanced-focus-footer"><span>PLETH</span><span id="advSpo2Status">Sensor aktiv</span><span id="advSpo2Timer">00:00</span></div>
+            </div>
+          </section>
+
+          <section class="advanced-screen" data-adv-screen="co2">
+            <div class="advanced-focus-view">
+              <div class="advanced-focus-title">
+                <div><b>CO₂</b><span>Kapnographie</span></div>
+                <div class="advanced-focus-number adv-co2"><span>EtCO₂</span><strong id="advCo2Focus">35</strong><small>mmHg</small></div>
+              </div>
+              <div class="advanced-focus-canvas"><canvas id="advCapnoFocus"></canvas></div>
+              <div class="advanced-focus-footer"><span>CAPNO</span><span>AF <b id="advCo2Rr">16</b>/min</span><span id="advCo2Status">Kapnographie aktiv</span></div>
+            </div>
+          </section>
+
+          <section class="advanced-screen" data-adv-screen="nibp">
+            <div class="advanced-focus-view advanced-nibp-view">
+              <div class="advanced-focus-title"><div><b>NIBP</b><span>Nichtinvasive Blutdruckmessung</span></div></div>
+              <div class="advanced-bp-large">
+                <div><span>SYS</span><strong id="advNibpSys">125</strong></div>
+                <div class="advanced-bp-separator">/</div>
+                <div><span>DIA</span><strong id="advNibpDia">78</strong></div>
+              </div>
+              <div class="advanced-map-large"><span>MAP</span><strong id="advNibpMap">94</strong><small>mmHg</small></div>
+              <div class="advanced-focus-footer"><span id="advNibpStatus">NIBP aktiv</span><span id="advNibpTimer">00:00</span></div>
+            </div>
+          </section>
+        
+          <div id="advNibpOverlay" class="adv-nibp-overlay" aria-hidden="true">
+            <div class="adv-nibp-panel">
+              <div class="adv-nibp-gauge-wrap">
+                <div class="adv-nibp-scale">
+                  <span style="bottom:0%">0</span>
+                  <span style="bottom:20%">50</span>
+                  <span style="bottom:40%">100</span>
+                  <span style="bottom:60%">150</span>
+                  <span style="bottom:80%">200</span>
+                  <span style="bottom:100%">250</span>
+                </div>
+                <div class="adv-nibp-gauge">
+                  <div class="adv-nibp-tick t0"></div>
+                  <div class="adv-nibp-tick t50"></div>
+                  <div class="adv-nibp-tick t100"></div>
+                  <div class="adv-nibp-tick t150"></div>
+                  <div class="adv-nibp-tick t200"></div>
+                  <div class="adv-nibp-tick t250"></div>
+                  <div id="advNibpPressureBar" class="adv-nibp-pressure-bar"></div>
+                </div>
+              </div>
+              <div class="adv-nibp-main">
+                <div id="advNibpModeTitle" class="adv-nibp-mode">NIBP · ERW.</div>
+                <div class="adv-nibp-auto-row">INTERVALL <strong id="advNibpAutoCountdown">--:--</strong></div>
+                <div id="advNibpMeasuredValue" class="adv-nibp-measured">--/--</div>
+                <div class="adv-nibp-unit">mmHg</div>
+                <div class="adv-nibp-map-line">MAP <strong id="advNibpMeasuredMap">--</strong> <small>mmHg</small></div>
+                <div class="adv-nibp-last-line">
+                  <span>LETZTE MESSUNG</span>
+                  <strong id="advNibpLastValue">--/--</strong>
+                  <small id="advNibpLastTime">--:--:--</small>
+                </div>
+                <div id="advNibpStatus" class="adv-nibp-status">Bereit</div>
+              </div>
+            </div>
+          </div>
+          <div id="advAedOverlay" class="adv-aed-overlay" aria-hidden="true">
+            <div class="adv-aed-overlay-head">
+              <div><span>AED / DEFIBRILLATION</span><strong id="advAedEnergy">200 J</strong></div>
+              <button type="button" onclick="closeAedOverlay()" aria-label="AED Fenster schließen">×</button>
+            </div>
+            <div class="adv-aed-overlay-body">
+              <div class="adv-aed-charge-column">
+                <span class="adv-aed-section-title">LADUNG</span>
+                <div class="adv-aed-charge-vertical adv-aed-charge-left">
+                  <div id="advAedChargeBar"></div>
+                </div>
+                <small id="advAedChargeText">Nicht geladen</small>
+              </div>
+
+              <div class="adv-aed-center">
+                <strong id="advAedStatus">AED bereit</strong>
+                <div class="adv-aed-energy-control">
+                  <span>ENERGIE</span>
+                  <div class="adv-energy-value"><strong id="advAedEnergyLarge">200</strong><small>J</small></div>
+                  <div id="advEnergyKnob" class="adv-energy-knob" tabindex="0" role="slider"
+                       aria-label="Defibrillationsenergie" aria-valuemin="50" aria-valuemax="360" aria-valuenow="200"
+                       onwheel="adjustEnergyWheel(event)" onkeydown="adjustEnergyKey(event)" onmousedown="beginEnergyKnobDrag(event)">
+                    <span class="adv-energy-knob-mark"></span>
+                  </div>
+                  <small>Rad drehen / ziehen</small>
+                </div>
+              </div>
+
+              <div class="adv-aed-timer-column">
+                <span class="adv-aed-section-title">STOPPUHR</span>
+                <div class="adv-aed-cycle-large">
+                  <svg viewBox="0 0 72 72" aria-hidden="true">
+                    <circle class="adv-cycle-bg" cx="36" cy="36" r="29"></circle>
+                    <circle id="advAedCycleProgress" class="adv-cycle-progress" cx="36" cy="36" r="29"></circle>
+                  </svg>
+                  <div><b id="advAedCycleText">2:00</b><small>2-MIN-ZYKLUS</small></div>
+                </div>
+              </div>
+            </div>
+          </div>
+</main>
+
+        <div id="advSoftLabels" class="adv-screen-softlabels adv-screen-softlabels-seven">
+          <button class="adv-label" type="button" data-softkey="1">QRS</button>
+          <button class="adv-label" type="button" data-softkey="2">ANSICHT</button>
+          <button class="adv-label" type="button" data-softkey="3">TREND</button>
+          <button class="adv-label" type="button" data-softkey="4">LZ EKG</button>
+          <button class="adv-label" type="button" data-softkey="5">EKG</button>
+          <button class="adv-label" type="button" data-softkey="6" onclick="openNibpOverlay()">NIBP</button>
+          <button class="adv-label adv-label-empty" type="button" data-softkey="7" aria-label="Freie Funktion">&nbsp;</button>
+        </div>
+      </div>
+
+      <div id="advBottomKeys" class="adv-bottom-keys adv-bottom-keys-seven" aria-label="Drucktasten">
+        <button type="button" data-physkey="1" aria-label="QRS"></button>
+        <button type="button" data-physkey="2" aria-label="Ansicht"></button>
+        <button type="button" data-physkey="3" aria-label="Trend"></button>
+        <button type="button" data-physkey="4" aria-label="LZ EKG"></button>
+        <button type="button" data-physkey="5" aria-label="EKG"></button>
+        <button type="button" data-physkey="6" aria-label="NIBP" onclick="openNibpOverlay()"></button>
+        <button type="button" data-physkey="7" aria-label="Freie Funktion"></button>
+      </div>
+      <div class="adv-device-footer"><span>TRAININGSAPP OST ANDORF</span><span>TRAINING / SIMULATION ONLY</span></div>
+    </section>
+
+    <aside class="adv-device-controls">
+      <div class="adv-power-row">
+        <button id="advPowerBtn" class="adv-power" type="button" title="Monitor ein-/ausschalten" onclick="toggleAdvancedPower()">⏻</button>
+        <div class="adv-power-leds" aria-label="Statusanzeigen">
+          <span id="advPowerLed" class="adv-status-led adv-status-led-power" title="Betrieb"></span>
+          <span id="advReadyLed" class="adv-status-led adv-status-led-ready" title="Bereit"></span>
+        </div>
+      </div>
+      <div class="adv-aed-three-buttons">
+        <button type="button" id="advAedBtn" class="adv-aed-side-btn adv-aed-main-btn" onclick="openAedOverlay()">AED</button>
+        <button type="button" id="advAnalyzeBtn" class="adv-aed-side-btn" onclick="defibAnalyze()">ANALYSE</button>
+        <button type="button" id="advShockBtn" class="adv-aed-side-btn adv-aed-shock-btn" onclick="defibShock()" disabled>SCHOCK</button>
+      </div>
+      <div id="advHousingRotary" class="adv-rotary" title="Auswahlrad" 
+           onwheel="handleHousingRotaryWheel(event)" onmousedown="beginHousingRotaryDrag(event)">
+        <span></span>
+      </div>
+      <button type="button" class="adv-back-side" onclick="goAdvancedStandardView()">Monitor</button>
+      <button type="button" class="adv-home-side adv-printer-side" onclick="window.print()" aria-label="Drucken">
+        <svg viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M8 3h12v6H8zM6 9h16a3 3 0 0 1 3 3v7h-5v6H8v-6H3v-7a3 3 0 0 1 3-3zm4 10v4h8v-4zm10-6h2v2h-2z"/>
+        </svg>
+        <span>Druck</span>
+      </button>
+    </aside>
+  </div>
+  <footer class="advanced-footer">
+    <span id="advRun">Ⅱ PAUSED</span>
+  </footer>
+</div>
+
+<div id="caseIntro" class="case-intro case-intro-hidden" aria-live="polite">
+  <div class="case-intro-monitor-frame">
+    <div class="case-intro-monitor-badge">SIM / DEMO · FALLBILD</div>
+    <div class="case-image-stage"><img id="caseIntroImage" alt="Fallbild"></div>
+    <div class="case-image-dots" id="caseImageDots"></div>
+  </div>
+</div>
+
+<script src="/common.js"></script>
+<script>
+const __initialMonitorMode=new URLSearchParams(location.search).get("initialMode");
+let __assignedMonitorMode=["rs","nfs","images"].includes(__initialMonitorMode)?__initialMonitorMode:null;
+let displayView="advanced";
+let advancedScreen="monitor";
+
+function setDisplayView(view){
+  displayView=["advanced","images"].includes(view)?view:"classic";
+  const classic=document.getElementById("classicView");
+  const advanced=document.getElementById("advancedView");
+  const images=document.getElementById("imageOnlyView");
+  classic.classList.toggle("display-view-active",displayView==="classic");
+  advanced.classList.toggle("display-view-active",displayView==="advanced");
+  images?.classList.toggle("display-view-active",displayView==="images");
+  advanced.setAttribute("aria-hidden",displayView==="advanced"?"false":"true");
+  images?.setAttribute("aria-hidden",displayView==="images"?"false":"true");
+  document.body.classList.toggle("image-only-mode",displayView==="images");
+  requestAnimationFrame(refitAllCanvases);
+}
+
+function applyInstructorDisplayMode(state){
+  const source=__assignedMonitorMode||(state?.displayMode||"rs");
+  const mode=source==="images"?"images":(source==="rs"?"classic":"advanced");
+  if(displayView!==mode)setDisplayView(mode);
+}
+window.addEventListener('vitasim-device-state',ev=>{
+  const d=ev.detail?.device;
+  const mode=d?.role==='monitor'&&['rs','nfs','images'].includes(d.monitorMode)?d.monitorMode:null;
+  if(!mode)return;
+  __assignedMonitorMode=mode;
+  if(typeof s!=='undefined'&&s){applyInstructorDisplayMode(s);updateImageOnlyView(s)}
+});
+
+function updateImageOnlyView(state){const img=document.getElementById('imageOnlyImg'),empty=document.getElementById('imageOnlyEmpty'),label=document.getElementById('imageOnlyLabel');if(!img||!empty)return;const mc=state?.monitorContent;if(mc?.kind==='image'&&mc.image){img.src='/case-images/'+encodeURIComponent(mc.image);img.hidden=false;empty.hidden=true;if(label){label.textContent=mc.title||'Fallbild';label.hidden=false}}else{img.hidden=true;img.removeAttribute('src');empty.hidden=false;if(label)label.hidden=true}}
+
+function setAdvancedScreen(screen){
+  advancedScreen=["monitor","ecg","trend","nibp","spo2","co2"].includes(screen)?screen:"monitor";
+  document.querySelectorAll(".advanced-screen").forEach(el=>{
+    el.classList.toggle("adv-screen-active",el.dataset.advScreen===advancedScreen);
+  });
+  document.querySelectorAll(".adv-label").forEach(btn=>{
+    btn.classList.toggle("adv-label-active",btn.dataset.advTarget===advancedScreen);
+  });
+  requestAnimationFrame(refitAllCanvases);
+}
+
+const rhythmNames={
+  sinus:"Sinusrhythmus",svt:"SVT",vt:"Ventrikuläre Tachykardie",vf:"Kammerflimmern",asystole:"Asystolie",stemi:"ST-Hebung",
+  bigeminy:"Bigeminus",torsades:"Torsade de pointes",av1:"AV-Block I°",
+  av2mobitz1:"AV-Block II° Mobitz I",av2mobitz2:"AV-Block II° Mobitz II",av3:"AV-Block III°"
+};
+
+function advText(id,value){
+  const el=document.getElementById(id);
+  if(el) el.textContent=value;
+}
+const KPA_TO_MMHG=7.50062;
+function etcoAsMmhg(v){const n=Number(v);return Number.isFinite(n)?n*KPA_TO_MMHG:NaN}
+function etcoDisplay(v){const mmhg=etcoAsMmhg(v);return Number.isFinite(mmhg)?String(Math.round(mmhg)):"--"}
+
+
+function applyDisplayMode(mode){
+  setDisplayView((mode||"rs")==="rs"?"classic":"advanced");
+}
+function updateAdvancedDisplay(state){
+  const map=Number(state.diastolic)+(Number(state.systolic)-Number(state.diastolic))/3;
+  advText("advHr",n(state.hr)); advText("advEcgHr",n(state.hr));
+  advText("advSpo2",n(state.spo2)); advText("advSpo2Focus",n(state.spo2));
+  advText("advSys",nibpLastMeasured?n(nibpLastMeasured.sys):"--");
+  advText("advDia",nibpLastMeasured?n(nibpLastMeasured.dia):"--");
+  advText("advMap",nibpLastMeasured?n(nibpLastMeasured.map):"--");
+  advText("advNibpSys",nibpLastMeasured?n(nibpLastMeasured.sys):"--");
+  advText("advNibpDia",nibpLastMeasured?n(nibpLastMeasured.dia):"--");
+  advText("advNibpMap",nibpLastMeasured?n(nibpLastMeasured.map):"--");
+  advText("advEtco2",etcoDisplay(state.etco2)); advText("advCo2Focus",etcoDisplay(state.etco2));
+  advText("advRr",n(state.rr)); advText("advCo2Rr",n(state.rr));
+  advText("advTemp",n(state.temp,1));
+  advText("advSideGlucose",n(state.glucose));
+  advText("advSideTimer",mmss(state.elapsed));
+
+  advText("advTrendHr",n(state.hr)); advText("advTrendSpo2",n(state.spo2));
+  advText("advTrendSys",n(state.systolic)); advText("advTrendDia",n(state.diastolic));
+  advText("advTrendCo2",etcoDisplay(state.etco2)); advText("advTrendRr",n(state.rr)); advText("advTrendTemp",n(state.temp,1));
+  advText("advTrendTimer",mmss(state.elapsed));
+
+  advText("advEvent","");
+  advText("advTimer",mmss(state.elapsed)); advText("advNibpTimer",mmss(state.elapsed)); advText("advSpo2Timer",mmss(state.elapsed));
+  advText("advRun",state.running?"● RUNNING":"Ⅱ PAUSED");
+
+  const rhythmLabel=rhythmNames[state.rhythm]||state.rhythm||"Sinusrhythmus";
+  advText("advEcgRhythmText",rhythmLabel);
+
+  const modules=state.monitorModules||{};
+  const active={
+    hr:!!modules.hr, ecg:!!(modules.ecgWave||modules.ecg4Lead||modules.ecg12Lead), spo2:!!modules.spo2, pleth:!!modules.plethWave,
+    nibp:!!modules.nibp, resp:!!modules.resp, etco2:!!modules.etco2, capno:!!modules.capnoWave,
+    temp:!!modules.temp, glucose:!!modules.glucose
+  };
+
+  document.querySelectorAll("[data-adv-module]").forEach(el=>{
+    const key=el.dataset.advModule;
+    el.classList.toggle("adv-module-off",!active[key]);
+  });
+
+  advText("advEcgStatus",active.ecg?"Monitoring aktiv":"EKG nicht aktiviert");
+  advText("advNibpStatus",active.nibp?"NIBP aktiv":"NIBP nicht aktiviert");
+  advText("advSpo2Status",active.pleth?"Sensor aktiv":"Pleth nicht aktiviert");
+  advText("advCo2Status",active.capno?"Kapnographie aktiv":"Kapnographie nicht aktiviert");
+
+  renderAdvancedNumericView(state);
+  updateAdvancedTrendHistory(state);
+  renderAdvancedTrendView();
+  updateDefibUi(state);
+  updateAdvancedAlarm(state);
+
+  const alarmActive=state.alarmsEnabled&&!state.alarmMuted&&(state.spo2<90||state.hr>130||state.hr<50||state.rr<8||state.etco2>7);
+  const alarm=document.getElementById("advAlarm");
+  if(alarm){
+    alarm.textContent=alarmActive?"ALARM":"NORMAL";
+    alarm.className=alarmActive?"adv-alarm-danger":"adv-alarm-normal";
+  }
+}
+
+let nibpOverlayOpen=false;
+let nibpMeasuring=false;
+let nibpMeasureStartedAt=0;
+let nibpLastMeasured=null;
+let nibpPatientModeIndex=0;
+let nibpAutoEnabled=false;
+let nibpIntervalIndex=0;
+let nibpNextAutoAt=0;
+const nibpPatientModes=["ERW.","KIND","SGL."];
+const nibpIntervals=[
+  {label:"01:00",ms:60000},
+  {label:"02:00",ms:120000},
+  {label:"03:00",ms:180000},
+  {label:"05:00",ms:300000},
+  {label:"10:00",ms:600000}
+];
+const nibpMeasurementDurationMs=14500;
+const defaultSoftkeyLabels=["QRS AUS","ANSICHT","TREND","LZ EKG","EKG","NIBP",""];
+let qrsVolumeIndex=0;
+const qrsVolumeLevels=[
+  {label:"QRS AUS",gain:0},
+  {label:"QRS 1",gain:0.08},
+  {label:"QRS 2",gain:0.16},
+  {label:"QRS 3",gain:0.28},
+  {label:"QRS 4",gain:0.45},
+  {label:"QRS 5",gain:0.68}
+];
+let qrsLastBeatBucket=null;
+let vitalAudioCtx=null;
+let lastAlarmToneSignature="";
+let nibpPumpAudioTimer=null;
+let nibpPumpOsc1=null;
+let nibpPumpOsc2=null;
+let nibpPumpGain=null;
+let defibChargeAudioTimer=null;
+let defibChargeOsc=null;
+let defibChargeGain=null;
+function startNibpPumpSound(){
+  if(nibpPumpOsc1)return;
+  const ctx=ensureVitalAudio();
+  if(!ctx)return;
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  nibpPumpGain=ctx.createGain();
+  nibpPumpGain.gain.setValueAtTime(0.0001,ctx.currentTime);
+  nibpPumpGain.gain.exponentialRampToValueAtTime(0.13,ctx.currentTime+0.08);
+  nibpPumpOsc1=ctx.createOscillator();
+  nibpPumpOsc1.type="sawtooth";nibpPumpOsc1.frequency.value=86;
+  nibpPumpOsc2=ctx.createOscillator();
+  nibpPumpOsc2.type="triangle";nibpPumpOsc2.frequency.value=43;
+  nibpPumpOsc1.connect(nibpPumpGain);nibpPumpOsc2.connect(nibpPumpGain);nibpPumpGain.connect(ctx.destination);
+  nibpPumpOsc1.start();nibpPumpOsc2.start();
+  let phase=false;
+  nibpPumpAudioTimer=setInterval(()=>{
+    if(!nibpMeasuring){stopNibpPumpSound();return;}
+    phase=!phase;const t=ctx.currentTime;
+    nibpPumpOsc1.frequency.cancelScheduledValues(t);
+    nibpPumpOsc1.frequency.linearRampToValueAtTime(phase?96:82,t+0.22);
+    nibpPumpGain.gain.cancelScheduledValues(t);
+    nibpPumpGain.gain.linearRampToValueAtTime(phase?0.15:0.105,t+0.18);
+  },360);
+}
+function stopNibpPumpSound(){
+  if(nibpPumpAudioTimer){clearInterval(nibpPumpAudioTimer);nibpPumpAudioTimer=null;}
+  const ctx=vitalAudioCtx;
+  if(ctx&&nibpPumpGain){try{nibpPumpGain.gain.setTargetAtTime(0.0001,ctx.currentTime,0.035);}catch(e){}}
+  const o1=nibpPumpOsc1,o2=nibpPumpOsc2;nibpPumpOsc1=null;nibpPumpOsc2=null;
+  setTimeout(()=>{try{o1?.stop();}catch(e){} try{o2?.stop();}catch(e){}},120);
+  nibpPumpGain=null;
+}
+function startDefibChargeSound(){
+  if(defibChargeOsc)return;
+  const ctx=ensureVitalAudio();
+  if(!ctx)return;
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  defibChargeGain=ctx.createGain();
+  defibChargeGain.gain.setValueAtTime(0.0001,ctx.currentTime);
+  defibChargeGain.gain.exponentialRampToValueAtTime(0.17,ctx.currentTime+0.05);
+  defibChargeOsc=ctx.createOscillator();
+  defibChargeOsc.type="sawtooth";
+  defibChargeOsc.frequency.setValueAtTime(310,ctx.currentTime);
+  defibChargeOsc.frequency.exponentialRampToValueAtTime(1120,ctx.currentTime+3.2);
+  defibChargeOsc.connect(defibChargeGain);defibChargeGain.connect(ctx.destination);defibChargeOsc.start();
+}
+function stopDefibChargeSound(){
+  if(defibChargeAudioTimer){clearInterval(defibChargeAudioTimer);defibChargeAudioTimer=null;}
+  const ctx=vitalAudioCtx;
+  if(ctx&&defibChargeGain){try{defibChargeGain.gain.setTargetAtTime(0.0001,ctx.currentTime,0.025);}catch(e){}}
+  const osc=defibChargeOsc;defibChargeOsc=null;
+  setTimeout(()=>{try{osc?.stop();}catch(e){}},100);
+  defibChargeGain=null;
+}
+
+function ensureVitalAudio(){
+  if(vitalAudioCtx)return vitalAudioCtx;
+  try{
+    vitalAudioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  }catch(e){return null;}
+  return vitalAudioCtx;
+}
+function playVitalTone(freq,duration,gainValue){
+  const ctx=ensureVitalAudio();
+  if(!ctx || !gainValue)return;
+  if(ctx.state==="suspended")ctx.resume().catch(()=>{});
+  const osc=ctx.createOscillator();
+  const gain=ctx.createGain();
+  osc.frequency.value=freq;
+  osc.type="sine";
+  gain.gain.setValueAtTime(gainValue,ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+duration);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(); osc.stop(ctx.currentTime+duration);
+}
+function cycleQrsVolume(){
+  qrsVolumeIndex=(qrsVolumeIndex+1)%qrsVolumeLevels.length;
+  updateDefaultSoftkeyLabels();
+  if(qrsVolumeIndex>0) playVitalTone(920,0.08,qrsVolumeLevels[qrsVolumeIndex].gain);
+}
+function updateDefaultSoftkeyLabels(){
+  defaultSoftkeyLabels[0]=qrsVolumeLevels[qrsVolumeIndex].label;
+  if(nibpOverlayOpen)return;
+  if(advancedNumericView){
+    setAdvancedSoftkeys([qrsVolumeLevels[qrsVolumeIndex].label,"STANDARD","TREND","","","",""],{
+      1:cycleQrsVolume,2:toggleAdvancedNumericView,3:toggleAdvancedTrendView
+    });
+  }else if(advancedTrendView){
+    setAdvancedSoftkeys([qrsVolumeLevels[qrsVolumeIndex].label,"ANSICHT","STANDARD","","","",""],{
+      1:cycleQrsVolume,2:toggleAdvancedNumericView,3:toggleAdvancedTrendView
+    });
+  }else restoreDefaultSoftkeys();
+}
+function updateQrsAudio(){
+  if(!advancedPoweredOn || advancedBooting || qrsVolumeIndex===0 || !s?.monitorModules?.hr)return;
+  const hr=Math.max(0,Number(s.hr)||0);
+  if(hr<=0)return;
+  const bucket=Math.floor((performance.now()/1000)/(60/hr));
+  if(qrsLastBeatBucket===null){qrsLastBeatBucket=bucket;return;}
+  if(bucket!==qrsLastBeatBucket){
+    qrsLastBeatBucket=bucket;
+    playVitalTone(920,0.055,qrsVolumeLevels[qrsVolumeIndex].gain);
+  }
+}
+function playNewAlarmTone(signature){
+  if(!advancedPoweredOn || advancedBooting || !signature || signature===lastAlarmToneSignature)return;
+  lastAlarmToneSignature=signature;
+  // Short repeating alarm pattern for roughly three seconds.
+  // It is intentionally louder than the QRS tone, but still generated locally
+  // by the browser and remains subject to the device's master volume.
+  for(let i=0;i<8;i++){
+    const base=i*380;
+    setTimeout(()=>playVitalTone(720,0.18,0.62),base);
+    setTimeout(()=>playVitalTone(860,0.18,0.58),base+190);
+  }
+}
+
+
+function setAdvancedSoftkeys(labels,handlers={},disabledKeys=[]){
+  const soft=Array.from(document.querySelectorAll("#advSoftLabels [data-softkey]"));
+  const phys=Array.from(document.querySelectorAll("#advBottomKeys [data-physkey]"));
+  soft.forEach((btn,i)=>{
+    const key=i+1,label=labels[i]||"";
+    btn.textContent=label||"\u00a0";
+    btn.classList.toggle("adv-label-empty",!label);
+    btn.classList.toggle("adv-soft-disabled",disabledKeys.includes(key));
+    btn.disabled=disabledKeys.includes(key);
+    btn.onclick=disabledKeys.includes(key)?null:(handlers[key]||null);
+  });
+  phys.forEach((btn,i)=>{
+    const key=i+1;
+    btn.disabled=disabledKeys.includes(key);
+    btn.classList.toggle("adv-soft-disabled",disabledKeys.includes(key));
+    btn.onclick=disabledKeys.includes(key)?null:(handlers[key]||null);
+    btn.setAttribute("aria-label",labels[i]||"Freie Funktion");
+  });
+}
+function restoreDefaultSoftkeys(){setAdvancedSoftkeys(defaultSoftkeyLabels,{1:cycleQrsVolume,2:toggleAdvancedNumericView,3:toggleAdvancedTrendView,5:toggleAdvancedEcgMultiView,6:openNibpOverlay});}
+function setNibpSoftkeys(){
+  setAdvancedSoftkeys([
+    nibpPatientModes[nibpPatientModeIndex],
+    "STOP",
+    nibpAutoEnabled?nibpIntervals[nibpIntervalIndex].label:"INTERVALL",
+    nibpAutoEnabled?"AUTO ✓":"AUTO",
+    "ANSICHT",
+    "START",
+    "SCHLIESSEN"
+  ],{
+    1:cycleNibpPatientMode,
+    2:stopNibpMeasurement,
+    3:cycleNibpInterval,
+    4:toggleNibpAuto,
+    5:()=>advText("advNibpStatus","Ansicht – Übungsfunktion"),
+    6:startNibpMeasurement,
+    7:closeNibpOverlay
+  },nibpAutoEnabled?[]:[3]);
+}
+function cycleNibpPatientMode(){
+  nibpPatientModeIndex=(nibpPatientModeIndex+1)%nibpPatientModes.length;
+  advText("advNibpModeTitle","NIBP · "+nibpPatientModes[nibpPatientModeIndex]);
+  setNibpSoftkeys();
+}
+function toggleNibpAuto(){
+  nibpAutoEnabled=!nibpAutoEnabled;
+  if(nibpAutoEnabled){
+    nibpNextAutoAt=Date.now()+nibpIntervals[nibpIntervalIndex].ms;
+    advText("advNibpStatus","Auto aktiv");
+  }else{
+    nibpNextAutoAt=0;
+    advText("advNibpAutoCountdown","--:--");
+    advText("advNibpStatus","Auto aus");
+  }
+  setNibpSoftkeys();
+}
+function cycleNibpInterval(){
+  if(!nibpAutoEnabled)return;
+  nibpIntervalIndex=(nibpIntervalIndex+1)%nibpIntervals.length;
+  nibpNextAutoAt=Date.now()+nibpIntervals[nibpIntervalIndex].ms;
+  setNibpSoftkeys();
+}
+function openNibpOverlay(){
+  if(!advancedPoweredOn||advancedBooting)return;
+  closeAedOverlay();
+  nibpOverlayOpen=true;
+  const el=document.getElementById("advNibpOverlay");
+  if(el){el.classList.add("is-open");el.setAttribute("aria-hidden","false");}
+  advText("advNibpModeTitle","NIBP · "+nibpPatientModes[nibpPatientModeIndex]);
+  advText("advNibpMeasuredValue",nibpLastMeasured?nibpLastMeasured.sys+"/"+nibpLastMeasured.dia:"--/--");
+  advText("advNibpMeasuredMap",nibpLastMeasured?String(nibpLastMeasured.map):"--");
+  advText("advNibpLastValue",nibpLastMeasured?nibpLastMeasured.sys+"/"+nibpLastMeasured.dia:"--/--");
+  advText("advNibpLastTime",nibpLastMeasured?nibpLastMeasured.time:"--:--:--");
+  setNibpSoftkeys();
+}
+function closeNibpOverlay(){
+  nibpOverlayOpen=false;
+  const el=document.getElementById("advNibpOverlay");
+  if(el){el.classList.remove("is-open");el.setAttribute("aria-hidden","true");}
+  restoreDefaultSoftkeys();
+}
+async function enableNibpModuleAfterMeasurement(){
+  try{
+    await api("/api/state",{method:"POST",body:JSON.stringify({monitorModules:{nibp:true}})});
+  }catch(e){console.warn("NIBP auto-enable failed",e);}
+}
+function startNibpMeasurement(){
+  if(!advancedPoweredOn||advancedBooting||nibpMeasuring)return;
+  nibpMeasuring=true;
+  nibpMeasureStartedAt=performance.now();
+  startNibpPumpSound();
+  const bar=document.getElementById("advNibpPressureBar");
+  if(bar)bar.style.height="0%";
+  if(nibpOverlayOpen){
+    advText("advNibpMeasuredValue","--/--");
+    advText("advNibpMeasuredMap","--");
+    advText("advNibpStatus","Messung läuft");
+  }
+}
+function stopNibpMeasurement(){
+  nibpMeasuring=false;
+  stopNibpPumpSound();
+  nibpAutoEnabled=false;
+  nibpNextAutoAt=0;
+  const bar=document.getElementById("advNibpPressureBar");
+  if(bar)bar.style.height="0%";
+  advText("advNibpAutoCountdown","--:--");
+  if(nibpOverlayOpen){
+    advText("advNibpStatus","Messung/Auto gestoppt");
+    setNibpSoftkeys();
+  }
+}
+function updateNibpAutoScheduler(){
+  if(!nibpAutoEnabled||!advancedPoweredOn||advancedBooting)return;
+  const remaining=Math.max(0,nibpNextAutoAt-Date.now());
+  const total=Math.ceil(remaining/1000);
+  advText("advNibpAutoCountdown",String(Math.floor(total/60)).padStart(2,"0")+":"+String(total%60).padStart(2,"0"));
+  if(remaining<=0&&!nibpMeasuring){
+    startNibpMeasurement();
+    nibpNextAutoAt=Date.now()+nibpIntervals[nibpIntervalIndex].ms;
+  }
+}
+function updateNibpMeasurement(){
+  updateNibpAutoScheduler();
+  if(!nibpMeasuring)return;
+  const p=Math.max(0,Math.min(1,(performance.now()-nibpMeasureStartedAt)/nibpMeasurementDurationMs));
+  const normalized=p<=0.58?p/0.58:Math.max(0,1-(p-0.58)/0.42);
+  const bar=document.getElementById("advNibpPressureBar");
+  if(bar)bar.style.height=(normalized*100).toFixed(1)+"%";
+  if(p>=1){
+    nibpMeasuring=false;
+    stopNibpPumpSound();
+    if(bar)bar.style.height="0%";
+    const sys=Math.max(0,Math.round(Number(s?.systolic)||0));
+    const dia=Math.max(0,Math.round(Number(s?.diastolic)||0));
+    const map=Math.round((sys+2*dia)/3);
+    const time=new Date().toLocaleTimeString("de-DE",{hour12:false});
+    nibpLastMeasured={sys,dia,map,time};
+    advText("advNibpMeasuredValue",sys+"/"+dia);
+    advText("advNibpMeasuredMap",String(map));
+    advText("advNibpLastValue",sys+"/"+dia);
+    advText("advNibpLastTime",time);
+    advText("advSys",String(sys)); advText("advDia",String(dia)); advText("advMap",String(map));
+    advText("advNibp",sys+"/"+dia);
+    if(nibpOverlayOpen)advText("advNibpStatus",nibpAutoEnabled?"Messung abgeschlossen · Auto aktiv":"Messung abgeschlossen");
+    enableNibpModuleAfterMeasurement();
+  }
+}
+
+let defibCharging=false;
+let defibCharged=false;
+let defibChargeStartedAt=0;
+const defibChargeDurationMs=3200;
+let defibEnergyJ=200;
+let aedOverlayOpen=false;
+
+let stopwatchRunning=false;
+let stopwatchStartedAt=0;
+let stopwatchAccumulatedMs=0;
+
+function stopwatchElapsedMs(){
+  return stopwatchAccumulatedMs + (stopwatchRunning ? performance.now()-stopwatchStartedAt : 0);
+}
+let lastStopwatchRendered="";
+function renderManualStopwatch(){
+  const total=Math.max(0,Math.floor(stopwatchElapsedMs()/1000));
+  const min=Math.floor(total/60), sec=total%60;
+  const text=String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+  if(text!==lastStopwatchRendered){
+    lastStopwatchRendered=text;
+    advText("advSideTimer",text);
+  }
+}
+function startManualStopwatch(){
+  if(!stopwatchRunning){stopwatchStartedAt=performance.now();stopwatchRunning=true;}
+}
+function stopManualStopwatch(){
+  if(stopwatchRunning){
+    stopwatchAccumulatedMs+=performance.now()-stopwatchStartedAt;
+    stopwatchRunning=false;
+  }
+}
+function resetAndStartStopwatch(){
+  stopwatchAccumulatedMs=0;
+  stopwatchStartedAt=performance.now();
+  stopwatchRunning=true;
+}
+
+function setDefibEnergy(next){
+  const allowed=[50,100,120,150,170,200,250,300,360];
+  let best=allowed[0];
+  for(const v of allowed) if(Math.abs(v-next)<Math.abs(best-next)) best=v;
+  defibEnergyJ=best;
+  advText("advAedEnergy",defibEnergyJ+" J");
+  advText("advAedEnergyLarge",String(defibEnergyJ));
+  const knob=document.getElementById("advEnergyKnob");
+  if(knob){
+    knob.setAttribute("aria-valuenow",String(defibEnergyJ));
+    const i=allowed.indexOf(defibEnergyJ);
+    knob.style.setProperty("--energy-turn",(i/(allowed.length-1))*270-135+"deg");
+  }
+}
+function adjustEnergyWheel(event){
+  event.preventDefault();
+  if(defibCharging||defibCharged) return;
+  const allowed=[50,100,120,150,170,200,250,300,360];
+  let i=allowed.indexOf(defibEnergyJ); if(i<0)i=5;
+  i+=event.deltaY<0?1:-1;
+  i=Math.max(0,Math.min(allowed.length-1,i));
+  setDefibEnergy(allowed[i]);
+}
+function adjustEnergyKey(event){
+  if(!["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(event.key)) return;
+  event.preventDefault();
+  adjustEnergyWheel({preventDefault(){},deltaY:["ArrowUp","ArrowRight"].includes(event.key)?-1:1});
+}
+
+
+let advancedPoweredOn=false;
+let advancedBooting=false;
+let advancedBootTimer=null;
+let housingSelectionClearTimer=null;
+
+function setAdvancedPowerVisualState(){
+  const view=document.getElementById("advancedView");
+  const bezel=view?.querySelector(".adv-screen-bezel");
+  const blank=document.getElementById("advPowerBlank");
+  const boot=document.getElementById("advBootScreen");
+  const powerLed=document.getElementById("advPowerLed");
+  const readyLed=document.getElementById("advReadyLed");
+  const isOff=!advancedPoweredOn&&!advancedBooting;
+
+  view?.classList.toggle("adv-powered-off",isOff);
+  view?.classList.toggle("adv-booting",advancedBooting);
+  view?.classList.toggle("adv-powered-on",advancedPoweredOn&&!advancedBooting);
+
+  if(bezel){
+    bezel.style.background="#000";
+  }
+  if(blank){
+    blank.setAttribute("aria-hidden",isOff?"false":"true");
+    blank.style.display=isOff?"block":"none";
+    blank.style.position="absolute";
+    blank.style.inset="0";
+    blank.style.background="#000";
+    blank.style.zIndex="1000";
+    blank.style.pointerEvents=isOff?"auto":"none";
+  }
+  if(boot){
+    boot.setAttribute("aria-hidden",advancedBooting?"false":"true");
+    boot.style.display=advancedBooting?"flex":"none";
+    boot.style.position="absolute";
+    boot.style.inset="0";
+    boot.style.zIndex="1001";
+  }
+
+  powerLed?.classList.toggle("is-on",advancedPoweredOn||advancedBooting);
+  readyLed?.classList.toggle("is-on",advancedPoweredOn&&!advancedBooting);
+  if(advancedPoweredOn&&!advancedBooting){
+    restoreDefaultSoftkeys();
+    requestAnimationFrame(refitAllCanvases);
+  }
+}
+
+function clearHousingSelection(){
+  clearTimeout(housingSelectionClearTimer);
+  housingSelectionClearTimer=null;
+  document.querySelectorAll("#advancedView .adv-housing-selected")
+    .forEach(el=>el.classList.remove("adv-housing-selected"));
+}
+function scheduleHousingSelectionClear(){
+  clearTimeout(housingSelectionClearTimer);
+  housingSelectionClearTimer=setTimeout(clearHousingSelection,5000);
+}
+
+function toggleAdvancedPower(){
+  ensureVitalAudio();
+  if(advancedBooting){
+    clearTimeout(advancedBootTimer);
+    advancedBootTimer=null;
+    advancedBooting=false;
+    advancedPoweredOn=false;
+    stopNibpMeasurement();
+    clearHousingSelection();
+    setAdvancedPowerVisualState();
+    return;
+  }
+
+  if(advancedPoweredOn){
+    advancedPoweredOn=false;
+    qrsVolumeIndex=0; defaultSoftkeyLabels[0]="QRS AUS"; qrsLastBeatBucket=null;
+    stopNibpMeasurement();
+    closeAdvancedTrendView();
+    if(advancedNumericView) toggleAdvancedNumericView();
+    closeAedOverlay();
+    closeNibpOverlay();
+    closeAdvancedAlarmList();
+    clearHousingSelection();
+    setAdvancedPowerVisualState();
+    return;
+  }
+
+  advancedPoweredOn=false;
+  advancedBooting=true;
+  clearHousingSelection();
+  setAdvancedPowerVisualState();
+  clearTimeout(advancedBootTimer);
+  advancedBootTimer=setTimeout(()=>{
+    advancedBooting=false;
+    advancedPoweredOn=true;
+    advancedBootTimer=null;
+    setAdvancedPowerVisualState();
+  },5000);
+}
+
+
+let advancedEcgMultiView=false;
+let advancedEcgLeadCount=12;
+const ecgLimbLeadNames=["I","II","III","aVL","aVR","aVF"];
+const ecgChestLeadNames=["V1","V2","V3","V4","V5","V6"];
+function closeAdvancedEcgMultiView(){
+  advancedEcgMultiView=false;
+  const el=document.getElementById("advEcgMultiView");
+  if(el){el.classList.remove("is-open");el.setAttribute("aria-hidden","true");}
+}
+function toggleAdvancedEcgMultiView(){
+  if(!advancedPoweredOn||advancedBooting)return;
+  if(advancedEcgMultiView){goAdvancedStandardView();return;}
+  closeAdvancedTrendView();
+  if(advancedNumericView){
+    advancedNumericView=false;
+    const n=document.getElementById("advNumericView");
+    if(n){n.classList.remove("is-open");n.setAttribute("aria-hidden","true");}
+  }
+  const modules=s?.monitorModules||{};
+  advancedEcgLeadCount=modules.ecg12Lead?12:6;
+  advancedEcgMultiView=true;
+  const el=document.getElementById("advEcgMultiView");
+  if(el){el.classList.add("is-open");el.setAttribute("aria-hidden","false");}
+  buildAdvancedEcgLeadGrid();
+  setAdvancedSoftkeys([qrsVolumeLevels[qrsVolumeIndex].label,"ANSICHT","TREND","LZ EKG","STANDARD","NIBP",""],{
+    1:cycleQrsVolume,2:toggleAdvancedNumericView,3:toggleAdvancedTrendView,5:goAdvancedStandardView,6:openNibpOverlay
+  });
+}
+function buildAdvancedEcgLeadGrid(){
+  const grid=document.getElementById("advEcgMultiGrid");
+  if(!grid)return;
+  const showChest=advancedEcgLeadCount===12;
+  const cells=[];
+  for(let row=0;row<6;row++){
+    const leftName=ecgLimbLeadNames[row];
+    cells.push(`<div class="adv-ecg-lead adv-ecg-left"><span>${leftName}</span><canvas id="advEcgLeadL${row}"></canvas></div>`);
+    if(showChest){
+      const rightName=ecgChestLeadNames[row];
+      cells.push(`<div class="adv-ecg-lead adv-ecg-right"><span>${rightName}</span><canvas id="advEcgLeadR${row}"></canvas></div>`);
+    }else{
+      cells.push(`<div class="adv-ecg-lead adv-ecg-right adv-ecg-empty" aria-hidden="true"></div>`);
+    }
+  }
+  grid.innerHTML=cells.join("");
+}
+function renderAdvancedEcgMultiView(){
+  if(!advancedEcgMultiView||!s)return;
+  const modules=s.monitorModules||{};
+  const desired=modules.ecg12Lead?12:6;
+  if(desired!==advancedEcgLeadCount){
+    advancedEcgLeadCount=desired;
+    buildAdvancedEcgLeadGrid();
+  }
+
+  syncRhythmHistory();
+  syncRateHistory("hr",s.hr);
+
+  const gains=[0.82,1.0,0.72,0.58,-0.72,0.84,0.56,0.66,0.78,0.92,0.86,0.76];
+  const drawLead=(canvas,index)=>{
+    if(!canvas)return;
+    const r=canvas.getBoundingClientRect();
+    if(r.width<2||r.height<2)return;
+    const dpr=Math.max(1,window.devicePixelRatio||1);
+    const pw=Math.max(10,Math.floor(r.width*dpr));
+    const ph=Math.max(10,Math.floor(r.height*dpr));
+    if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
+    const ctx=canvas.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,r.width,r.height);
+    ctx.strokeStyle="#39ff72";
+    ctx.lineWidth=1.6;
+    ctx.beginPath();
+
+    const nowMs=performance.now();
+    for(let x=0;x<r.width;x+=2){
+      const sampleTimeMs=sampleTimeForPixel(x,r.width,nowMs);
+      const beatInfo=ratePhaseAtTime("hr",sampleTimeMs);
+      const rhythmAtX=rhythmAtTime(sampleTimeMs);
+      const value=ecgValue(beatInfo.phase,beatInfo.beat,rhythmAtX)*gains[index%gains.length];
+      const y=r.height*0.52-value*r.height*0.30;
+      if(x===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  };
+
+  for(let row=0;row<6;row++){
+    drawLead(document.getElementById("advEcgLeadL"+row),row);
+    if(advancedEcgLeadCount===12){
+      drawLead(document.getElementById("advEcgLeadR"+row),row+6);
+    }
+  }
+}
+let advancedTrendView=false;
+const advancedTrendHistory=[];
+let advancedTrendLastSampleAt=0;
+const ADV_TREND_WINDOW_MS=5*60*1000;
+
+function toggleAdvancedTrendView(){
+  if(!advancedPoweredOn||advancedBooting)return;
+  closeAdvancedEcgMultiView();
+  advancedTrendView=!advancedTrendView;
+  if(advancedTrendView && advancedNumericView) toggleAdvancedNumericView();
+  const el=document.getElementById("advTrendView");
+  if(el){
+    el.classList.toggle("is-open",advancedTrendView);
+    el.setAttribute("aria-hidden",advancedTrendView?"false":"true");
+  }
+  if(advancedTrendView){
+    setAdvancedSoftkeys(["QRS","ANSICHT","STANDARD","","","",""],{
+      1:cycleQrsVolume,
+      2:toggleAdvancedNumericView,
+      3:toggleAdvancedTrendView
+    });
+    renderAdvancedTrendView();
+  }else{
+    restoreDefaultSoftkeys();
+  }
+}
+function closeAdvancedTrendView(){
+  if(!advancedTrendView)return;
+  advancedTrendView=false;
+  const el=document.getElementById("advTrendView");
+  if(el){el.classList.remove("is-open");el.setAttribute("aria-hidden","true");}
+}
+function updateAdvancedTrendHistory(state){
+  const now=Date.now();
+  if(now-advancedTrendLastSampleAt<1000)return;
+  advancedTrendLastSampleAt=now;
+  const modules=state?.monitorModules||{};
+  advancedTrendHistory.push({
+    t:now,
+    hr:modules.hr?Number(state.hr):null,
+    spo2:modules.spo2?Number(state.spo2):null,
+    bpSys:(modules.nibp&&nibpLastMeasured)?Number(nibpLastMeasured.sys):null,
+    bpDia:(modules.nibp&&nibpLastMeasured)?Number(nibpLastMeasured.dia):null,
+    etco2:modules.etco2?Number(state.etco2):null
+  });
+  const cutoff=now-ADV_TREND_WINDOW_MS;
+  while(advancedTrendHistory.length && advancedTrendHistory[0].t<cutoff) advancedTrendHistory.shift();
+}
+function trendCanvasSetup(canvas){
+  const rect=canvas.getBoundingClientRect();
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  const w=Math.max(10,Math.floor(rect.width*dpr));
+  const h=Math.max(10,Math.floor(rect.height*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const ctx=canvas.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx,w:rect.width,h:rect.height};
+}
+function drawTrendGrid(ctx,w,h,min,max){
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle="rgba(150,170,180,.22)";
+  ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=8+(h-20)*i/4;
+    ctx.beginPath();ctx.moveTo(44,y);ctx.lineTo(w-8,y);ctx.stroke();
+  }
+  for(let i=0;i<=5;i++){
+    const x=44+(w-52)*i/5;
+    ctx.beginPath();ctx.moveTo(x,8);ctx.lineTo(x,h-12);ctx.stroke();
+  }
+  ctx.fillStyle="rgba(230,240,245,.7)";
+  ctx.font="11px sans-serif";
+  ctx.fillText(String(max),4,16);
+  ctx.fillText(String(min),4,h-14);
+}
+function drawTrendSeries(canvas,series,min,max,strokeStyle){
+  if(!canvas)return;
+  const {ctx,w,h}=trendCanvasSetup(canvas);
+  drawTrendGrid(ctx,w,h,min,max);
+  const now=Date.now(), left=now-ADV_TREND_WINDOW_MS;
+  ctx.strokeStyle=strokeStyle;
+  ctx.lineWidth=2;
+  ctx.beginPath();
+  let started=false;
+  for(const p of series){
+    if(p.t<left || p.v===null || !Number.isFinite(p.v)){started=false;continue;}
+    const x=44+((p.t-left)/ADV_TREND_WINDOW_MS)*(w-52);
+    const y=8+(1-(Math.max(min,Math.min(max,p.v))-min)/(max-min))*(h-20);
+    if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+}
+function renderAdvancedTrendView(){
+  if(!advancedTrendView)return;
+  const last=advancedTrendHistory[advancedTrendHistory.length-1]||{};
+  advText("advTrendNowHr",Number.isFinite(last.hr)?Math.round(last.hr)+" /min":"-- /min");
+  advText("advTrendNowSpo2",Number.isFinite(last.spo2)?Math.round(last.spo2)+" %":"-- %");
+  advText("advTrendNowBp",Number.isFinite(last.bpSys)?Math.round(last.bpSys)+"/"+Math.round(last.bpDia)+" mmHg":"--/-- mmHg");
+  advText("advTrendNowCo2",Number.isFinite(last.etco2)?etcoDisplay(last.etco2)+" mmHg":"-- mmHg");
+
+  drawTrendSeries(document.getElementById("advTrendCanvasHr"),advancedTrendHistory.map(p=>({t:p.t,v:p.hr})),0,220,"#42df7b");
+  drawTrendSeries(document.getElementById("advTrendCanvasSpo2"),advancedTrendHistory.map(p=>({t:p.t,v:p.spo2})),0,100,"#35bff5");
+
+  const bpCanvas=document.getElementById("advTrendCanvasBp");
+  if(bpCanvas){
+    const setup=trendCanvasSetup(bpCanvas),ctx=setup.ctx,w=setup.w,h=setup.h;
+    drawTrendGrid(ctx,w,h,0,250);
+    const drawBp=(key,color)=>{
+      const now=Date.now(),left=now-ADV_TREND_WINDOW_MS;
+      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();let started=false;
+      for(const p of advancedTrendHistory){
+        const v=p[key];
+        if(p.t<left||v===null||!Number.isFinite(v)){started=false;continue;}
+        const x=44+((p.t-left)/ADV_TREND_WINDOW_MS)*(w-52);
+        const y=8+(1-Math.max(0,Math.min(250,v))/250)*(h-20);
+        if(!started){ctx.moveTo(x,y);started=true;}else ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    };
+    drawBp("bpSys","#cf2338");
+    drawBp("bpDia","#ff7888");
+  }
+  drawTrendSeries(document.getElementById("advTrendCanvasCo2"),advancedTrendHistory.map(p=>({t:p.t,v:etcoAsMmhg(p.etco2)})),0,80,"#a67be0");
+}
+function goAdvancedStandardView(){
+  closeAdvancedTrendView();
+  closeAdvancedEcgMultiView();
+  if(advancedNumericView){
+    advancedNumericView=false;
+    const num=document.getElementById("advNumericView");
+    if(num){num.classList.remove("is-open");num.setAttribute("aria-hidden","true");}
+  }
+  closeNibpOverlay();
+  closeAedOverlay();
+  setAdvancedScreen("monitor");
+  restoreDefaultSoftkeys();
+}
+let advancedNumericView=false;
+function toggleAdvancedNumericView(){
+  if(!advancedPoweredOn||advancedBooting)return;
+  closeAdvancedEcgMultiView();
+  if(!advancedNumericView && advancedTrendView) closeAdvancedTrendView();
+  advancedNumericView=!advancedNumericView;
+  const el=document.getElementById("advNumericView");
+  if(el){
+    el.classList.toggle("is-open",advancedNumericView);
+    el.setAttribute("aria-hidden",advancedNumericView?"false":"true");
+  }
+  if(advancedNumericView){
+    setAdvancedSoftkeys([qrsVolumeLevels[qrsVolumeIndex].label,"STANDARD","TREND","","","",""],{
+      1:cycleQrsVolume,
+      2:toggleAdvancedNumericView,
+      3:toggleAdvancedTrendView
+    });
+  }else{
+    restoreDefaultSoftkeys();
+  }
+}
+function renderAdvancedNumericView(state){
+  const modules=state?.monitorModules||{};
+  const text=(id,val)=>advText(id,val);
+  text("advNumHr",modules.hr?Math.round(Number(state.hr)||0):"--");
+  text("advNumSpo2",modules.spo2?Math.round(Number(state.spo2)||0):"--");
+  text("advNumRr",modules.resp?Math.round(Number(state.rr)||0):"--");
+  text("advNumEtco2",modules.etco2?etcoDisplay(state.etco2):"--");
+  text("advNumTemp",modules.temp?Number(state.temp).toFixed(1):"--");
+  text("advNumGlucose",modules.glucose?Math.round(Number(state.glucose)||0):"--");
+  text("advNumNibp",modules.nibp&&nibpLastMeasured?nibpLastMeasured.sys+"/"+nibpLastMeasured.dia:"--/--");
+  text("advNumMap",modules.nibp&&nibpLastMeasured?"MAP "+nibpLastMeasured.map:"MAP --");
+}
+let advancedAlarmListOpen=false;
+function renderAdvancedAlarmList(state){
+  const popup=document.getElementById("advAlarmListPopup");
+  if(!popup)return;
+  const alarms=getAdvancedAlarm(state);
+  popup.innerHTML="";
+  const title=document.createElement("div");
+  title.className="adv-alarm-list-title";
+  title.textContent=alarms.length?"ANLIEGENDE ALARME":"ALARMSTATUS";
+  popup.appendChild(title);
+  if(!alarms.length){
+    const empty=document.createElement("div");
+    empty.className="adv-alarm-list-empty";
+    empty.textContent="Keine anliegenden Alarme";
+    popup.appendChild(empty);
+    return;
+  }
+  alarms.forEach(text=>{
+    const row=document.createElement("div");
+    row.className="adv-alarm-list-row";
+    row.textContent=text;
+    popup.appendChild(row);
+  });
+}
+function toggleAdvancedAlarmList(){
+  if(!advancedPoweredOn || advancedBooting) return;
+  advancedAlarmListOpen=!advancedAlarmListOpen;
+  const popup=document.getElementById("advAlarmListPopup");
+  if(popup){
+    renderAdvancedAlarmList(s);
+    popup.classList.toggle("is-open",advancedAlarmListOpen);
+    popup.setAttribute("aria-hidden",advancedAlarmListOpen?"false":"true");
+  }
+  if(currentAdvancedAlarmSignature){
+    advancedAlarmAcknowledgedSignature=currentAdvancedAlarmSignature;
+    updateAdvancedAlarm(s);
+  }
+}
+function closeAdvancedAlarmList(){
+  advancedAlarmListOpen=false;
+  const popup=document.getElementById("advAlarmListPopup");
+  if(popup){
+    popup.classList.remove("is-open");
+    popup.setAttribute("aria-hidden","true");
+  }
+}
+let advancedAlarmAcknowledgedSignature="";
+let currentAdvancedAlarmSignature="";
+let housingSelectionIndex=0;
+let housingDragY=null;
+
+function getAdvancedAlarm(state){
+  const alarms=[];
+  const modules=state?.monitorModules||{};
+  if(modules.hr===true){
+    if(Number(state.hr)>140) alarms.push("HF HOCH");
+    if(Number(state.hr)<45) alarms.push("HF NIEDRIG");
+  }
+  if(modules.spo2===true && Number(state.spo2)<90) alarms.push("SpO₂ NIEDRIG");
+  if(modules.resp===true){
+    if(Number(state.rr)>30) alarms.push("AF HOCH");
+    if(Number(state.rr)<8) alarms.push("AF NIEDRIG");
+  }
+  if(modules.nibp===true && nibpLastMeasured){
+    if(Number(nibpLastMeasured.sys)<90) alarms.push("RR SYS NIEDRIG");
+    if(Number(nibpLastMeasured.sys)>180) alarms.push("RR SYS HOCH");
+  }
+  return alarms;
+}
+function updateAdvancedAlarm(state){
+  const alarms=getAdvancedAlarm(state);
+  const signature=alarms.join("|");
+  currentAdvancedAlarmSignature=signature;
+  playNewAlarmTone(currentAdvancedAlarmSignature);
+  const box=document.getElementById("advAlarmBox");
+  const bell=document.getElementById("advAlarmAckBtn");
+  if(!box) return;
+
+  if(!alarms.length){
+    box.textContent="KEINE ALARME";
+    box.className="adv-alarm-box adv-alarm-box-normal";
+    advancedAlarmAcknowledgedSignature="";
+    lastAlarmToneSignature="";
+    closeAdvancedAlarmList();
+    if(bell) bell.classList.remove("adv-housing-alarm-active","adv-housing-alarm-acked");
+    return;
+  }
+
+  const acknowledged=signature===advancedAlarmAcknowledgedSignature;
+  box.textContent=alarms[0]+(alarms.length>1?"  +"+(alarms.length-1):"");
+  box.className="adv-alarm-box "+(acknowledged?"adv-alarm-box-acked":"adv-alarm-box-active");
+  if(bell){
+    bell.classList.toggle("adv-housing-alarm-active",!acknowledged);
+    bell.classList.toggle("adv-housing-alarm-acked",acknowledged);
+  }
+  if(advancedAlarmListOpen) renderAdvancedAlarmList(state);
+}
+function acknowledgeAdvancedAlarm(){
+  if(currentAdvancedAlarmSignature){
+    advancedAlarmAcknowledgedSignature=currentAdvancedAlarmSignature;
+    updateAdvancedAlarm(s);
+  }
+}
+
+function selectableAdvancedBoxes(){
+  return Array.from(document.querySelectorAll(
+    "#advancedView .adv-vital-box, #advancedView .adv-side-box, #advancedView .adv-wave-row"
+  )).filter(el=>el.offsetParent!==null);
+}
+function updateHousingSelection(delta){
+  if(!advancedPoweredOn || advancedBooting) return;
+  const boxes=selectableAdvancedBoxes();
+  if(!boxes.length)return;
+  boxes.forEach(el=>el.classList.remove("adv-housing-selected"));
+  housingSelectionIndex=(housingSelectionIndex+delta+boxes.length)%boxes.length;
+  boxes[housingSelectionIndex].classList.add("adv-housing-selected");
+  scheduleHousingSelectionClear();
+}
+function handleHousingRotaryWheel(event){
+  event.preventDefault();
+  if(!advancedPoweredOn || advancedBooting) return;
+  if(aedOverlayOpen){
+    adjustEnergyWheel(event);
+    return;
+  }
+  updateHousingSelection(event.deltaY>0?1:-1);
+}
+function beginHousingRotaryDrag(event){
+  event.preventDefault();
+  if(!advancedPoweredOn || advancedBooting) return;
+  housingDragY=event.clientY;
+  const move=e=>{
+    if(housingDragY===null)return;
+    const diff=e.clientY-housingDragY;
+    if(Math.abs(diff)>=12){
+      updateHousingSelection(diff>0?1:-1);
+      housingDragY=e.clientY;
+    }
+  };
+  const up=()=>{
+    housingDragY=null;
+    removeEventListener("mousemove",move);
+    removeEventListener("mouseup",up);
+  };
+  addEventListener("mousemove",move);
+  addEventListener("mouseup",up);
+}
+
+let energyKnobDragging=false;
+let energyKnobLastY=0;
+function beginEnergyKnobDrag(event){
+  event.preventDefault();
+  if(defibCharging||defibCharged)return;
+  energyKnobDragging=true;
+  energyKnobLastY=event.clientY;
+  const move=e=>{
+    if(!energyKnobDragging)return;
+    const diff=e.clientY-energyKnobLastY;
+    if(Math.abs(diff)>=10){
+      adjustEnergyWheel({preventDefault(){},deltaY:diff>0?1:-1});
+      energyKnobLastY=e.clientY;
+    }
+  };
+  const up=()=>{
+    energyKnobDragging=false;
+    removeEventListener("mousemove",move);
+    removeEventListener("mouseup",up);
+  };
+  addEventListener("mousemove",move);
+  addEventListener("mouseup",up);
+}
+function setDefibStatus(text){advText("advAedStatus",text);}
+function openAedOverlay(){
+  if(!advancedPoweredOn || advancedBooting) return;
+  aedOverlayOpen=true;
+  const el=document.getElementById("advAedOverlay");
+  if(el){el.classList.add("adv-aed-open");el.setAttribute("aria-hidden","false");}
+  setDefibStatus(defibCharged?defibEnergyJ+" J geladen – Schock bereit":"AED bereit");
+}
+function closeAedOverlay(){
+  aedOverlayOpen=false;
+  stopManualStopwatch();
+  const el=document.getElementById("advAedOverlay");
+  if(el){el.classList.remove("adv-aed-open");el.setAttribute("aria-hidden","true");}
+}
+function defibAnalyze(){
+  if(!advancedPoweredOn || advancedBooting) return;
+  openAedOverlay();
+  resetAndStartStopwatch();
+  const btn=document.getElementById("advAnalyzeBtn");
+  if(btn) btn.disabled=true;
+  defibCharging=false; defibCharged=false;
+  const shock=document.getElementById("advShockBtn");
+  if(shock) shock.disabled=true;
+  const bar=document.getElementById("advAedChargeBar");
+  if(bar) bar.style.height="0%";
+  advText("advAedChargeText","Rhythmusanalyse");
+  setDefibStatus("Analyse läuft …");
+  setTimeout(()=>{
+    const shockable=["vt","torsades"].includes(String(s?.rhythm||"").toLowerCase());
+    if(shockable){
+      setDefibStatus("Schock empfohlen – Laden läuft");
+      advText("advAedChargeText","Laden "+defibEnergyJ+" J");
+      defibCharging=true;
+      defibChargeStartedAt=performance.now();
+      startDefibChargeSound();
+    }else{
+      setDefibStatus("Kein Schock empfohlen");
+      advText("advAedChargeText","Nicht geladen");
+    }
+    if(btn) btn.disabled=false;
+    fetch("/api/documentation-event",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({text:"AED: Rhythmusanalyse – "+(shockable?"Schock empfohlen":"kein Schock empfohlen")})
+    }).catch(()=>{});
+  },1800);
+}
+function defibShock(){
+  if(!advancedPoweredOn || advancedBooting || !defibCharged) return;
+  defibCharged=false; defibCharging=false; stopDefibChargeSound();
+  const shock=document.getElementById("advShockBtn");
+  const bar=document.getElementById("advAedChargeBar");
+  if(shock) shock.disabled=true;
+  if(bar) bar.style.height="0%";
+  advText("advAedChargeText","Energie abgegeben");
+  setDefibStatus("SCHOCK ABGEGEBEN – "+defibEnergyJ+" J");
+  document.getElementById("advancedView")?.classList.add("adv-shock-flash");
+  setTimeout(()=>document.getElementById("advancedView")?.classList.remove("adv-shock-flash"),180);
+  fetch("/api/documentation-event",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({text:"Defibrillation "+defibEnergyJ+" J"})
+  }).catch(()=>{});
+}
+function updateDefibUi(state){
+  renderManualStopwatch();
+  setDefibEnergy(defibEnergyJ);
+
+  const sw=stopwatchElapsedMs()/1000;
+  const active=stopwatchRunning||stopwatchAccumulatedMs>0;
+  const cycleElapsed=active?sw%120:0;
+  const remain=active?Math.max(0,120-cycleElapsed):120;
+  const min=Math.floor(remain/60), sec=Math.floor(remain%60);
+  advText("advAedCycleText",min+":"+String(sec).padStart(2,"0"));
+
+  const circle=document.getElementById("advAedCycleProgress");
+  if(circle){
+    const circumference=2*Math.PI*29, progress=active?cycleElapsed/120:0;
+    circle.style.strokeDasharray=String(circumference);
+    circle.style.strokeDashoffset=String(circumference*(1-progress));
+  }
+
+  if(defibCharging){
+    const p=Math.min(1,(performance.now()-defibChargeStartedAt)/defibChargeDurationMs);
+    const bar=document.getElementById("advAedChargeBar");
+    if(bar) bar.style.height=(p*100).toFixed(1)+"%";
+    if(p>=1){
+      defibCharging=false; defibCharged=true;
+      const shock=document.getElementById("advShockBtn");
+      if(shock) shock.disabled=false;
+      advText("advAedChargeText","Ladung vollständig");
+      setDefibStatus(defibEnergyJ+" J geladen – SCHOCK bereit");
+    }
+  }
+}
+
+function setDisplayText(id,value){
+  const el=document.getElementById(id);
+  if(el) el.textContent=value;
+}
+
+let s={hr:82,spo2:97,rr:16,etco2:4.7};
+
+function renderCaseImage(images,index){
+  if(!images || !images.length) return;
+  const img=document.getElementById("caseIntroImage");
+  const dots=document.getElementById("caseImageDots");
+  let i=Number(index)||0;
+  if(i<0)i=0;
+  if(i>=images.length)i=images.length-1;
+  img.src="/case-images/"+encodeURIComponent(images[i]);
+  dots.innerHTML=`<b>Fallbild ${i+1}/${images.length}</b>`;
+}
+function updateCaseIntro(state){
+  const intro=document.getElementById("caseIntro");
+  if(!intro)return;
+  const images=Array.isArray(state.caseImages)?state.caseImages:[];
+  const visible=!!state.caseIntroVisible && images.length>0;
+  intro.classList.toggle("case-intro-hidden",!visible);
+  if(!visible)return;
+  renderCaseImage(images,state.caseImageIndex);
+}
+
+
+
+let debriefMonitorCache=null,debriefMonitorFetchKey='';
+function debriefFmt(t){t=Math.max(0,Math.round(Number(t)||0));return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function debriefRange(vals,pad=.12,minSpan=10){const a=vals.map(Number).filter(Number.isFinite);if(!a.length)return[0,minSpan];let lo=Math.min(...a),hi=Math.max(...a),span=Math.max(minSpan,hi-lo);return[Math.floor(lo-span*pad),Math.ceil(hi+span*pad)]}
+function debriefSeries(title,unit,rows,key,color,maxT,events,selected){const W=1000,H=110,L=58,R=18,T=12,B=12,vals=rows.map(r=>Number(r[key])).filter(Number.isFinite),rg=debriefRange(vals,key==='spo2'?.05:.12,key==='spo2'?8:20),y=v=>T+(H-T-B)*(1-(v-rg[0])/(rg[1]-rg[0]||1)),x=t=>L+(W-L-R)*(Number(t||0)/maxT);let svg=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;for(let i=0;i<3;i++){const yy=T+i*(H-T-B)/2;svg+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#e2e9ef"/><text x="${L-7}" y="${yy+4}" text-anchor="end" font-size="11" fill="#647b8e">${Math.round(rg[1]-i*(rg[1]-rg[0])/2)}</text>`}const pts=rows.filter(r=>Number.isFinite(Number(r[key]))).map(r=>`${x(r.t)},${y(Number(r[key]))}`).join(' ');if(pts)svg+=`<polyline fill="none" stroke="${color}" stroke-width="3.5" points="${pts}"/>`;events.forEach((ev,i)=>{const xx=x(ev.t);svg+=`<line x1="${xx}" y1="${T}" x2="${xx}" y2="${H-B}" stroke="${i===selected?'#0c63a8':'#1976d2'}" stroke-opacity="${i===selected?'.75':'.18'}" stroke-width="${i===selected?3:1}" stroke-dasharray="4 4"/>`});svg+=`</svg>`;return `<div class="monitor-debrief-row"><div class="monitor-debrief-label"><b>${title}</b><span>${unit}</span></div><div>${svg}</div></div>`}
+function debriefNearest(rows,t){if(!rows.length)return null;return rows.reduce((a,b)=>Math.abs(Number(b.t)-t)<Math.abs(Number(a.t)-t)?b:a,rows[0])}
+async function renderDebriefMonitor(mc){const host=document.getElementById('monitorDebriefHost');if(!host)return;try{if(!debriefMonitorCache||debriefMonitorFetchKey!==String(mc.updatedAt||'')){const [analysis,session]=await Promise.all([fetch('/api/recording/analysis',{cache:'no-store'}).then(r=>r.json()),fetch('/api/debriefing/session',{cache:'no-store'}).then(r=>r.json()).catch(()=>({}))]);debriefMonitorCache={analysis,session};debriefMonitorFetchKey=String(mc.updatedAt||'')}const a=debriefMonitorCache.analysis||{},rows=(a.vitals||[]).filter(x=>Number.isFinite(x.t)),ev=a.events||[],maxT=Math.max(1,Number(a.duration)||0,...rows.map(x=>x.t),...ev.map(x=>Number(x.t)||0)),idx=Math.max(0,Math.min(ev.length-1,Number(mc.selectedEvent)||0)),sel=ev[idx],v=sel?debriefNearest(rows,Number(sel.t)||0):null,eventHtml=sel?`<div class="monitor-debrief-event"><span class="monitor-debrief-num">${idx+1}</span><div><h3>${debriefFmt(sel.t)} · ${String(sel.label||sel.event||'Ereignis').replace(/[&<>]/g,'')}</h3><p>Besprecht hier Wahrnehmung, Entscheidung, Maßnahme und Reevaluation.</p></div><div class="monitor-debrief-vitals">${v?('HF '+Math.round(v.hr)+' · SpO₂ '+Math.round(v.spo2)+' %<br>RR '+Math.round(v.systolic)+'/'+Math.round(v.diastolic)+' mmHg'):''}</div></div>`:'';host.innerHTML=`<div class="monitor-debrief-head"><div><h2>${String(mc.title||'Fallbesprechung').replace(/[&<>]/g,'')}</h2></div><span class="monitor-debrief-badge">${debriefFmt(a.duration)}</span></div><div class="monitor-debrief-layout"><section class="monitor-debrief-right"><div class="monitor-debrief-chart">${debriefSeries('HF','bpm',rows,'hr','#ef3340',maxT,ev,idx)}${debriefSeries('SpO₂','%',rows,'spo2','#18a566',maxT,ev,idx)}${debriefSeries('RR syst.','mmHg',rows,'systolic','#0874d1',maxT,ev,idx)}${debriefSeries('AF','/min',rows,'rr','#c78717',maxT,ev,idx)}</div>${eventHtml}</section></div>`;host.hidden=false}catch(e){host.innerHTML='<p>Fallbesprechung konnte nicht geladen werden.</p>';host.hidden=false}}
+
+let lastMonitorResetAt=0;
+function applyExplicitMonitorReset(next){
+  const token=Number(next?.monitorResetAt||0);
+  if(!token||token===lastMonitorResetAt)return;
+  lastMonitorResetAt=token;
+  const intro=document.getElementById('caseIntro');
+  if(intro)intro.classList.add('case-intro-hidden');
+  const overlay=document.getElementById('monitorContentOverlay');
+  if(overlay){overlay.hidden=true;overlay.classList.remove('monitor-overlay-image','debrief-mode')}
+  const img=document.getElementById('monitorContentImage');if(img){img.hidden=true;img.removeAttribute('src')}
+  const host=document.getElementById('monitorDebriefHost');if(host){host.hidden=true;host.innerHTML=''}
+  debriefMonitorCache=null;debriefMonitorFetchKey='';
+}
+
+connect(x=>{
+  s=x;
+  applyExplicitMonitorReset(s);
+  updateCaseIntro(s);
+  const mco=document.getElementById('monitorContentOverlay'),mct=document.getElementById('monitorContentTitle'),mci=document.getElementById('monitorContentImage'),mcb=document.getElementById('monitorContentBody');
+  const mc=s.monitorContent;
+  if(mco){mco.hidden=!mc;if(mc){const mdh=document.getElementById('monitorDebriefHost');mco.classList.toggle('monitor-overlay-image',mc.kind==='image');mco.classList.toggle('debrief-mode',mc.kind==='debrief');mct.textContent=mc.title||'Information';mcb.textContent=mc.body||'';if(mc.kind==='debrief'){mci.hidden=true;mci.removeAttribute('src');mcb.hidden=true;if(mdh){mdh.hidden=false;renderDebriefMonitor(mc)}}else{if(mdh){mdh.hidden=true;mdh.innerHTML=''}if(mc.kind==='image'&&mc.image){mci.src='/case-images/'+encodeURIComponent(mc.image);mci.hidden=false;mcb.hidden=true}else{mci.hidden=true;mci.removeAttribute('src');mcb.hidden=false}}}else{const mdh=document.getElementById('monitorDebriefHost');if(mdh){mdh.hidden=true;mdh.innerHTML=''}mci.hidden=true;mci.removeAttribute('src');mco.classList.remove('monitor-overlay-image','debrief-mode')}}
+  applyInstructorDisplayMode(s);
+  updateImageOnlyView(s);
+  updateAdvancedDisplay(s);
+  const monitorIdle=!s.running&&!s.freeSimulationActive;document.body.classList.toggle('monitor-idle',monitorIdle);
+  setDisplayText("hr", n(s.hr));
+  setDisplayText("spo2", n(s.spo2));
+  setDisplayText("rr", n(s.rr));
+  setDisplayText("sys", n(s.systolic));
+  setDisplayText("dia", n(s.diastolic));
+  setDisplayText("map", n(s.diastolic+(s.systolic-s.diastolic)/3));
+  setDisplayText("temp", n(s.temp,1));
+  setDisplayText("co2", etcoDisplay(s.etco2));
+  setDisplayText("glucose", n(s.glucose));
+  setDisplayText("scenario", monitorIdle ? "BEREIT" : (s.caseName||s.scenario||"Normal").toUpperCase());
+  setDisplayText("timer", monitorIdle ? "00:00" : mmss(s.elapsed));
+  setDisplayText("rsTimerTop", monitorIdle ? "00:00" : mmss(s.elapsed));
+  setDisplayText("event", "");
+  setDisplayText("run", s.freeSimulationActive ? (s.paused ? "Ⅱ PAUSED" : "● RUNNING") : (s.running ? "● RUNNING" : "Ⅱ PAUSED"));
+
+  const modules = monitorIdle ? {hr:false,ecgWave:false,ecg4Lead:false,ecg12Lead:false,spo2:false,plethWave:false,resp:false,respWave:false,nibp:false,temp:false,etco2:false,capnoWave:false,glucose:false} : (s.monitorModules || {
+    hr:false, ecgWave:false, spo2:false, plethWave:false,
+    resp:false, respWave:false, nibp:false, temp:false,
+    etco2:false, capnoWave:false, glucose:false
+  });
+
+  document.getElementById("moduleHr")?.classList.toggle("module-hidden", !modules.hr);
+  document.getElementById("moduleEcgWave")?.classList.toggle("module-hidden", !modules.ecgWave);
+
+  document.getElementById("moduleSpo2")?.classList.toggle("module-hidden", !modules.spo2);
+  document.getElementById("modulePlethWave")?.classList.toggle("module-hidden", !modules.plethWave);
+
+  document.getElementById("moduleRr")?.classList.toggle("module-hidden", !modules.resp);
+  document.getElementById("moduleRespWave")?.classList.toggle("module-hidden", !modules.respWave);
+
+  document.getElementById("moduleNibp")?.classList.toggle("module-hidden", !modules.nibp);
+  document.getElementById("moduleTemp")?.classList.toggle("module-hidden", !modules.temp);
+  document.getElementById("moduleGlucose")?.classList.toggle("module-hidden", !modules.glucose);
+
+  document.getElementById("moduleEtco2")?.classList.toggle("module-hidden", !modules.etco2);
+  document.getElementById("moduleCapnoWave")?.classList.toggle("module-hidden", !modules.capnoWave);
+
+  // V2.4.6: dynamischer RS-Monitor. Nur aktive Reihen belegen Platz.
+  const pairRows=[...document.querySelectorAll("#rsPairStack > .rs-final-pair")];
+  pairRows.forEach(row=>{
+    const sections=[...row.querySelectorAll(":scope > section")];
+    const visible=sections.filter(el=>!el.classList.contains("module-hidden"));
+    row.classList.toggle("row-hidden",visible.length===0);
+    row.classList.toggle("single-active",visible.length===1);
+  });
+  const activePairs=pairRows.filter(row=>!row.classList.contains("row-hidden")).length;
+  const pairStack=document.getElementById("rsPairStack");
+  if(pairStack) pairStack.style.gridTemplateRows=`repeat(${Math.max(1,activePairs)},minmax(0,1fr))`;
+
+  const sideCards=[...document.querySelectorAll("#rsSideStack > .rs-final-sidecard")];
+  const activeSides=sideCards.filter(el=>!el.classList.contains("module-hidden")).length;
+  const sideStack=document.getElementById("rsSideStack");
+  if(sideStack) sideStack.style.gridTemplateRows=`repeat(${Math.max(1,activeSides)},minmax(0,1fr))`;
+
+  // V3.8.0: Layout is structural. Do not dynamically assign grid columns.
+  const grid = document.querySelector(".monitor-grid");
+  if (grid) {
+    grid.dataset.vitals = String(["hr","spo2","nibp","resp","temp","glucose","etco2"].filter(k => modules[k]).length);
+    grid.dataset.waves = String(["ecgWave","plethWave","respWave","capnoWave"].filter(k => modules[k]).length);
+  }
+
+  // Clear any legacy inline positioning and collapse empty rows.
+  [
+    "moduleHr","moduleEcgWave","moduleSpo2","modulePlethWave",
+    "moduleRr","moduleRespWave","moduleEtco2","moduleCapnoWave",
+    "moduleNibp","moduleTemp","moduleGlucose"
+  ].forEach(id => {
+    const el=document.getElementById(id);
+    if(!el) return;
+    el.style.gridArea="";
+    el.style.gridColumn="";
+    el.style.gridRow="";
+    el.style.position="";
+    el.style.left="";
+    el.style.top="";
+    el.style.right="";
+    el.style.bottom="";
+    el.style.transform="";
+  });
+
+  document.querySelectorAll(".vital-monitor-v382 .monitor-row").forEach(row => {
+    const children=[...row.children].filter(el => el.tagName === "SECTION");
+    const visible=children.filter(el => !el.classList.contains("module-hidden"));
+    row.style.display = visible.length ? "" : "none";
+
+    const vital=row.querySelector(".vital");
+    const wave=row.querySelector(".wave");
+    if(vital && wave) {
+      if(vital.classList.contains("module-hidden") && !wave.classList.contains("module-hidden")) {
+        wave.style.gridColumn="1 / -1";
+      } else if(wave.classList.contains("module-hidden") && !vital.classList.contains("module-hidden")) {
+        vital.style.gridColumn="1 / -1";
+      }
+    }
+  });
+
+  requestAnimationFrame(refitAllCanvases);
+
+  const alarmActive = s.alarmsEnabled && !s.alarmMuted &&
+    (s.spo2<90 || s.hr>130 || s.hr<50 || s.rr<8 || s.etco2>7);
+
+  const alarm=document.getElementById("alarm");
+  if(alarm) alarm.textContent=alarmActive ? "⚠ ALARM" : "● NORMAL";
+  if(alarm) alarm.className=alarmActive ? "danger" : "normal";
+});
+
+const classicCanvasMap={
+  ecgCanvas:"ecg",
+  pleth:"pleth",
+  resp:"resp",
+  capno:"capno"
+};
+const advancedCanvasMap={
+  advEcg:"ecg",advPleth:"pleth",advCapno:"capno",
+  advEcgFocus:"ecg",advPlethFocus:"pleth",advCapnoFocus:"capno"
+};
+
+function fitCanvasByElement(c){
+  if(!c)return null;
+  const dpr=window.devicePixelRatio||1;
+  const w=Math.max(1,Math.round(c.clientWidth));
+  const h=Math.max(1,Math.round(c.clientHeight));
+  const targetW=Math.max(1,Math.round(w*dpr));
+  const targetH=Math.max(1,Math.round(h*dpr));
+  if(c.width!==targetW||c.height!==targetH){
+    c.width=targetW;
+    c.height=targetH;
+  }
+  const ctx=c.getContext("2d");
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  return ctx;
+}
+function refitAllCanvases(){
+  [...Object.keys(classicCanvasMap),...Object.keys(advancedCanvasMap)].forEach(id=>{
+    const c=document.getElementById(id);
+    if(c && c.clientWidth>1 && c.clientHeight>1) fitCanvasByElement(c);
+  });
+}
+addEventListener("resize",()=>requestAnimationFrame(refitAllCanvases));
+
+
+
+
+function gaussian(x,mu,sigma){
+  const z=(x-mu)/sigma;
+  return Math.exp(-0.5*z*z);
+}
+
+function smoothStep(edge0,edge1,x){
+  const t=Math.max(0,Math.min(1,(x-edge0)/(edge1-edge0)));
+  return t*t*(3-2*t);
+}
+
+/*
+  V3.3 Waveform Tuning I
+  ----------------------
+  Die Kurven sind bewusst generische Trainingskurven und keine
+  gerätespezifische oder diagnostische EKG-Simulation.
+*/
+
+function sinusBeat(p){
+  // Lead-II-like training morphology:
+  // rounded P, small Q, narrow dominant R, S, short ST segment and broad T.
+  const pWave = 0.115*gaussian(p,0.145,0.028);
+  const qWave = -0.105*gaussian(p,0.286,0.009);
+  const rWave = 1.08*gaussian(p,0.312,0.0105);
+  const sWave = -0.30*gaussian(p,0.340,0.013);
+  const st    = 0.025*gaussian(p,0.430,0.070);
+  const tWave = 0.285*gaussian(p,0.575,0.058);
+  return pWave+qWave+rWave+sWave+st+tWave;
+}
+
+function svtBeat(p){
+  // Narrow regular tachycardia. P wave is largely buried near the QRS.
+  const hiddenP = 0.035*gaussian(p,0.255,0.018);
+  const q = -0.070*gaussian(p,0.292,0.008);
+  const r = 0.98*gaussian(p,0.310,0.010);
+  const s = -0.235*gaussian(p,0.337,0.012);
+  const t = 0.145*gaussian(p,0.515,0.040);
+  return hiddenP+q+r+s+t;
+}
+
+function vtBeat(p){
+  // Broad, regular monomorphic VT:
+  // rounded positive shoulder followed by a deep broad negative component.
+  // This intentionally resembles the smooth repetitive training trace
+  // requested by the user rather than a sharp narrow-complex waveform.
+  const pos1 = 0.62*gaussian(p,0.215,0.070);
+  const pos2 = 0.34*gaussian(p,0.305,0.085);
+  const neg1 = -1.00*gaussian(p,0.455,0.050);
+  const neg2 = -0.38*gaussian(p,0.535,0.072);
+  const recovery = 0.18*gaussian(p,0.695,0.095);
+  return pos1+pos2+neg1+neg2+recovery;
+}
+
+function torsadesBeat(p,localBeat){
+  // Polymorphic broad complexes with a gradual "twist" around the baseline.
+  const phase=localBeat*0.48;
+  const polarity=Math.sin(phase);
+  const quadrature=Math.cos(phase);
+  const amp=0.70+0.22*Math.sin(localBeat*0.31);
+  const main=
+      0.95*gaussian(p,0.315,0.060)
+     -0.70*gaussian(p,0.430,0.065);
+  const shoulder=
+      0.42*gaussian(p,0.515,0.060)
+     -0.18*gaussian(p,0.615,0.065);
+  return amp*(polarity*main + 0.60*quadrature*shoulder);
+}
+
+function conductedBeat(p,qrsCenter=0.312,tCenter=0.575,pCenter=0.145){
+  return 0.112*gaussian(p,pCenter,0.027)
+    -0.095*gaussian(p,qrsCenter-0.026,0.009)
+    +1.02*gaussian(p,qrsCenter,0.0105)
+    -0.285*gaussian(p,qrsCenter+0.028,0.013)
+    +0.255*gaussian(p,tCenter,0.056);
+}
+
+function avBeat(p,localBeat,rhythm){
+  if(rhythm==="av1"){
+    // Prolonged PR interval with otherwise narrow QRS.
+    return conductedBeat(p,0.385,0.650,0.145);
+  }
+
+  if(rhythm==="av3"){
+    // Simplified AV dissociation: independent atrial activity plus broad escape.
+    const atrialPhase=(p + (localBeat%3)*0.19)%1;
+    const atrial=0.095*gaussian(atrialPhase,0.145,0.027);
+
+    const ventricularPhase=((localBeat+p)*0.55)%1;
+    const ventricular=
+        0.66*gaussian(ventricularPhase,0.325,0.050)
+       -0.52*gaussian(ventricularPhase,0.425,0.055)
+       -0.12*gaussian(ventricularPhase,0.610,0.070);
+    return atrial+ventricular;
+  }
+
+  const cycle=localBeat%4;
+
+  if(rhythm==="av2mobitz1"){
+    const dropped=cycle===3;
+    const pWave=0.112*gaussian(p,0.145,0.027);
+    if(dropped) return pWave;
+    // Progressive PR prolongation before a dropped QRS.
+    const qrs=0.315 + cycle*0.026;
+    return conductedBeat(p,qrs,0.580+cycle*0.020,0.145);
+  }
+
+  if(rhythm==="av2mobitz2"){
+    const dropped=(localBeat%3===2);
+    if(dropped) return 0.112*gaussian(p,0.145,0.027);
+    return conductedBeat(p,0.325,0.585,0.145);
+  }
+
+  return sinusBeat(p);
+}
+
+
+function stemiBeat(p){
+  // Simplified training morphology with conspicuous ST elevation.
+  const pWave = 0.105*gaussian(p,0.145,0.028);
+  const qWave = -0.090*gaussian(p,0.286,0.009);
+  const rWave = 1.00*gaussian(p,0.312,0.011);
+  const sWave = -0.245*gaussian(p,0.340,0.013);
+
+  // Smooth J-point rise into a convex elevated ST segment.
+  const stRise = 0.20*smoothStep(0.345,0.395,p);
+  const stFall = 0.20*(1-smoothStep(0.515,0.610,p));
+  const stElevation = Math.min(stRise,stFall);
+  const convex = 0.105*gaussian(p,0.495,0.090);
+  const tWave = 0.34*gaussian(p,0.625,0.070);
+
+  return pWave+qWave+rWave+sWave+stElevation+convex+tWave;
+}
+
+function pvcBeat(p){
+  // Premature broad ventricular complex for bigeminy.
+  const early = 0.72*gaussian(p,0.275,0.055);
+  const deep = -0.92*gaussian(p,0.390,0.060);
+  const terminal = 0.30*gaussian(p,0.540,0.085);
+  return early+deep+terminal;
+}
+
+function bigeminyBeat(p,localBeat){
+  // Alternating normal beat and PVC.
+  return (localBeat % 2 === 0) ? sinusBeat(p) : pvcBeat(p);
+}
+
+function ecgValue(p,localBeat,rhythm){ 
+  if(rhythm==="asystole") return 0;
+  if(rhythm==="vf"){
+    const t=localBeat+p;
+    return 0.30*Math.sin(t*17.1)+0.20*Math.sin(t*25.7+0.7)+0.13*Math.sin(t*36.9+1.6);
+  }
+
+  if(rhythm==="svt") return svtBeat(p);
+  if(rhythm==="vt") return vtBeat(p);
+  if(rhythm==="stemi") return stemiBeat(p);
+  if(rhythm==="bigeminy") return bigeminyBeat(p,localBeat);
+  if(rhythm==="torsades") return torsadesBeat(p,localBeat);
+  if(rhythm==="av1" || rhythm==="av2mobitz1" || rhythm==="av2mobitz2" || rhythm==="av3"){
+    return avBeat(p,localBeat,rhythm);
+  }
+  return sinusBeat(p);
+}
+
+function plethShape(p){
+  // Fast systolic upstroke, slower runoff, dicrotic notch and small rebound.
+  let pulse=0;
+  if(p<0.115){
+    const q=p/0.115;
+    pulse=Math.pow(Math.sin(q*Math.PI/2),2.4);
+  }else{
+    pulse=Math.exp(-(p-0.115)*3.35);
+  }
+
+  pulse -= 0.115*gaussian(p,0.405,0.020); // dicrotic notch
+  pulse += 0.082*gaussian(p,0.470,0.032); // dicrotic wave
+  pulse += 0.022*gaussian(p,0.640,0.085); // gentle late runoff
+  return Math.max(-0.035,pulse);
+}
+
+function respShape(p){
+  // Smooth, slightly asymmetric respiratory excursion.
+  const base=0.5-0.5*Math.cos(2*Math.PI*p);
+  const asym=0.055*Math.sin(4*Math.PI*p-0.6);
+  const plateau=0.035*gaussian(p,0.45,0.16);
+  return Math.max(0,Math.min(1,base+asym+plateau));
+}
+
+function capnoShape(p){
+  // Refined normal training capnogram:
+  // 0 baseline / inspiration
+  // 1 fast but rounded expiratory upstroke
+  // 2 gently rising alveolar plateau
+  // 3 rounded inspiratory downstroke
+  if(p < 0.150) return 0;
+
+  // Phase II: fast S-shaped rise, avoiding a perfectly vertical wall.
+  if(p < 0.245){
+    const q=(p-0.150)/0.095;
+    const rise=smoothStep(0,1,q);
+    return 0.91*rise;
+  }
+
+  // Phase III: subtle positive slope toward end-tidal point.
+  if(p < 0.655){
+    const q=(p-0.245)/0.410;
+    return 0.91 + 0.09*q + 0.008*Math.sin(q*Math.PI);
+  }
+
+  // Inspiratory downstroke: steep with a small rounded shoulder.
+  if(p < 0.735){
+    const q=(p-0.655)/0.080;
+    return 1.0 - smoothStep(0,1,q);
+  }
+
+  return 0;
+}
+
+function activeQuick(type){ return false; }
+
+const VISUAL_SWEEP_SPEED=0.32;
+const SIGNAL_PIXELS_PER_SECOND=180;
+const WAVE_HISTORY_KEEP_MS=150000;
+
+let lastRhythm="";
+let rhythmHistory=[];
+let rateHistory={hr:[],rr:[]};
+
+function pruneHistory(list,nowMs){
+  const cutoff=nowMs-WAVE_HISTORY_KEEP_MS;
+  while(list.length>2 && list[1].startedAt<cutoff) list.shift();
+}
+
+function syncRhythmHistory(){
+  const requested=s?.rhythm||"sinus";
+  const nowMs=performance.now();
+  if(!lastRhythm){
+    lastRhythm=requested;
+    rhythmHistory=[{rhythm:requested,startedAt:-Infinity}];
+    return;
+  }
+  if(requested!==lastRhythm){
+    lastRhythm=requested;
+    rhythmHistory.push({rhythm:requested,startedAt:nowMs});
+    pruneHistory(rhythmHistory,nowMs);
+  }
+}
+
+function rhythmAtTime(sampleTimeMs){
+  syncRhythmHistory();
+  let rhythm=rhythmHistory[0]?.rhythm||lastRhythm||"sinus";
+  for(const entry of rhythmHistory){
+    if(entry.startedAt<=sampleTimeMs) rhythm=entry.rhythm;
+    else break;
+  }
+  return rhythm;
+}
+
+function cyclesAtTime(entry,sampleTimeMs){
+  const dt=Math.max(0,(sampleTimeMs-entry.startedAt)/1000);
+  return entry.cyclesAtStart + dt*VISUAL_SWEEP_SPEED*entry.rate/60;
+}
+
+function syncRateHistory(kind,value){
+  const nowMs=performance.now();
+  const rate=Math.max(kind==="hr"?15:2,Number(value)||0);
+  const list=rateHistory[kind];
+
+  if(!list.length){
+    list.push({startedAt:nowMs-WAVE_HISTORY_KEEP_MS,rate,cyclesAtStart:0});
+    list.push({
+      startedAt:nowMs,
+      rate,
+      cyclesAtStart:WAVE_HISTORY_KEEP_MS/1000*VISUAL_SWEEP_SPEED*rate/60
+    });
+    return;
+  }
+
+  const last=list[list.length-1];
+  // Do not write every tiny server tick into history. A small threshold keeps
+  // gradual case developments smooth while avoiding visible jitter.
+  const threshold=kind==="hr"?0.35:0.12;
+  if(Math.abs(rate-last.rate)<threshold) return;
+
+  const continuousCycles=cyclesAtTime(last,nowMs);
+  list.push({startedAt:nowMs,rate,cyclesAtStart:continuousCycles});
+  pruneHistory(list,nowMs);
+}
+
+function ratePhaseAtTime(kind,sampleTimeMs){
+  const list=rateHistory[kind];
+  if(!list.length) return {phase:0,beat:0,rate:kind==="hr"?60:12};
+
+  let entry=list[0];
+  for(const candidate of list){
+    if(candidate.startedAt<=sampleTimeMs) entry=candidate;
+    else break;
+  }
+  const cycles=cyclesAtTime(entry,sampleTimeMs);
+  const beat=Math.floor(cycles);
+  return {phase:cycles-beat,beat,rate:entry.rate};
+}
+
+function sampleTimeForPixel(x,w,nowMs){
+  const secondsBehindRight=(w-x)/(VISUAL_SWEEP_SPEED*SIGNAL_PIXELS_PER_SECOND);
+  return nowMs-secondsBehindRight*1000;
+}
+
+function drawWave(ctx,c,type){
+  const dpr=window.devicePixelRatio||1;
+  const cssW=Math.max(1,c.clientWidth);
+  const cssH=Math.max(1,c.clientHeight);
+  const targetW=Math.round(cssW*dpr);
+  const targetH=Math.round(cssH*dpr);
+  if(c.width!==targetW || c.height!==targetH){
+    c.width=targetW;
+    c.height=targetH;
+  }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const w=cssW,h=cssH;
+  ctx.clearRect(0,0,w,h);
+
+  if(type==="ecg"){
+    syncRhythmHistory();
+    syncRateHistory("hr",s.hr);
+  }else if(type==="pleth"){
+    syncRateHistory("hr",s.hr);
+  }else if(type==="resp" || type==="capno"){
+    syncRateHistory("rr",s.rr);
+  }
+
+  if((type==="ecg" && activeQuick("electrode_off")) ||
+     (type==="pleth" && activeQuick("sensor_off")) ||
+     ((type==="resp" || type==="capno") && activeQuick("apnea"))){
+    ctx.strokeStyle=type==="pleth"?"#08d9f4":type==="capno"?"#ffe126":"#f3f7fa";
+  if(type==="ecg") ctx.strokeStyle="#39ff72";
+    ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(0,h/2); ctx.lineTo(w,h/2); ctx.stroke();
+    return;
+  }
+
+  ctx.strokeStyle=type==="pleth"?"#08d9f4":type==="capno"?"#ffe126":type==="ecg"?"#39ff72":"#f3f7fa";
+  ctx.lineWidth=2;
+  ctx.beginPath();
+
+  // Fixed horizontal sweep. Changing HR/RR never accelerates the whole trace.
+  // V1.9.0 is slightly faster than before (0.32 instead of 0.28).
+  const nowMs=performance.now();
+  const now=nowMs/1000;
+
+  for(let x=0;x<w;x++){
+    const sampleTimeMs=sampleTimeForPixel(x,w,nowMs);
+    let y=h/2;
+
+    if(type==="ecg"){
+      const beatInfo=ratePhaseAtTime("hr",sampleTimeMs);
+      const rhythmAtX=rhythmAtTime(sampleTimeMs);
+      y-=ecgValue(beatInfo.phase,beatInfo.beat,rhythmAtX)*h*0.42;
+    }else if(type==="pleth"){
+      const beatInfo=ratePhaseAtTime("hr",sampleTimeMs);
+      const sat=Math.max(0,Math.min(100,Number(s.spo2)||0));
+      const satAmplitude=sat<=0?0:Math.max(0.04,Math.min(1,sat/95));
+      y-=plethShape(beatInfo.phase)*h*0.34*satAmplitude;
+    }else if(type==="resp"){
+      const breathInfo=ratePhaseAtTime("rr",sampleTimeMs);
+      y-=(respShape(breathInfo.phase)-0.5)*h*0.50;
+    }else if(type==="capno"){
+      const breathInfo=ratePhaseAtTime("rr",sampleTimeMs);
+      const co2=Math.max(0,Number(s.etco2)||0);
+      const co2Amplitude=co2<=0?0:Math.max(0.04,Math.min(1,co2/5));
+      y-=capnoShape(breathInfo.phase)*h*0.40*co2Amplitude;
+    }
+
+    // Very subtle baseline texture so curves do not look mathematically sterile.
+    // Amplitude is kept in pixels rather than scaling strongly with canvas height.
+    let noise=0;
+    if(type==="ecg"){
+      noise += 0.10*Math.sin((x+now*7)*0.18);
+      noise += 0.16*Math.sin(x*0.012+now*0.55); // tiny baseline wander
+    }else if(type==="pleth"){
+      noise += 0.08*Math.sin((x+now*5)*0.12);
+    }else if(type==="resp"){
+      noise += 0.06*Math.sin((x+now*3)*0.10);
+    }else if(type==="capno"){
+      noise += 0.04*Math.sin((x+now*3)*0.11);
+    }
+
+    if(activeQuick("artifact")) noise+=Math.sin(x*0.62+now*22)*h*0.10;
+    if(activeQuick("movement")) noise+=Math.sin(x*0.07+now*4)*h*0.12+Math.sin(x*0.38+now*13)*h*0.03;
+    y+=noise;
+
+    if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  if(type==="capno"){
+    ctx.lineTo(w,h);
+    ctx.lineTo(0,h);
+    ctx.closePath();
+    ctx.globalAlpha=0.13;
+    ctx.fillStyle="#6f45b5";
+    ctx.fill();
+    ctx.globalAlpha=1;
+  }
+}
+
+function drawVisibleWaveCanvas(id,type){
+  const canvas=document.getElementById(id);
+  if(!canvas || canvas.clientWidth<2 || canvas.clientHeight<2)return;
+  const ctx=fitCanvasByElement(canvas);
+  if(!ctx)return;
+  try{
+    drawWave(ctx,canvas,type);
+  }catch(err){
+    // One waveform must never stop the animation of the remaining monitor.
+    console.error("Waveform draw error",id,err);
+  }
+}
+function draw(){
+  if(typeof s!=="undefined" && s){
+    for(const [id,type] of Object.entries(classicCanvasMap)){
+      drawVisibleWaveCanvas(id,type);
+    }
+    for(const [id,type] of Object.entries(advancedCanvasMap)){
+      drawVisibleWaveCanvas(id,type);
+    }
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+setInterval(()=>{
+  const now=new Date().toLocaleTimeString("de-DE");
+  setDisplayText("clock",now);
+  advText("advTopClock",now);
+  advText("advSideClock",now);
+},500);
+function uiAnimationLoop(){
+  renderManualStopwatch();
+  updateQrsAudio();
+  renderAdvancedEcgMultiView();
+  updateNibpMeasurement();
+  if(typeof s!=="undefined"&&s) updateDefibUi(s);
+  requestAnimationFrame(uiAnimationLoop);
+}
+requestAnimationFrame(uiAnimationLoop);
+
+addEventListener("load",()=>{advancedPoweredOn=false;advancedBooting=false;setAdvancedPowerVisualState();setDefibEnergy(defibEnergyJ);renderManualStopwatch();});
+
+if(["rs","nfs","images"].includes(__initialMonitorMode)){
+  if(__initialMonitorMode==='images')setDisplayView('images');else applyDisplayMode(__initialMonitorMode);
+}else applyDisplayMode("rs");
+</script>
+<div class="build-version display-build-version">ADV V2.2.13</div>
+<div id="monitorContentOverlay" class="monitor-content-overlay" hidden><section class="monitor-content-card"><h2 id="monitorContentTitle">Information</h2><img id="monitorContentImage" alt="Fallbild" hidden><p id="monitorContentBody"></p><div id="monitorDebriefHost" class="monitor-debrief-host" hidden></div></section></div>
+<script src="/js/core/device-client.js"></script></body>
+</html>

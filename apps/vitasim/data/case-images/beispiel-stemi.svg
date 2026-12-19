@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<rect width="1600" height="900" fill="#fafafa"/>
+<path d="M80 450 L320 450 L375 400 L425 560 L495 245 L555 520 L620 450 L1500 450" fill="none" stroke="#bd2636" stroke-width="18"/>
+<text x="800" y="780" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" fill="#444">Beispielgrafik für eine Fallvorlage</text>
+</svg>

@@ -1,0 +1,233 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "id": "tra-safety",
+      "title": "3S / Sicherheit am Einsatzort, PSA",
+      "category": "Sicherheit",
+      "maxPoints": 20,
+      "safetyCritical": true,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Eigenschutz / PSA"
+        },
+        {
+          "id": "sub-2",
+          "title": "Einsatzstelle / Gefahren"
+        },
+        {
+          "id": "sub-3",
+          "title": "Patientensicherheit"
+        }
+      ]
+    },
+    {
+      "id": "tra-crm",
+      "title": "Kommunikation / Teamarbeit",
+      "category": "CRM",
+      "maxPoints": 20,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Rollenverteilung"
+        },
+        {
+          "id": "sub-2",
+          "title": "Closed Loop"
+        },
+        {
+          "id": "sub-3",
+          "title": "Teamkommunikation"
+        },
+        {
+          "id": "sub-4",
+          "title": "Ressourcen / 10-for-10"
+        }
+      ]
+    },
+    {
+      "id": "tra-first",
+      "title": "Erster Eindruck – unmittelbare Maßnahmen",
+      "category": "Assessment",
+      "maxPoints": 25,
+      "safetyCritical": true,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Erster Eindruck"
+        },
+        {
+          "id": "sub-2",
+          "title": "Lebensbedrohliche Probleme erkannt"
+        },
+        {
+          "id": "sub-3",
+          "title": "Unmittelbare Maßnahmen"
+        }
+      ]
+    },
+    {
+      "id": "tra-abcd",
+      "title": "A–B–C–D – Beurteilung und Maßnahmen",
+      "category": "Assessment / Therapie",
+      "maxPoints": 35,
+      "safetyCritical": true,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "A – Airway"
+        },
+        {
+          "id": "sub-2",
+          "title": "B – Breathing"
+        },
+        {
+          "id": "sub-3",
+          "title": "C – Circulation"
+        },
+        {
+          "id": "sub-4",
+          "title": "D – Disability"
+        }
+      ]
+    },
+    {
+      "id": "tra-e",
+      "title": "E – Ganzkörperuntersuchung / SAMPLE(R)",
+      "category": "Traumaassessment",
+      "maxPoints": 25,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "E – Exposure / Untersuchung"
+        },
+        {
+          "id": "sub-2",
+          "title": "SAMPLE(R)"
+        },
+        {
+          "id": "sub-3",
+          "title": "Verletzungsmuster / Befunde"
+        }
+      ]
+    },
+    {
+      "id": "tra-apparative",
+      "title": "E – Apparative Beurteilung und Maßnahmen",
+      "category": "Diagnostik",
+      "maxPoints": 15,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Monitoring"
+        },
+        {
+          "id": "sub-2",
+          "title": "EKG / Rhythmus"
+        },
+        {
+          "id": "sub-3",
+          "title": "BZ / Temperatur / weitere Diagnostik"
+        }
+      ]
+    },
+    {
+      "id": "tra-ten",
+      "title": "10-for-10 / Teamabsprache / weitere Schritte",
+      "category": "Entscheidung",
+      "maxPoints": 20,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Teamabsprache"
+        },
+        {
+          "id": "sub-2",
+          "title": "Prioritäten"
+        },
+        {
+          "id": "sub-3",
+          "title": "Weitere Schritte / Ressourcen"
+        }
+      ]
+    },
+    {
+      "id": "tra-equipment",
+      "title": "Gerätemanagement",
+      "category": "Handhabung",
+      "maxPoints": 15,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Monitor / Defi"
+        },
+        {
+          "id": "sub-2",
+          "title": "Sauerstoff / Absaugung"
+        },
+        {
+          "id": "sub-3",
+          "title": "Gerätesicherheit / Bedienung"
+        }
+      ]
+    },
+    {
+      "id": "tra-transfer",
+      "title": "Wärmeerhalt / Lagerung / spezielle Maßnahmen / Transfer",
+      "category": "Versorgung",
+      "maxPoints": 15,
+      "safetyCritical": false,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Wärmeerhalt"
+        },
+        {
+          "id": "sub-2",
+          "title": "Lagerung / Immobilisation"
+        },
+        {
+          "id": "sub-3",
+          "title": "Transfer"
+        }
+      ]
+    },
+    {
+      "id": "tra-reeval",
+      "title": "Reevaluierung / Transport- und Bereitschaftsplanung",
+      "category": "Abschluss",
+      "maxPoints": 10,
+      "safetyCritical": true,
+      "evidence": [],
+      "subpoints": [
+        {
+          "id": "sub-1",
+          "title": "Reevaluation"
+        },
+        {
+          "id": "sub-2",
+          "title": "Transportentscheidung"
+        },
+        {
+          "id": "sub-3",
+          "title": "Bereitschaft / Übergabeplanung"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+/* VitaSim 3.19.5 – Ausbilder-Cockpit. Gilt nur für die Vorschau. */
+.trainer-situation{background:#f1f7fc!important;border:1px solid #cbdde9!important;border-left:5px solid #1679cf!important;border-radius:14px!important;padding:15px 17px!important;margin-bottom:12px!important}
+.trainer-situation>span{display:block;color:#1b668f!important;font-weight:900!important;font-size:13px!important;letter-spacing:.01em!important;margin-bottom:7px!important;text-transform:none!important}
+.trainer-situation p{margin:0!important;line-height:1.56!important;white-space:pre-line!important;color:#153b59!important;font-size:15px!important}
+.trainer-anam-controls{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 8px;color:#173955;font-size:15px}
+.trainer-anam-controls button{border:1px solid #bfd4e3;border-radius:9px;background:#fff;color:#1671af;padding:8px 11px;font:800 12px Inter,Arial,sans-serif;cursor:pointer}
+.trainer-anam-stack{display:grid;grid-template-columns:1fr;gap:9px;align-items:start}
+details.trainer-anam{display:block;border:1px solid #d2e1eb;border-radius:13px;background:#fff;overflow:hidden;margin:0;min-width:0}
+details.trainer-anam summary{list-style:none;display:flex;align-items:center;gap:11px;padding:12px 14px;cursor:pointer;color:#173955;user-select:none;background:#fafcfe}
+details.trainer-anam summary::-webkit-details-marker{display:none}
+details.trainer-anam[open] summary{border-bottom:1px solid #dae7ee;background:#eef6fb}
+.trainer-anam-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#dfeefa;color:#146a9f;border-radius:10px;font-size:17px}
+details.trainer-anam summary b{display:block;font-size:16px;letter-spacing:0;text-transform:none}
+details.trainer-anam summary small{display:block;font-size:12px;margin-top:2px;color:#638096;font-weight:500}
+.trainer-chevron{margin-left:auto;color:#638096;font-size:22px;transition:transform .15s}
+details.trainer-anam[open] .trainer-chevron{transform:rotate(180deg)}
+.trainer-anam-list{padding:4px 12px 8px}
+.trainer-anam-row{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;align-items:start;padding:9px 2px;border-bottom:1px solid #e7eef3}
+.trainer-anam-row:last-child{border-bottom:0}
+.trainer-anam-row>b{display:grid;place-items:center;width:34px;height:34px;background:#e4f1fa;color:#176da8;border-radius:9px;font-size:16px}
+.trainer-anam-row small{display:block;color:#628096;font-size:10px;font-weight:850;letter-spacing:.035em;text-transform:uppercase;margin-bottom:3px}
+.trainer-anam-row span{display:block;color:#173955;font-size:14px;line-height:1.44;white-space:pre-wrap;overflow-wrap:anywhere}
+#casePreview .trainer-anam-stack{display:grid!important;grid-template-columns:1fr!important}
+@media(max-width:640px){.trainer-anam-row{grid-template-columns:32px 1fr}.trainer-situation p{font-size:14px!important}}
+
+.trainer-situation-part+ .trainer-situation-part{border-top:1px solid #d9e6ee;margin-top:12px;padding-top:12px}.trainer-situation-part h4{font-size:12px;letter-spacing:.02em;color:#53748c;margin:0 0 5px;font-weight:900}.trainer-situation-part .trainer-situation-text{white-space:pre-wrap}

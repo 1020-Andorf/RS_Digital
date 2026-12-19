@@ -1,0 +1,130 @@
+{
+  "name": "Asthma",
+  "description": "Tachypnoe, Hypoxämie und erhöhtes EtCO₂",
+  "values": {
+    "hr": 112,
+    "spo2": 90,
+    "rr": 30,
+    "systolic": 138,
+    "diastolic": 82,
+    "temp": 36.7,
+    "etco2": 6.2,
+    "glucose": 108
+  },
+  "rhythm": "sinus",
+  "images": [],
+  "instructorText": "",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Erschöpfung / Silent Chest",
+      "description": "Die Atemarbeit nimmt ab, die Ventilation verschlechtert sich deutlich.",
+      "duration": 35,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 138,
+        "spo2": 82,
+        "rr": 20,
+        "systolic": 125,
+        "diastolic": 72,
+        "temp": 36.7,
+        "etco2": 8,
+        "glucose": 108
+      }
+    },
+    {
+      "name": "Bronchodilatation greift",
+      "description": "Dyspnoe und Ventilation bessern sich unter wirksamer Therapie.",
+      "duration": 75,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 100,
+        "spo2": 96,
+        "rr": 20,
+        "systolic": 130,
+        "diastolic": 78,
+        "temp": 36.7,
+        "etco2": 5,
+        "glucose": 108
+      }
+    }
+  ],
+  "sample": {
+    "S": "",
+    "A": "",
+    "M": "",
+    "P": "",
+    "L": "",
+    "E": "",
+    "R": ""
+  },
+  "eventCards": [
+    {
+      "name": "Erschöpfung / Silent Chest",
+      "category": "Patient",
+      "description": "Die Atemarbeit nimmt ab, die Ventilation verschlechtert sich deutlich.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Bronchodilatation greift",
+      "category": "Patient",
+      "description": "Dyspnoe und Ventilation bessern sich unter wirksamer Therapie.",
+      "action": "custom:1",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "measureReactions": {
+    "Sauerstoffgabe": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Beutel-Maskenbeatmung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Lagerung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "libraryText": "Tachypnoe, Hypoxämie und erhöhtes EtCO₂",
+  "caseText": "Tachypnoe, Hypoxämie und erhöhtes EtCO₂",
+  "autoTriggers": []
+}

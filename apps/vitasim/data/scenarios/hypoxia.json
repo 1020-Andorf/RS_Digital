@@ -1,0 +1,60 @@
+{
+  "name": "Hypoxie",
+  "description": "SpO₂ sinkt, HF und AF steigen",
+  "timeline": [
+    {
+      "t": 0,
+      "hr": 80,
+      "spo2": 98,
+      "rr": 15,
+      "systolic": 125,
+      "diastolic": 78,
+      "temp": 36.8,
+      "etco2": 4.7,
+      "glucose": 110
+    },
+    {
+      "t": 30,
+      "hr": 90,
+      "spo2": 94,
+      "rr": 18,
+      "systolic": 120,
+      "diastolic": 74,
+      "temp": 36.8,
+      "etco2": 4.8,
+      "glucose": 110
+    },
+    {
+      "t": 60,
+      "hr": 108,
+      "spo2": 88,
+      "rr": 23,
+      "systolic": 116,
+      "diastolic": 70,
+      "temp": 36.8,
+      "etco2": 5.0,
+      "glucose": 110
+    },
+    {
+      "t": 90,
+      "hr": 118,
+      "spo2": 82,
+      "rr": 27,
+      "systolic": 110,
+      "diastolic": 66,
+      "temp": 36.8,
+      "etco2": 5.2,
+      "glucose": 110
+    }
+  ],
+  "events": [
+    {
+      "t": 60,
+      "label": "SpO₂ unter 90 %"
+    },
+    {
+      "t": 90,
+      "label": "Ausgeprägte Hypoxie"
+    }
+  ]
+}

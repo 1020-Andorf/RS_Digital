@@ -1,0 +1,108 @@
+{
+  "name": "Normal",
+  "description": "Stabiler Ausgangszustand",
+  "values": {
+    "hr": 82,
+    "spo2": 97,
+    "rr": 16,
+    "systolic": 125,
+    "diastolic": 78,
+    "temp": 36.8,
+    "etco2": 4.7,
+    "glucose": 110
+  },
+  "rhythm": "sinus",
+  "images": [],
+  "instructorText": "",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Belastungsreaktion",
+      "description": "Kurzzeitige physiologische Reaktion auf Belastung.",
+      "duration": 30,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 98,
+        "spo2": 97,
+        "rr": 20,
+        "systolic": 135,
+        "diastolic": 82,
+        "temp": 36.8,
+        "etco2": 4.5,
+        "glucose": 110
+      }
+    },
+    {
+      "name": "Ruhephase",
+      "description": "Vitalwerte normalisieren sich wieder.",
+      "duration": 45,
+      "rhythm": "",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 82,
+        "spo2": 97,
+        "rr": 16,
+        "systolic": 125,
+        "diastolic": 78,
+        "temp": 36.8,
+        "etco2": 4.7,
+        "glucose": 110
+      }
+    }
+  ],
+  "sample": {
+    "S": "",
+    "A": "",
+    "M": "",
+    "P": "",
+    "L": "",
+    "E": "",
+    "R": ""
+  },
+  "eventCards": [
+    {
+      "name": "Belastungsreaktion",
+      "category": "Patient",
+      "description": "Kurzzeitige physiologische Reaktion auf Belastung.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Ruhephase",
+      "category": "Patient",
+      "description": "Vitalwerte normalisieren sich wieder.",
+      "action": "custom:1",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "measureReactions": {
+    "Lagerung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Sauerstoffgabe": {
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "libraryText": "Stabiler Ausgangszustand",
+  "caseText": "Stabiler Ausgangszustand",
+  "autoTriggers": []
+}

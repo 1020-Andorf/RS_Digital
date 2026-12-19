@@ -1,0 +1,171 @@
+{
+  "name": "STEMI",
+  "description": "Kardialer Ausgangszustand mit STEMI-Rhythmusdarstellung",
+  "values": {
+    "hr": 88,
+    "spo2": 96,
+    "rr": 18,
+    "systolic": 105,
+    "diastolic": 68,
+    "temp": 36.6,
+    "etco2": 4.5,
+    "glucose": 125
+  },
+  "rhythm": "stemi",
+  "images": [
+    "beispiel-stemi.svg"
+  ],
+  "instructorText": "Patient mit akut einsetzenden thorakalen Beschwerden und klinischem Verdacht auf ein akutes Koronarsyndrom. Die Ausgangssituation dient der strukturierten Beurteilung, Interpretation der Befunde und Planung der weiteren Versorgung.",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Kreislaufinstabilität",
+      "description": "Der Patient wird blass und hypotensiv, die Beschwerden nehmen zu.",
+      "duration": 40,
+      "rhythm": "stemi",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 105,
+        "spo2": 93,
+        "rr": 24,
+        "systolic": 78,
+        "diastolic": 48,
+        "temp": 36.6,
+        "etco2": 3.8,
+        "glucose": 125
+      }
+    },
+    {
+      "name": "Ventrikuläre Tachykardie",
+      "description": "Es entwickelt sich eine hämodynamisch relevante ventrikuläre Tachykardie.",
+      "duration": 20,
+      "rhythm": "vt",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 170,
+        "spo2": 90,
+        "rr": 26,
+        "systolic": 70,
+        "diastolic": 42,
+        "temp": 36.6,
+        "etco2": 3.2,
+        "glucose": 125
+      }
+    },
+    {
+      "name": "Beschwerden lassen nach",
+      "description": "Schmerz und Kreislaufbelastung gehen unter wirksamer Behandlung zurück.",
+      "duration": 75,
+      "rhythm": "stemi",
+      "docOnly": false,
+      "category": "Patient",
+      "values": {
+        "hr": 82,
+        "spo2": 97,
+        "rr": 16,
+        "systolic": 115,
+        "diastolic": 72,
+        "temp": 36.6,
+        "etco2": 4.5,
+        "glucose": 125
+      }
+    }
+  ],
+  "sample": {
+    "S": "",
+    "A": "",
+    "M": "",
+    "P": "",
+    "L": "",
+    "E": "",
+    "R": ""
+  },
+  "eventCards": [
+    {
+      "name": "Kreislaufinstabilität",
+      "category": "Patient",
+      "description": "Der Patient wird blass und hypotensiv, die Beschwerden nehmen zu.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Ventrikuläre Tachykardie",
+      "category": "Patient",
+      "description": "Es entwickelt sich eine hämodynamisch relevante ventrikuläre Tachykardie.",
+      "action": "custom:1",
+      "hidden": false
+    },
+    {
+      "name": "Beschwerden lassen nach",
+      "category": "Patient",
+      "description": "Schmerz und Kreislaufbelastung gehen unter wirksamer Behandlung zurück.",
+      "action": "custom:2",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "measureReactions": {
+    "Sauerstoffgabe": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Lagerung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "AML Applikation": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Defibrillation": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "libraryText": "Kardialer Ausgangszustand mit STEMI-Rhythmusdarstellung",
+  "caseText": "Kardialer Ausgangszustand mit STEMI-Rhythmusdarstellung\n\nPatient mit akut einsetzenden thorakalen Beschwerden und klinischem Verdacht auf ein akutes Koronarsyndrom. Die Ausgangssituation dient der strukturierten Beurteilung, Interpretation der Befunde und Planung der weiteren Versorgung.",
+  "autoTriggers": []
+}

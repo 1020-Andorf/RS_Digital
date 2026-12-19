@@ -1,0 +1,49 @@
+{
+  "name": "Sepsis",
+  "description": "HF, AF und Temperatur steigen langsam",
+  "timeline": [
+    {
+      "t": 0,
+      "hr": 88,
+      "spo2": 96,
+      "rr": 18,
+      "systolic": 118,
+      "diastolic": 72,
+      "temp": 38.0,
+      "etco2": 4.8,
+      "glucose": 110
+    },
+    {
+      "t": 60,
+      "hr": 105,
+      "spo2": 94,
+      "rr": 23,
+      "systolic": 108,
+      "diastolic": 65,
+      "temp": 38.7,
+      "etco2": 4.6,
+      "glucose": 110
+    },
+    {
+      "t": 120,
+      "hr": 122,
+      "spo2": 92,
+      "rr": 27,
+      "systolic": 96,
+      "diastolic": 55,
+      "temp": 39.1,
+      "etco2": 4.3,
+      "glucose": 110
+    }
+  ],
+  "events": [
+    {
+      "t": 60,
+      "label": "Fieber / Tachykardie"
+    },
+    {
+      "t": 120,
+      "label": "Hypotonie"
+    }
+  ]
+}

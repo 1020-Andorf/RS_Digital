@@ -1,0 +1,37 @@
+/* VitaSim 3.3.7 – einheitliche, kontrastreiche PIN-Dialoge */
+#pinDialog.dialog{align-items:center!important;justify-content:center!important;z-index:31000!important;background:rgba(8,27,46,.72)!important;backdrop-filter:blur(4px);padding:18px!important}
+#pinDialog .editor{width:min(430px,100%)!important;max-width:430px!important;background:#fff!important;border:1px solid #d0e0ee!important;border-radius:17px!important;box-shadow:0 24px 75px rgba(4,28,49,.3)!important;overflow:hidden!important}
+#pinDialog .editor-head{min-height:66px!important;padding:17px 21px!important;background:#173c5d!important;color:#fff!important;display:flex!important;align-items:center!important}
+#pinDialog .editor-head strong{font:800 21px/1.3 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;color:#fff!important;letter-spacing:0!important}
+#pinDialog .editor-head button{margin-left:auto!important;color:#fff!important;background:#345977!important;border:1px solid #7893a9!important;border-radius:9px!important;min-height:38px!important;padding:7px 12px!important}
+#pinDialog .editor-body{padding:22px!important;color:#213e58!important;font:500 15px/1.5 Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important}
+#pinDialog .editor-body p{font-size:14px!important;color:#526b80!important;margin:0 0 16px!important}
+#pinDialog .editor-body label{display:block!important;margin:0 0 7px!important;color:#183c5a!important;font-weight:800!important;font-size:15px!important}
+#pinDialog #pinInput{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:none!important;min-height:52px!important;background:#fff!important;color:#102d45!important;border:2px solid #adc6da!important;border-radius:11px!important;padding:10px 14px!important;font:700 21px Inter,system-ui,sans-serif!important;letter-spacing:.18em!important;box-shadow:none!important}
+#pinDialog #pinInput::placeholder{color:#647c90!important;letter-spacing:normal!important;font-size:16px!important}
+#pinDialog #pinInput:focus{outline:3px solid rgba(25,119,198,.2)!important;border-color:#1977c6!important}
+#pinDialog .editor-foot{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important;padding:4px 22px 22px!important;background:#fff!important}
+#pinDialog .editor-foot button{min-height:46px!important;width:100%!important;border-radius:10px!important;font-size:15px!important;font-weight:800!important}
+#pinDialog .editor-foot .primary{background:#176fc3!important;color:#fff!important}
+#pinDialog #pinStatus{min-height:20px!important;color:#a52138!important;font-weight:700!important;margin-top:10px!important}
+/* Falleditor overlay in Verwaltung / Fallbibliothek */
+body.editor-pin-modal #fallEditorLocked{backdrop-filter:blur(4px)!important;background:rgba(8,27,46,.7)!important}
+#fallEditorLocked .fall-pin-card{box-sizing:border-box!important;width:min(430px,100%)!important;max-width:430px!important;border:1px solid #cedfea!important;border-radius:17px!important;background:#fff!important;padding:23px!important;box-shadow:0 25px 75px rgba(4,28,49,.3)!important;color:#173955!important}
+#fallEditorLocked .fall-pin-card h3,#fallEditorLocked .fall-pin-card h2{font:800 22px/1.25 Inter,system-ui,sans-serif!important;color:#173955!important}
+#fallEditorLocked .helper{color:#4d6c82!important;font-size:14px!important;line-height:1.5!important}
+#fallEditorLocked label{display:block!important;color:#173955!important;font-size:15px!important;font-weight:800!important;margin:10px 0 7px!important}
+#fallEditorLocked .fall-pin-row{display:flex!important;flex-wrap:wrap!important;gap:10px!important;align-items:stretch!important}
+#fallEditorPin{min-height:50px!important;min-width:0!important;width:100%!important;flex:1 1 100%!important;border:2px solid #adc6da!important;border-radius:10px!important;background:#fff!important;color:#102d45!important;font:700 21px Inter,system-ui,sans-serif!important;letter-spacing:.18em!important;padding:10px 14px!important;box-sizing:border-box!important}
+#fallEditorPin:focus{outline:3px solid rgba(25,119,198,.2)!important;border-color:#1977c6!important}
+#fallEditorLocked .fall-pin-row button{min-height:46px!important;flex:1 1 100%!important;width:100%!important;background:#176fc3!important;color:#fff!important;font-weight:800!important;border-radius:10px!important}
+#fallEditorPinStatus{color:#b4233c!important;font-weight:750!important;min-height:19px!important}
+/* Offline-Editor */
+.offline-pin-gate{backdrop-filter:blur(4px)!important;background:rgba(8,27,46,.7)!important}
+.offline-pin-box{width:min(430px,100%)!important;box-sizing:border-box!important;border-radius:17px!important;padding:23px!important;background:#fff!important;color:#173955!important;box-shadow:0 25px 75px rgba(4,28,49,.3)!important}
+.offline-pin-box h2{font:800 22px Inter,system-ui,sans-serif!important;color:#173955!important}
+.offline-pin-box p{font-size:15px!important;color:#4d6c82!important}
+.offline-pin-row{display:grid!important;grid-template-columns:1fr!important;gap:10px!important}
+#offlinePin{min-width:0!important;min-height:52px!important;color:#102d45!important;border:2px solid #adc6da!important;border-radius:10px!important;background:#fff!important;padding:11px 14px!important;font:700 21px Inter,system-ui,sans-serif!important;letter-spacing:.16em!important}
+#offlinePin:focus{outline:3px solid rgba(25,119,198,.2)!important;border-color:#1977c6!important}
+.offline-pin-row button{min-height:46px!important;background:#176fc3!important;color:#fff!important;border-radius:10px!important;font-weight:800!important}
+@media(max-width:470px){#pinDialog .editor-body{padding:17px!important}#pinDialog .editor-head{padding:15px 17px!important}#pinDialog .editor-foot{padding:3px 17px 17px!important}#pinDialog .editor-foot button{font-size:14px!important}}

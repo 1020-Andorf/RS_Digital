@@ -1,0 +1,19 @@
+[
+  {
+    "id": "new-1791215972834",
+    "title": "Start RS Herbstkurs",
+    "category": "Allgemeines",
+    "date": "2026-10-06",
+    "text": "Am 06. Oktober startet der Herbstkurs an der OST Kopfing. Wir sind mit 6 neuen Praktikanten dabei. ;)"
+  },
+  {
+    "id": "willkommen",
+    "title": "Willkommen",
+    "date": "2026-10-06",
+    "text": "Dieses Dashboard bündelt Literatur, Skills, ABCDE und Differentialdiagnostik als mobile Ergänzung zu Simulationstraining und Fortbildung auf unserer Dienststelle.\n\nFeedback ist herzlichst willkommen!",
+    "link": "",
+    "active": true,
+    "category": "Allgemeines",
+    "priority": "normal"
+  }
+]

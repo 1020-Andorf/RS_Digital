@@ -1,0 +1,21 @@
+[Unit]
+Description=VitaSim Training Server
+After=network-online.target bluetooth.target
+Wants=network-online.target bluetooth.target
+
+[Service]
+Type=simple
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=VITASIM_BLE=1
+Environment=VITASIM_BLE_PYTHON=/opt/vitasim/.venv/bin/python3
+Environment=VITASIM_BLE_BRIDGE=__APP_DIR__/pi/ble/ble_bridge.py
+Environment=VITASIM_DATA_DIR=/opt/vitasim/data
+ExecStart=/usr/bin/node __APP_DIR__/server.js
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,8 @@
+(()=>{
+  const menu=document.getElementById('masterMenu'),statusEl=document.getElementById('deviceStatus');if(!menu||!statusEl)return;
+  const KEY='vitasimBrowserDeviceId',NAME='vitasimBrowserDeviceName';const id=localStorage.getItem(KEY)||('WEB-'+Math.random().toString(16).slice(2,10).toUpperCase());localStorage.setItem(KEY,id);const name=localStorage.getItem(NAME)||('Browsergerät '+id.slice(-4));
+  async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),j=await r.json().catch(()=>({}));if(!r.ok||j.ok===false)throw new Error(j.error||'Aktion fehlgeschlagen');return j}
+  function updateMonitorCard(connected){const card=menu.querySelector('.card.monitor'),actions=menu.querySelector('.main-actions');if(!card)return;card.hidden=!!connected;actions?.classList.toggle('monitor-external',!!connected)}
+  async function init(){try{const s=await post('/api/device-hub/register',{id,name,userAgent:navigator.userAgent,path:location.pathname});if(s.device?.detached){menu.hidden=true;statusEl.textContent='Gerät getrennt';return}const role=s.device?.role||'';if(s.canManage){menu.hidden=false;statusEl.textContent='Steuergerät';updateMonitorCard(!!s.monitorConnected);return}menu.hidden=true;if(role==='evaluation'){statusEl.textContent='Bewertung';if(!location.pathname.includes('remote'))location.href='/remote.html?role=evaluation';return}if(role==='monitor'){statusEl.textContent='Monitor';if(!location.pathname.includes('display'))location.href='/display.html?initialMode='+(s.device.monitorMode||'rs');return}statusEl.textContent='Warteraum'}catch(e){statusEl.textContent='Raumserver nicht erreichbar'}}
+  init();setInterval(init,3000);
+})();

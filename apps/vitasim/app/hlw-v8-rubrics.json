@@ -1,0 +1,878 @@
+{
+  "version": 3,
+  "paths": [
+    {
+      "id": "reanimation-erwachsene",
+      "title": "Reanimation – Erwachsene (HLW/DEFI, V8)",
+      "subtitle": "PO/GO-Checkliste nach hochgeladener RS-Unterlage Version 8 (15.12.2023). Punkte unabhängig, keine Vorgabe zu Durchgängen.",
+      "icon": "🫀",
+      "rubricRows": [
+        {
+          "po": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "poMax": 5,
+          "go": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "goMax": 5,
+          "section": "Einsatzbeginn",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheit: PSA, Umgebung",
+          "poMax": 5,
+          "go": "Sicherheit: PSA, Umgebung",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "poMax": 5,
+          "go": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "Patientenbeurteilung",
+          "mode": ""
+        },
+        {
+          "po": "A – Atemwege freimachen: Hand an der Stirn, Unterkiefer anheben",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen; Lebenszeichen prüfen",
+          "poMax": 10,
+          "go": "Gerätemanagement: Position von DEFI, Absaugeinheit und Rucksack",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Notfalldiagnose: Atem-Kreislaufstillstand",
+          "poMax": 10,
+          "go": "Lagemeldung mit Notfalldiagnose",
+          "goMax": 5,
+          "section": "10 for 10 – Teamkommunikation",
+          "mode": ""
+        },
+        {
+          "po": "Zeitgerecht DEFI einschalten",
+          "poMax": 5,
+          "go": "Zeitgerecht DEFI einschalten",
+          "goMax": 5,
+          "section": "Defibrillator",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: Druckpunkt korrekt, Hands-off-Zeiten minimieren",
+          "poMax": 20,
+          "go": "Defipads korrekt und ohne Lufteinschlüsse fest aufkleben",
+          "goMax": 5,
+          "section": "Erste CPR-Phase",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: Frequenz, Drucktiefe und Entlastung",
+          "poMax": 30,
+          "go": "Analyse drücken",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "QCPR: Entlastung >90 %",
+          "poMax": 10,
+          "go": "Beatmungsbeutel, Filter und O₂ vorbereiten",
+          "goMax": 5,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: Drucktiefe >90 %",
+          "poMax": 10,
+          "go": "LTS-D-Größe wählen und Cuff prüfen",
+          "goMax": 5,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: korrekte Frequenz >90 %",
+          "poMax": 10,
+          "go": "LTS-D anfeuchten und Fixierung vorbereiten",
+          "goMax": 5,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "Larynxtubus setzen und blocken",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "Kontrollbeatmung, ggf. zurückziehen",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Reanimationszyklus 30:2 einhalten (nach positiver Kontrollbeatmung)",
+          "poMax": 5,
+          "go": "Reanimationszyklus 30:2 einhalten (nach positiver Kontrollbeatmung)",
+          "goMax": 5,
+          "section": "30:2 und Analyse",
+          "mode": ""
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "Larynxtubus fixieren (LT 1× umwickeln)",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "Absaugkatheter zur Lagekontrolle eingeführt",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "2 Beatmungen; erste bereits in Entlastungsphase der letzten HDM",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Anweisung des DEFIs beachtet",
+          "poMax": 5,
+          "go": "Beatmungsqualität: ca. 1 s, sichtbare normale Thoraxhebung",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Wechsel in der Analysephase",
+          "poMax": 5,
+          "go": "Wechsel in der Analysephase",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "In der Präschockphase nur Herzdruckmassage",
+          "poMax": 5,
+          "go": "In der Präschockphase nur Herzdruckmassage",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "2 Beatmungen; erste in Entlastungsphase der letzten HDM",
+          "poMax": 10,
+          "go": "Sicherheitscheck und Schockabgabe, HDM-Unterbrechung max. 5 s",
+          "goMax": 5,
+          "section": "Weitere CPR-Phase",
+          "mode": ""
+        },
+        {
+          "po": "Qualität der Beatmung: ca. 1 s, normale Brustkorbhebung",
+          "poMax": 10,
+          "go": "Herzdruckmassage: Druckpunkt, Hands-off-Zeiten minimieren",
+          "goMax": 20,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "LT und Beatmungsbeutel diskonnektieren",
+          "poMax": 5,
+          "go": "Herzdruckmassage: Frequenz, Drucktiefe, Entlastung",
+          "goMax": 30,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Abstand DEFI-Pads – AMBU mindestens 1 m",
+          "poMax": 5,
+          "go": "QCPR: Entlastung >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Sicherheitscheck und Schockabgabe, HDM-Unterbrechung max. 5 s",
+          "poMax": 5,
+          "go": "QCPR: Drucktiefe >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "QCPR: korrekte Frequenz >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+          "poMax": 5,
+          "go": "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+          "goMax": 5,
+          "section": "Abschluss",
+          "mode": ""
+        },
+        {
+          "po": "Zeige: 5 Maskenbeatmungen mit Guedeltubus",
+          "poMax": 10,
+          "go": "Zeige: alle Lagekorrekturen des LTS-D",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Fragen zur Ergänzung oder Erläuterung",
+          "poMax": 20,
+          "go": "Fragen zur Ergänzung oder Erläuterung",
+          "goMax": 20,
+          "section": "Ergänzung",
+          "mode": ""
+        }
+      ],
+      "nodes": [
+        "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+        "Sicherheit: PSA, Umgebung",
+        "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+        "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+        "A – Atemwege freimachen: Hand an der Stirn, Unterkiefer anheben",
+        "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen; Lebenszeichen prüfen",
+        "Notfalldiagnose: Atem-Kreislaufstillstand",
+        "Zeitgerecht DEFI einschalten",
+        "Herzdruckmassage: Druckpunkt korrekt, Hands-off-Zeiten minimieren",
+        "Herzdruckmassage: Frequenz, Drucktiefe und Entlastung",
+        "QCPR: Entlastung >90 %",
+        "QCPR: Drucktiefe >90 %",
+        "QCPR: korrekte Frequenz >90 %",
+        "Larynxtubus setzen und blocken",
+        "Kontrollbeatmung, ggf. zurückziehen",
+        "Reanimationszyklus 30:2 einhalten (nach positiver Kontrollbeatmung)",
+        "Larynxtubus fixieren (LT 1× umwickeln)",
+        "Absaugkatheter zur Lagekontrolle eingeführt",
+        "2 Beatmungen; erste bereits in Entlastungsphase der letzten HDM",
+        "Anweisung des DEFIs beachtet",
+        "Wechsel in der Analysephase",
+        "In der Präschockphase nur Herzdruckmassage",
+        "2 Beatmungen; erste in Entlastungsphase der letzten HDM",
+        "Qualität der Beatmung: ca. 1 s, normale Brustkorbhebung",
+        "LT und Beatmungsbeutel diskonnektieren",
+        "Abstand DEFI-Pads – AMBU mindestens 1 m",
+        "Sicherheitscheck und Schockabgabe, HDM-Unterbrechung max. 5 s",
+        "QCPR: korrekte Frequenz >90 %",
+        "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+        "Zeige: 5 Maskenbeatmungen mit Guedeltubus",
+        "Fragen zur Ergänzung oder Erläuterung"
+      ],
+      "nodePoints": [
+        5,
+        5,
+        5,
+        10,
+        10,
+        10,
+        10,
+        5,
+        20,
+        30,
+        10,
+        10,
+        10,
+        5,
+        5,
+        5,
+        5,
+        5,
+        10,
+        10,
+        5,
+        5,
+        10,
+        20,
+        30,
+        10,
+        10,
+        10,
+        5,
+        10,
+        20
+      ],
+      "hints": [
+        "PO und GO getrennt bewerten; rollenabhängige Kriterien und Maximalpunkte laut Original",
+        "Mit QCPR-Feedbacksystem sind zusätzlich die expliziten QCPR-Zeilen dokumentiert.",
+        "Punkte, Kopieren und Kommentare beziehen sich auf die jeweilige Rolle."
+      ],
+      "critical": [
+        "Diese Ausbildungscheckliste (Version 8, 2023) ersetzt keine aktuelle Leitlinie/SOP.",
+        "Bei grobem patientenschädigendem Verhalten gesondert dokumentieren."
+      ]
+    },
+    {
+      "id": "reanimation-kind",
+      "title": "Reanimation – Kind (HLW/DEFI, V8)",
+      "subtitle": "PO/GO-Checkliste nach hochgeladener RS-Unterlage Version 8 (15.12.2023). Punkte unabhängig, keine Vorgabe zu Durchgängen.",
+      "icon": "👶",
+      "rubricRows": [
+        {
+          "po": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "poMax": 5,
+          "go": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "goMax": 5,
+          "section": "Einsatzbeginn",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheit: PSA, Umgebung",
+          "poMax": 5,
+          "go": "Sicherheit: PSA, Umgebung",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "poMax": 5,
+          "go": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+          "poMax": 5,
+          "go": "Beatmungsbeutel: Filter aufsetzen, passende Maske wählen",
+          "goMax": 5,
+          "section": "Erstbeurteilung",
+          "mode": ""
+        },
+        {
+          "po": "A – Atemwege freimachen (Kopf geringfügig überstreckt), Unterkiefer anheben",
+          "poMax": 10,
+          "go": "5 initiale Beatmungen, je ca. 1 s (auch ohne Sauerstoff möglich)",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen",
+          "poMax": 10,
+          "go": "O₂-Reservoir anschließen; Flow 10–15 l/min (Erw.-AMBU) oder 6–8 l/min (Baby-AMBU), spätestens nach erstem 15:2-Zyklus",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Bei fehlenden Lebenszeichen (Atmung, Husten, Bewegung) HLW beginnen",
+          "poMax": 5,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Notfalldiagnose: Atem-Kreislaufstillstand",
+          "poMax": 10,
+          "go": "Lagemeldung inklusive geschätztem Alter",
+          "goMax": 10,
+          "section": "10 for 10 – Teamkommunikation",
+          "mode": ""
+        },
+        {
+          "po": "Zeitgerecht DEFI einschalten",
+          "poMax": 5,
+          "go": "Zeitgerecht DEFI einschalten",
+          "goMax": 5,
+          "section": "Defibrillator",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: korrekter Druckpunkt, Hands-off-Zeiten minimieren",
+          "poMax": 20,
+          "go": "2 Beatmungen, erste bereits in Entlastungsphase der letzten HDM",
+          "goMax": 10,
+          "section": "CPR-Phase 1",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: korrekte Frequenz, Drucktiefe und Entlastung",
+          "poMax": 30,
+          "go": "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "QCPR: Entlastung >90 %",
+          "poMax": 10,
+          "go": "Defipads korrekt mit minimaler/ohne Unterbrechung; bei Pad-Abstand <2,5 cm anterior-posterior",
+          "goMax": 20,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: Drucktiefe >90 %",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: korrekte Frequenz >90 %",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Zeitgerecht ANALYSE drücken",
+          "poMax": 5,
+          "go": "Zeitgerecht ANALYSE drücken",
+          "goMax": 5,
+          "section": "Analyse und Wechsel",
+          "mode": ""
+        },
+        {
+          "po": "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+          "poMax": 10,
+          "go": "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+          "poMax": 5,
+          "go": "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheitsabstand DEFI-Pads – AMBU mindestens 1 m",
+          "poMax": 10,
+          "go": "Sicherheitscheck/Schockabgabe; HDM max. 5 s unterbrechen",
+          "goMax": 10,
+          "section": "CPR-Phase 2",
+          "mode": ""
+        },
+        {
+          "po": "2 Beatmungen, erste in Entlastungsphase der letzten HDM",
+          "poMax": 10,
+          "go": "Herzdruckmassage: Druckpunkt und Hands-off-Zeiten",
+          "goMax": 20,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+          "poMax": 10,
+          "go": "Herzdruckmassage: Frequenz, Drucktiefe und Entlastung",
+          "goMax": 30,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheitscheck und Schockabgabe; HDM max. 5 s unterbrechen",
+          "poMax": 10,
+          "go": "QCPR: Entlastung >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "QCPR: Drucktiefe >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "QCPR: korrekte Frequenz >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+          "poMax": 5,
+          "go": "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+          "goMax": 5,
+          "section": "Abschluss",
+          "mode": ""
+        },
+        {
+          "po": "Fragen zur Ergänzung oder Erläuterung",
+          "poMax": 25,
+          "go": "Fragen zur Ergänzung oder Erläuterung",
+          "goMax": 25,
+          "section": "Ergänzung",
+          "mode": ""
+        }
+      ],
+      "nodes": [
+        "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+        "Sicherheit: PSA, Umgebung",
+        "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+        "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+        "A – Atemwege freimachen (Kopf geringfügig überstreckt), Unterkiefer anheben",
+        "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen",
+        "Bei fehlenden Lebenszeichen (Atmung, Husten, Bewegung) HLW beginnen",
+        "Notfalldiagnose: Atem-Kreislaufstillstand",
+        "Zeitgerecht DEFI einschalten",
+        "Herzdruckmassage: korrekter Druckpunkt, Hands-off-Zeiten minimieren",
+        "Herzdruckmassage: korrekte Frequenz, Drucktiefe und Entlastung",
+        "QCPR: Entlastung >90 %",
+        "QCPR: Drucktiefe >90 %",
+        "QCPR: korrekte Frequenz >90 %",
+        "Zeitgerecht ANALYSE drücken",
+        "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+        "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+        "Sicherheitsabstand DEFI-Pads – AMBU mindestens 1 m",
+        "2 Beatmungen, erste in Entlastungsphase der letzten HDM",
+        "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+        "Sicherheitscheck und Schockabgabe; HDM max. 5 s unterbrechen",
+        "QCPR: Drucktiefe >90 %",
+        "QCPR: korrekte Frequenz >90 %",
+        "Absaugbereitschaft hergestellt, maximalen Sog eingestellt",
+        "Fragen zur Ergänzung oder Erläuterung"
+      ],
+      "nodePoints": [
+        5,
+        5,
+        5,
+        5,
+        10,
+        10,
+        5,
+        10,
+        5,
+        20,
+        30,
+        20,
+        10,
+        10,
+        5,
+        10,
+        5,
+        10,
+        20,
+        30,
+        10,
+        10,
+        10,
+        5,
+        25
+      ],
+      "hints": [
+        "PO und GO getrennt bewerten; rollenabhängige Kriterien und Maximalpunkte laut Original",
+        "Mit QCPR-Feedbacksystem sind zusätzlich die expliziten QCPR-Zeilen dokumentiert.",
+        "Punkte, Kopieren und Kommentare beziehen sich auf die jeweilige Rolle."
+      ],
+      "critical": [
+        "Diese Ausbildungscheckliste (Version 8, 2023) ersetzt keine aktuelle Leitlinie/SOP.",
+        "Bei grobem patientenschädigendem Verhalten gesondert dokumentieren."
+      ]
+    },
+    {
+      "id": "reanimation-saeugling",
+      "title": "Reanimation – Säugling (HLW/DEFI, V8)",
+      "subtitle": "PO/GO-Checkliste nach hochgeladener RS-Unterlage Version 8 (15.12.2023). Punkte unabhängig, keine Vorgabe zu Durchgängen.",
+      "icon": "👶",
+      "rubricRows": [
+        {
+          "po": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "poMax": 5,
+          "go": "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+          "goMax": 5,
+          "section": "Einsatzbeginn",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheit: PSA, Umgebung",
+          "poMax": 5,
+          "go": "Sicherheit: PSA, Umgebung",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "poMax": 5,
+          "go": "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+          "poMax": 5,
+          "go": "Beatmungsbeutel: Filter aufsetzen, passende Maske wählen",
+          "goMax": 5,
+          "section": "Erstbeurteilung",
+          "mode": ""
+        },
+        {
+          "po": "A – Atemwege freimachen (Kopf in Neutralposition), Unterkiefer anheben",
+          "poMax": 10,
+          "go": "5 initiale Beatmungen, je ca. 1 s (auch ohne Sauerstoff möglich)",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen",
+          "poMax": 10,
+          "go": "O₂-Reservoir anschließen; O₂-Flow 6–8 l/min, spätestens nach erstem 15:2-Zyklus",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Bei fehlenden Lebenszeichen (Atmung, Husten, Bewegung) HLW beginnen",
+          "poMax": 5,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Notfalldiagnose: Atem-Kreislaufstillstand",
+          "poMax": 10,
+          "go": "Lagemeldung inklusive geschätztem Alter",
+          "goMax": 10,
+          "section": "10 for 10 – Teamkommunikation",
+          "mode": ""
+        },
+        {
+          "po": "Zeitgerecht DEFI einschalten",
+          "poMax": 5,
+          "go": "Zeitgerecht DEFI einschalten",
+          "goMax": 5,
+          "section": "Defibrillator",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: korrekter Druckpunkt, Hands-off-Zeiten minimieren",
+          "poMax": 20,
+          "go": "2 Beatmungen, erste bereits in Entlastungsphase der letzten HDM",
+          "goMax": 10,
+          "section": "CPR-Phase 1",
+          "mode": ""
+        },
+        {
+          "po": "Herzdruckmassage: korrekte Frequenz, Drucktiefe und Entlastung",
+          "poMax": 30,
+          "go": "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "QCPR: Entlastung >90 %",
+          "poMax": 10,
+          "go": "Defipads anterior-posterior mit minimaler CPR-Unterbrechung",
+          "goMax": 20,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: Drucktiefe >90 %",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "QCPR: korrekte Frequenz >90 %",
+          "poMax": 10,
+          "go": "",
+          "goMax": 0,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Zeitgerecht ANALYSE drücken",
+          "poMax": 5,
+          "go": "Zeitgerecht ANALYSE drücken",
+          "goMax": 5,
+          "section": "Analyse und Wechsel",
+          "mode": ""
+        },
+        {
+          "po": "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+          "poMax": 10,
+          "go": "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+          "goMax": 10,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+          "poMax": 5,
+          "go": "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+          "goMax": 5,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheitsabstand DEFI-Pads – AMBU mindestens 1 m",
+          "poMax": 10,
+          "go": "Sicherheitscheck/Schockabgabe; HDM max. 5 s unterbrechen",
+          "goMax": 10,
+          "section": "CPR-Phase 2",
+          "mode": ""
+        },
+        {
+          "po": "2 Beatmungen, erste in Entlastungsphase der letzten HDM",
+          "poMax": 10,
+          "go": "Herzdruckmassage: Druckpunkt und Hands-off-Zeiten",
+          "goMax": 20,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+          "poMax": 10,
+          "go": "Herzdruckmassage: Frequenz, Drucktiefe und Entlastung",
+          "goMax": 30,
+          "section": "",
+          "mode": ""
+        },
+        {
+          "po": "Sicherheitscheck und Schockabgabe; HDM max. 5 s unterbrechen",
+          "poMax": 10,
+          "go": "QCPR: Entlastung >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "QCPR: Drucktiefe >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "",
+          "poMax": 0,
+          "go": "QCPR: korrekte Frequenz >90 %",
+          "goMax": 10,
+          "section": "",
+          "mode": "qcpr"
+        },
+        {
+          "po": "Absaugbereitschaft hergestellt, Sog 0,2 bar eingestellt",
+          "poMax": 5,
+          "go": "Absaugbereitschaft hergestellt, Sog 0,2 bar eingestellt",
+          "goMax": 5,
+          "section": "Abschluss",
+          "mode": ""
+        },
+        {
+          "po": "Fragen zur Ergänzung oder Erläuterung",
+          "poMax": 25,
+          "go": "Fragen zur Ergänzung oder Erläuterung",
+          "goMax": 25,
+          "section": "Ergänzung",
+          "mode": ""
+        }
+      ],
+      "nodes": [
+        "Szene, ist Notarzt mitalarmiert? / Kommunikation im Team",
+        "Sicherheit: PSA, Umgebung",
+        "Situation / 1. Eindruck / AVPU / Notarzt nachfordern, wenn nicht schon unterwegs",
+        "Lautes Ansprechen, sanftes Schütteln an den Schultern",
+        "A – Atemwege freimachen (Kopf in Neutralposition), Unterkiefer anheben",
+        "B – Atmung beurteilen (max. 10 s): Sehen, Hören, Fühlen",
+        "Bei fehlenden Lebenszeichen (Atmung, Husten, Bewegung) HLW beginnen",
+        "Notfalldiagnose: Atem-Kreislaufstillstand",
+        "Zeitgerecht DEFI einschalten",
+        "Herzdruckmassage: korrekter Druckpunkt, Hands-off-Zeiten minimieren",
+        "Herzdruckmassage: korrekte Frequenz, Drucktiefe und Entlastung",
+        "QCPR: Entlastung >90 %",
+        "QCPR: Drucktiefe >90 %",
+        "QCPR: korrekte Frequenz >90 %",
+        "Zeitgerecht ANALYSE drücken",
+        "Zyklus 15:2, Wechsel spätestens alle 2 Minuten",
+        "In Präschockphase weiter 15 HDM : 2 Beatmungen",
+        "Sicherheitsabstand DEFI-Pads – AMBU mindestens 1 m",
+        "2 Beatmungen, erste in Entlastungsphase der letzten HDM",
+        "Beatmungsqualität: ca. 1 s, normale Brustkorbhebung",
+        "Sicherheitscheck und Schockabgabe; HDM max. 5 s unterbrechen",
+        "QCPR: Drucktiefe >90 %",
+        "QCPR: korrekte Frequenz >90 %",
+        "Absaugbereitschaft hergestellt, Sog 0,2 bar eingestellt",
+        "Fragen zur Ergänzung oder Erläuterung"
+      ],
+      "nodePoints": [
+        5,
+        5,
+        5,
+        5,
+        10,
+        10,
+        5,
+        10,
+        5,
+        20,
+        30,
+        20,
+        10,
+        10,
+        5,
+        10,
+        5,
+        10,
+        20,
+        30,
+        10,
+        10,
+        10,
+        5,
+        25
+      ],
+      "hints": [
+        "PO und GO getrennt bewerten; rollenabhängige Kriterien und Maximalpunkte laut Original",
+        "Mit QCPR-Feedbacksystem sind zusätzlich die expliziten QCPR-Zeilen dokumentiert.",
+        "Punkte, Kopieren und Kommentare beziehen sich auf die jeweilige Rolle."
+      ],
+      "critical": [
+        "Diese Ausbildungscheckliste (Version 8, 2023) ersetzt keine aktuelle Leitlinie/SOP.",
+        "Bei grobem patientenschädigendem Verhalten gesondert dokumentieren."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "VitaSim – Trainingsapp OST Andorf",
+  "short_name": "VitaSim",
+  "start_url": "/?kiosk=1",
+  "scope": "/",
+  "display": "fullscreen",
+  "background_color": "#071a2b",
+  "theme_color": "#0b2943"
+}

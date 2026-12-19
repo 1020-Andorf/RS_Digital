@@ -1,0 +1,466 @@
+{
+  "groups": [
+    {
+      "key": "EE",
+      "title": "Erster Eindruck",
+      "short": "EE",
+      "color": "#3f83ad"
+    },
+    {
+      "key": "A",
+      "title": "Airway",
+      "short": "A",
+      "color": "#ef3340"
+    },
+    {
+      "key": "B",
+      "title": "Breathing",
+      "short": "B",
+      "color": "#278fda"
+    },
+    {
+      "key": "C",
+      "title": "Circulation",
+      "short": "C",
+      "color": "#19aa63"
+    },
+    {
+      "key": "E",
+      "title": "Trauma / Exposure",
+      "short": "E",
+      "color": "#7550d4"
+    },
+    {
+      "key": "NFS",
+      "title": "NFS Maßnahmen",
+      "short": "NFS",
+      "color": "#60748e"
+    },
+    {
+      "key": "DIAG",
+      "title": "ABCDE / Diagnostik",
+      "short": "ABCDE",
+      "color": "#b06a22"
+    },
+    {
+      "key": "CRM",
+      "title": "CRM / Maßnahmen",
+      "short": "CRM",
+      "color": "#6b50c9"
+    }
+  ],
+  "measures": [
+    {
+      "id": "blutstillung",
+      "group": "EE",
+      "label": "Blutstillung (Druckverband / Tourniquet)",
+      "fields": [
+        {
+          "label": "Methode",
+          "options": [
+            "Direkter Druck",
+            "Druckverband",
+            "Tourniquet",
+            "Wound Packing"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mils",
+      "group": "EE",
+      "label": "MILS",
+      "fields": [
+        {
+          "label": "Durchführung",
+          "options": [
+            "Manuelle Inline-Stabilisierung",
+            "Andere"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helmabnahme",
+      "group": "A",
+      "label": "Helmabnahme",
+      "fields": [
+        {
+          "label": "Methode",
+          "options": [
+            "2-Helfer-Methode",
+            "Andere"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atemwege-freimachen",
+      "group": "A",
+      "label": "Atemwege freimachen",
+      "fields": [
+        {
+          "label": "Methode",
+          "options": [
+            "Kopf überstrecken / Kinn anheben",
+            "Esmarch-Handgriff",
+            "Absaugen",
+            "Fremdkörper entfernen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "atemwege-freihalten",
+      "group": "A",
+      "label": "Atemwege freihalten",
+      "fields": [
+        {
+          "label": "Hilfsmittel",
+          "options": [
+            "Keine",
+            "Guedel-Tubus",
+            "Wendl-Tubus",
+            "LTS-D"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sauerstoffgabe",
+      "group": "B",
+      "label": "Sauerstoffgabe",
+      "fields": [
+        {
+          "label": "Flow (l/min)",
+          "options": [
+            "1",
+            "2",
+            "4",
+            "6",
+            "8",
+            "10",
+            "12",
+            "15"
+          ]
+        },
+        {
+          "label": "Applikation",
+          "options": [
+            "Nasenbrille",
+            "Sauerstoffmaske",
+            "Reservoirmaske"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beutel-maskenbeatmung",
+      "group": "B",
+      "label": "Beutel-Maskenbeatmung",
+      "fields": [
+        {
+          "label": "Technik",
+          "options": [
+            "1-Helfer-Technik",
+            "2-Helfer-Technik"
+          ]
+        },
+        {
+          "label": "O₂-Flow (l/min)",
+          "options": [
+            "10",
+            "12",
+            "15"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lts-d",
+      "group": "B",
+      "label": "LTS-D",
+      "fields": [
+        {
+          "label": "Größe",
+          "options": [
+            "3",
+            "4",
+            "5"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "herzdruckmassage",
+      "group": "C",
+      "label": "Herzdruckmassage",
+      "fields": [
+        {
+          "label": "Modus",
+          "options": [
+            "30:2",
+            "kontinuierlich"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "defibrillation",
+      "group": "C",
+      "label": "Defibrillation",
+      "fields": [
+        {
+          "label": "Energie",
+          "options": [
+            "150 J",
+            "200 J",
+            "360 J"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lagerung",
+      "group": "C",
+      "label": "Lagerung",
+      "fields": [
+        {
+          "label": "Position",
+          "options": [
+            "Rückenlage",
+            "Schocklage",
+            "Oberkörper hoch",
+            "Seitenlage",
+            "Sitzend"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "extremitaetenschienung",
+      "group": "E",
+      "label": "Schienung",
+      "fields": [
+        {
+          "label": "Hilfsmittel",
+          "options": [
+            "HWS Schiene",
+            "Schnitzler Schiene",
+            "SAM Splint",
+            "Andere"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ganzkoerperimmobilisation",
+      "group": "E",
+      "label": "Ganzkörperimmobilisation",
+      "fields": [
+        {
+          "label": "Hilfsmittel",
+          "options": [
+            "Vakuummatratze",
+            "Spineboard"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "schaufeltrage",
+      "group": "E",
+      "label": "Schaufeltrage / 5 Helfer Methode",
+      "fields": [
+        {
+          "label": "Methode",
+          "options": [
+            "Schaufeltrage",
+            "5-Helfer-Methode"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wundversorgung",
+      "group": "E",
+      "label": "Wundversorgung",
+      "fields": [
+        {
+          "label": "Art",
+          "options": [
+            "Sterile Abdeckung",
+            "Druckverband",
+            "Feuchte Abdeckung",
+            "Andere"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ekg",
+      "group": "NFS",
+      "label": "EKG",
+      "fields": [
+        {
+          "label": "Ableitung",
+          "options": [
+            "4-Kanal",
+            "12-Kanal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iv-zugang",
+      "group": "NFS",
+      "label": "i.v. Zugang",
+      "fields": [
+        {
+          "label": "Lokalisation",
+          "options": [
+            "Handrücken",
+            "Unterarm",
+            "Ellenbeuge",
+            "Andere"
+          ]
+        },
+        {
+          "label": "Größe",
+          "options": [
+            "14G",
+            "16G",
+            "18G",
+            "20G",
+            "22G"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aml-vorbereitung",
+      "group": "NFS",
+      "label": "AML Vorbereitung",
+      "fields": [
+        {
+          "label": "Medikament",
+          "options": [
+            "Adrenalin",
+            "Amiodaron",
+            "Analgetikum",
+            "Antiemetikum",
+            "Andere"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aml-applikation",
+      "group": "NFS",
+      "label": "AML Applikation",
+      "fields": [
+        {
+          "label": "Applikation",
+          "options": [
+            "i.v.",
+            "i.o.",
+            "i.m.",
+            "s.c.",
+            "p.o.",
+            "intranasal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abcde-unstrukturiert",
+      "group": "DIAG",
+      "label": "ABCDE unstrukturiert",
+      "fields": []
+    },
+    {
+      "id": "sampler-vergessen",
+      "group": "DIAG",
+      "label": "SAMPLE(R) vergessen",
+      "fields": []
+    },
+    {
+      "id": "opqrst-unvollstaendig",
+      "group": "DIAG",
+      "label": "OPQRST unvollständig",
+      "fields": []
+    },
+    {
+      "id": "fast-vergessen",
+      "group": "DIAG",
+      "label": "FAST vergessen",
+      "fields": []
+    },
+    {
+      "id": "diagnostik-zu-spaet",
+      "group": "DIAG",
+      "label": "Diagnostik zu spät",
+      "fields": []
+    },
+    {
+      "id": "massnahmen-verzoegert",
+      "group": "DIAG",
+      "label": "Maßnahmen verzögert",
+      "fields": []
+    },
+    {
+      "id": "prioritaeten-nicht-passend",
+      "group": "DIAG",
+      "label": "Prioritäten nicht passend",
+      "fields": []
+    },
+    {
+      "id": "abcde-diagnostik-freier-kommentar",
+      "group": "DIAG",
+      "label": "Freier Kommentar",
+      "fields": []
+    },
+    {
+      "id": "crm-10-for-10",
+      "group": "CRM",
+      "label": "10-for-10 wäre sinnvoll gewesen",
+      "fields": []
+    },
+    {
+      "id": "crm-closed-loop-unklar",
+      "group": "CRM",
+      "label": "Closed Loop unklar",
+      "fields": []
+    },
+    {
+      "id": "crm-rollen-nicht-klar",
+      "group": "CRM",
+      "label": "Rollen nicht klar",
+      "fields": []
+    },
+    {
+      "id": "crm-kommunikation-unstrukturiert",
+      "group": "CRM",
+      "label": "Kommunikation unstrukturiert",
+      "fields": []
+    },
+    {
+      "id": "crm-reevaluation-vergessen",
+      "group": "CRM",
+      "label": "Reevaluation vergessen",
+      "fields": []
+    },
+    {
+      "id": "crm-ressourcen-zu-spaet",
+      "group": "CRM",
+      "label": "Ressourcen zu spät genutzt",
+      "fields": []
+    },
+    {
+      "id": "crm-freier-kommentar",
+      "group": "CRM",
+      "label": "Freier Kommentar",
+      "fields": []
+    }
+  ]
+}

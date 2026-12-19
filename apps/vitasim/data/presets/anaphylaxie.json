@@ -1,0 +1,248 @@
+{
+  "name": "Anaphylaxie – Prüfungsbeispiel",
+  "category": "Internistisch",
+  "libraryText": "Beispielfall für Training und Prüfung: schwere Anaphylaxie nach Wespenstich mit Atemwegsbeteiligung und distributivem Schock. Die Bewertung nutzt das allgemeine Raster „Interner Notfall“.",
+  "caseText": "Einsatz in einem Gastgarten. Eine 34-jährige Person wurde vor etwa 10 Minuten von einer Wespe am rechten Unterarm gestochen. Bei Eintreffen: ausgeprägte Urtikaria, zunehmende Dyspnoe, Heiserkeit, Schwindel und Kreislaufinstabilität. Die Person ist ansprechbar, ängstlich und berichtet über ein Engegefühl im Hals. Ziel ist ein strukturiertes ABCDE-Vorgehen mit früher Erkennung der Anaphylaxie, priorisierter Therapie, enger Reevaluation und klarer Teamkommunikation.",
+  "description": "Schwere Anaphylaxie nach Wespenstich mit Urtikaria, Dyspnoe, Hypoxämie und Hypotonie.",
+  "instructorText": "Darsteller: spricht zunächst in ganzen Sätzen, wird bei Verschlechterung heiserer und unruhiger. Bei gezielter Nachfrage berichtet die Person über bekannte schwere Reaktion nach Insektenstich; Adrenalin-Autoinjektor wurde nicht mitgeführt. Bei wirksamer Therapie langsam entspannter werden. Die Bewertung erfolgt über das allgemeine Critical-Actions-Raster für interne Notfälle; Maßnahmenklicks dienen nur als Zeit-/Ablaufdokumentation.",
+  "values": {
+    "hr": 125,
+    "spo2": 91,
+    "rr": 28,
+    "systolic": 85,
+    "diastolic": 50,
+    "temp": 36.8,
+    "etco2": 4.1,
+    "glucose": 110
+  },
+  "rhythm": "sinus",
+  "images": [
+    "beispiel-patient.svg"
+  ],
+  "introImages": [
+    "beispiel-patient.svg"
+  ],
+  "monitorImages": [
+    "beispiel-patient.svg"
+  ],
+  "imageTitles": {},
+  "sounds": [],
+  "soundTitles": {},
+  "measureReactions": {
+    "Sauerstoffgabe": {
+      "better": {
+        "enabled": true,
+        "event": "custom:2"
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "AML Applikation": {
+      "better": {
+        "enabled": true,
+        "event": "custom:1"
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      },
+      "worse": {
+        "enabled": true,
+        "event": ""
+      }
+    },
+    "Lagerung": {
+      "better": {
+        "enabled": true,
+        "event": ""
+      },
+      "same": {
+        "enabled": true,
+        "event": ""
+      }
+    }
+  },
+  "measureVisibility": [],
+  "autoTriggers": [
+    {
+      "id": "test-trigger",
+      "name": "Test",
+      "enabled": true,
+      "once": true,
+      "delaySec": 1,
+      "logic": "and",
+      "conditions": [
+        {
+          "type": "time",
+          "seconds": 10
+        }
+      ],
+      "condition": {
+        "type": "time",
+        "seconds": 10
+      },
+      "action": {
+        "event": "custom:0",
+        "note": "test"
+      }
+    }
+  ],
+  "algorithmId": "",
+  "caseMode": "scenario",
+  "developments": {},
+  "customDevelopments": [
+    {
+      "name": "Atemwegsödem nimmt zu",
+      "description": "Patient entwickelt zunehmende Atemwegsobstruktion und Kreislaufinstabilität.",
+      "duration": 35,
+      "rhythm": "",
+      "docOnly": false,
+      "values": {
+        "hr": 150,
+        "spo2": 82,
+        "rr": 36,
+        "systolic": 62,
+        "diastolic": 35,
+        "temp": 36.8,
+        "etco2": 3.4,
+        "glucose": 110
+      }
+    },
+    {
+      "name": "Adrenalin zeigt Wirkung",
+      "description": "Kreislauf und Oxygenierung bessern sich nach wirksamer Therapie.",
+      "duration": 60,
+      "rhythm": "",
+      "docOnly": false,
+      "values": {
+        "hr": 102,
+        "spo2": 96,
+        "rr": 20,
+        "systolic": 112,
+        "diastolic": 70,
+        "temp": 36.8,
+        "etco2": 4.5,
+        "glucose": 110
+      }
+    },
+    {
+      "name": "O₂ verbessert Oxygenierung",
+      "description": "Unter Sauerstoffgabe steigt die Oxygenierung, die Atemarbeit nimmt ab.",
+      "duration": 35,
+      "rhythm": "",
+      "docOnly": false,
+      "values": {
+        "hr": 116,
+        "spo2": 96,
+        "rr": 23,
+        "systolic": 90,
+        "diastolic": 54,
+        "temp": 36.8,
+        "etco2": 4.3,
+        "glucose": 110
+      }
+    },
+    {
+      "name": "Patient berichtet über bekannte Wespenallergie",
+      "description": "Bei gezielter Anamnese: frühere schwere systemische Reaktion nach Wespenstich; Autoinjektor heute nicht mitgeführt.",
+      "duration": 1,
+      "rhythm": "",
+      "docOnly": true,
+      "values": {
+        "hr": 125,
+        "spo2": 91,
+        "rr": 28,
+        "systolic": 85,
+        "diastolic": 50,
+        "temp": 36.8,
+        "etco2": 4.1,
+        "glucose": 110
+      }
+    },
+    {
+      "name": "Kreislauf dekompensiert weiter",
+      "description": "Ohne wirksame prioritäre Therapie zunehmende Hypotonie, Blässe, Unruhe und Schwäche.",
+      "duration": 35,
+      "rhythm": "",
+      "docOnly": false,
+      "values": {
+        "hr": 155,
+        "spo2": 80,
+        "rr": 38,
+        "systolic": 58,
+        "diastolic": 32,
+        "temp": 36.8,
+        "etco2": 3.2,
+        "glucose": 110
+      }
+    }
+  ],
+  "eventCards": [
+    {
+      "name": "Atemwegsödem nimmt zu",
+      "category": "Patient",
+      "description": "Patient entwickelt zunehmende Atemwegsobstruktion und Kreislaufinstabilität.",
+      "action": "custom:0",
+      "hidden": false
+    },
+    {
+      "name": "Adrenalin zeigt Wirkung",
+      "category": "Patient",
+      "description": "Kreislauf und Oxygenierung bessern sich nach wirksamer Therapie.",
+      "action": "custom:1",
+      "hidden": false
+    },
+    {
+      "name": "O₂ verbessert Oxygenierung",
+      "category": "Patient",
+      "description": "Unter Sauerstoffgabe steigt die Oxygenierung, die Atemarbeit nimmt ab.",
+      "action": "custom:2",
+      "hidden": true
+    },
+    {
+      "name": "Patient berichtet über bekannte Wespenallergie",
+      "category": "Info",
+      "description": "Bei gezielter Anamnese: frühere schwere systemische Reaktion nach Wespenstich; Autoinjektor heute nicht mitgeführt.",
+      "action": "none",
+      "hidden": false
+    },
+    {
+      "name": "Kreislauf dekompensiert weiter",
+      "category": "Patient",
+      "description": "Ohne wirksame prioritäre Therapie zunehmende Hypotonie, Blässe, Unruhe und Schwäche.",
+      "action": "custom:4",
+      "hidden": false
+    }
+  ],
+  "hiddenCoreEvents": [
+    "worse",
+    "better",
+    "critical",
+    "stabilize"
+  ],
+  "variants": [],
+  "criticalActions": [],
+  "sample": {
+    "S": "Atemnot, Heiserkeit, Engegefühl im Hals, Juckreiz/Urtikaria, Schwindel und Schwäche.",
+    "A": "Bekannte schwere Allergie auf Wespenstiche; keine bekannten Medikamentenallergien.",
+    "M": "Cetirizin bei Bedarf; sonst keine Dauermedikation. Adrenalin-Autoinjektor verordnet, heute nicht mitgeführt.",
+    "P": "Frühere systemische allergische Reaktion nach Wespenstich, sonst gesund.",
+    "L": "Letzte Mahlzeit vor ca. 2 Stunden, normales Mittagessen.",
+    "E": "Wespenstich am rechten Unterarm vor etwa 10 Minuten; Beschwerden innerhalb weniger Minuten progredient.",
+    "R": "Bekannte Insektengiftallergie, frühere systemische Reaktion."
+  },
+  "opqrst": {
+    "O": "Beginn wenige Minuten nach Wespenstich, rasch zunehmend.",
+    "P": "Keine relevante Linderung; Belastung verstärkt Atemnot und Schwindel.",
+    "Q": "Engegefühl im Hals, Luftnot, generalisierter Juckreiz.",
+    "R": "Kein Schmerz mit Ausstrahlung; Hauterscheinungen generalisiert.",
+    "S": "Atemnot 8/10, subjektive Bedrohung stark.",
+    "T": "Seit ca. 10 Minuten, deutliche Progredienz."
+  }
+}

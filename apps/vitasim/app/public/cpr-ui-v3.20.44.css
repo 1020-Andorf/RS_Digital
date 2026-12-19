@@ -1,0 +1,57 @@
+/* VitaSim CPR UI – V3.20.44. Applied after existing remote styles. */
+body.algorithm-case .algo-v8-role-head {display:none!important}
+body.algorithm-case .algo-v8-role-max {display:none!important}
+body.algorithm-case .algo-v8-role-card{border-left:4px solid #a6c7d8!important}
+body.algorithm-case .algo-v8-role-card.algo-v8-role-po{border-left-color:#6eb993!important;background:linear-gradient(90deg,#f1fbf5 0%,#fff 32%)!important}
+body.algorithm-case .algo-v8-role-card.algo-v8-role-go{border-left-color:#5d9fd9!important;background:linear-gradient(90deg,#f0f7fe 0%,#fff 32%)!important}
+body.algorithm-case .algo-v8-role-card-shared{border-left-color:#a7adbe!important;background:linear-gradient(90deg,#f6f8fa 0%,#fff 32%)!important}
+/* Hiding the old badge does not leave an empty grid row. */
+body.algorithm-case .algo-v8-role-label{grid-row:1!important;grid-column:1!important;align-self:center!important}
+body.algorithm-case .algo-v8-role-body{grid-row:1!important;grid-column:2!important;align-self:center!important}
+body.algorithm-case .algo-v8-row.shared .algo-v8-role-body{grid-row:1!important;grid-column:2!important}
+body.algorithm-case .algo-v8-points-inline {padding:2px 4px!important;min-width:0}
+body.algorithm-case .algo-v8-points-inline input {width:47px!important;height:30px!important;font-size:15px!important}
+body.algorithm-case .algo-v8-role-label b{font-size:12px!important}
+body.algorithm-case .algo-check-top p{font-size:11px!important}
+/* Before ROSC: vital data remains entirely hidden, including the editor and selectors. */
+body.algorithm-case.cpr-before-rosc #vitalsGrid,
+body.algorithm-case.cpr-before-rosc #remoteSliderEditor,
+body.algorithm-case.cpr-before-rosc .vital-picker {display:none!important}
+/* After ROSC: the documentation is a reasonably sized central column, not a very wide grid with a tiny note rail. */
+body.algorithm-case:not(.cpr-rosc-active) #trainerNotesSection,
+body.algorithm-case #trainerAlgorithmNotesHost {display:none!important}
+body.algorithm-case.cpr-rosc-active #trainingUi:not([hidden]) {display:block!important;max-width:1100px!important;margin:12px auto 24px!important;width:calc(100% - 24px)!important;box-sizing:border-box!important}
+body.algorithm-case.cpr-rosc-active #trainingUi .trainer-workspace {display:block!important;max-width:100%!important;grid-template-columns:minmax(0,1fr)!important;width:100%!important}
+body.algorithm-case.cpr-rosc-active #trainingUi .remote-flow-stack {width:100%!important;min-width:0!important;max-width:100%!important}
+body.algorithm-case.cpr-rosc-active #trainingUi .remote-measure-section,
+body.algorithm-case.cpr-rosc-active #trainingUi .remote-scenarios-standalone {max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+/* Slightly wider spacing of buttons in the CPR conclusion, without duplicating them. */
+#guidedAssessmentPanel .guided-inline-actions{gap:18px!important;flex-wrap:wrap}
+#guidedAssessmentPanel .guided-inline-actions .debrief-btn{margin:0!important}
+@media(max-width:950px){
+ body.algorithm-case .algo-v8-role-body,body.algorithm-case .algo-v8-row.shared .algo-v8-role-body{grid-column:1!important;grid-row:auto!important}
+ body.algorithm-case .algo-v8-role-label{grid-column:1!important;grid-row:auto!important}
+}
+
+body.algorithm-case .cpr-role-legend{display:flex;flex-wrap:wrap;gap:12px;margin:5px 0 8px;font-size:11px;font-weight:700;color:#567086}
+body.algorithm-case .cpr-role-legend span{display:inline-flex;align-items:center;gap:5px}
+body.algorithm-case .cpr-role-legend i{display:inline-block;width:9px;height:9px;border-radius:3px;background:#6eb993}
+body.algorithm-case .cpr-role-legend i.go{background:#5d9fd9}
+body.algorithm-case .cpr-role-legend i.shared{background:#a7adbe}
+
+/* CPR 3.20.44: marks really emitted by the rendering layer */
+body.algorithm-case .algo-v8-role-card.algo-v8-role-po{border-left:5px solid #36a36c!important;background:linear-gradient(90deg,#e9f8ef,#ffffff 42%)!important}
+body.algorithm-case .algo-v8-role-card.algo-v8-role-go{border-left:5px solid #3189d5!important;background:linear-gradient(90deg,#eaf5ff,#ffffff 42%)!important}
+body.algorithm-case .algo-v8-role-card.algo-v8-role-card-shared{border-left:5px solid #9eaaba!important;background:#f8fafc!important}
+/* Keep the entire CPR checklist visible before ROSC; only the vitals and documentation are locked. */
+body.algorithm-case.cpr-before-rosc #vitalsGrid,
+body.algorithm-case.cpr-before-rosc #remoteSliderEditor,
+body.algorithm-case.cpr-before-rosc .vital-picker{display:none!important}
+body.algorithm-case.cpr-rosc-active #vitalsGrid{display:grid!important;margin:14px auto 7px!important;max-width:920px!important;width:100%!important}
+body.algorithm-case.cpr-rosc-active #remoteSliderEditor,
+body.algorithm-case.cpr-rosc-active .vital-picker{max-width:920px!important;margin:8px auto 12px!important;width:100%!important}
+body.algorithm-case.cpr-rosc-active #vitalsGrid .vital-inactive .vital-display,
+body.algorithm-case.cpr-rosc-active #vitalsGrid .vital-inactive .vital-value-input,
+body.algorithm-case.cpr-rosc-active #vitalsGrid .vital-inactive .vital-bp-inputs,
+body.algorithm-case.cpr-rosc-active #vitalsGrid .vital-inactive select{visibility:hidden!important}
+

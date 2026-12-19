@@ -1,0 +1,17 @@
+﻿Vorname;Nachname;Geburtsdatum;Personalnummer;Adresse;PLZ;Ort;SVNr
+Tina;Muster;2003-03-14;TEST-2001;Musterstraße 1;4020;Linz;
+Paul;Beispiel;2002-07-08;TEST-2002;Demoweg 2;4600;Wels;
+Laura;Testmann;2004-11-21;TEST-2003;Probeplatz 3;3100;St. Pölten;
+David;Probe;2001-05-02;TEST-2004;Übungsweg 4;4020;Linz;
+Sophie;Demo;2003-09-17;TEST-2005;Testgasse 5;3500;Krems;
+Felix;Mustermann;2002-01-30;TEST-2006;Musterstraße 6;4020;Linz;
+Emma;Fallbeispiel;2004-06-11;TEST-2007;Demostraße 7;4600;Wels;
+Jonas;Testfall;2001-12-25;TEST-2008;Probeweg 8;4400;Steyr;
+Anna;Beispiel;2001-07-08;TEST-2009;Musterweg 9;4020;Linz;
+Anna;Beispiel;2003-04-16;TEST-2010;Musterweg 10;4020;Linz;
+Lukas;Muster;2004-11-21;TEST-2011;Probestraße 11;3500;Krems;
+Mia;Übung;2002-08-13;TEST-2012;Testweg 12;3100;St. Pölten;
+Noah;Prüf;2003-02-07;TEST-2013;Übungsplatz 13;4400;Steyr;
+Lea;Beispiel;2005-10-04;TEST-2014;Demoweg 14;4020;Linz;
+Sarah;Test;2004-01-18;TEST-2015;Musterstraße 15;4600;Wels;
+Oskar;Simulation;2002-06-06;TEST-2016;Testgasse 16;4400;Steyr;

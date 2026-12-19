@@ -1,0 +1,15 @@
+services:
+  vitasim:
+    build: .
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      VITASIM_BLE_MODE: remote
+      VITASIM_CONNECTOR_TOKEN: ${VITASIM_CONNECTOR_TOKEN:?Set a long random token}
+      VITASIM_ADMIN_PIN: ${VITASIM_ADMIN_PIN:?Set an admin PIN}
+      SKILLTRAINING_PIN: ${SKILLTRAINING_PIN:?Set a training PIN}
+    volumes:
+      - vitasim-data:/app/data
+    restart: unless-stopped
+volumes:
+  vitasim-data:

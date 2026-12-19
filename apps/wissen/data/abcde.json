@@ -1,0 +1,132 @@
+[
+  {
+    "id": "x-1791234520234",
+    "key": "EE",
+    "title": "Erster Eindruck",
+    "checks": [
+      "Unfallmechanismus",
+      "Bewusstseinszustand",
+      "(Äußere) starke Blutung"
+    ],
+    "actions": [
+      "MILS (manuelle in-line Stabilisation)",
+      "Blutungskontrolle - Tourniquet / Druckverband"
+    ],
+    "pitfalls": [
+      "Sturz > 3 m oder 1.5 fache Körpergröße",
+      "VU mit > 30 km/h",
+      "VU Fußgänger",
+      "AVPU < A",
+      "Spritzende oder schwallartige Blutung"
+    ]
+  },
+  {
+    "id": "a",
+    "key": "A",
+    "title": "Airway",
+    "checks": [
+      "Spricht der Patient?",
+      "Atemweg frei oder verlegt?",
+      "Fremdkörper oder Aspiration?"
+    ],
+    "actions": [
+      "Atemwege freimachen (Absaugen, Ausräumen, Heimlich Manöver)",
+      "Atemwege freihalten (stabile Seitenlage, Kopf überstrecken, Wendl Tubus, Esmarch Handgriff)"
+    ],
+    "pitfalls": [
+      "Pfeifende oder abnorme Atemgeräusche",
+      "Patient ringt um Luft, Husten"
+    ]
+  },
+  {
+    "id": "b",
+    "key": "B",
+    "title": "Breathing",
+    "checks": [
+      "Atemfrequenz (qualitativ und quantitativ)",
+      "Thoraxexkursion und Atemarbeit",
+      "SpO₂ (Zyanose?)",
+      "Atemgeräusche"
+    ],
+    "actions": [
+      "Sauerstoffgabe nach Indikation",
+      "Zielsättigungsbereiche beachten (94% bzw. 90% bei COPD)",
+      "Zum Einsetzen der Atemhilfsmuskulatur anleiten"
+    ],
+    "pitfalls": [
+      "Zyanose",
+      "Ringen um Luft",
+      "Pfeifende Atemgeräusche (in- und exspiratorischer Stridor)",
+      "Brodelndes / Rasselndes Atemgeräusch"
+    ]
+  },
+  {
+    "id": "c",
+    "key": "C",
+    "title": "Circulation",
+    "checks": [
+      "Hautkolorit und Hauttemperatur (kaltschweißig, blass, ...)",
+      "Puls (qualitativ und quantitativ)",
+      "Blutdruck",
+      "Rekap - Zeit (Achtung im Freien oder bei kalten Gliedmaßen --> zentrale Rekap - Zeit)"
+    ],
+    "actions": [
+      "Lagerung optimieren (Patientenorientiert, OK hoch, Beine hoch)",
+      "Wärmeerhalt!"
+    ],
+    "pitfalls": [
+      "Kaltschweißigkeit, Blässe",
+      "Tachykardie (>140 Schläge / min)",
+      "Bradykardie (<40 Schläge / min)",
+      "Arrhythmischer Puls",
+      "sehr hoher Blutdruck (+ Symptomatik)",
+      "sehr niedriger Blutdruck"
+    ]
+  },
+  {
+    "id": "d",
+    "key": "D",
+    "title": "Disability",
+    "checks": [
+      "ZOPS",
+      "FAST (oder BEFAST)",
+      "neurologische Auffälligkeiten",
+      "Blutzuckerkontrolle (wenn angebracht)",
+      "Pupillenkontrolle"
+    ],
+    "actions": [
+      "prophylaktischer Seitenlage",
+      "Reevaluierung",
+      "FAST Lane wenn möglich (Stroke)"
+    ],
+    "pitfalls": [
+      "Bewusstlosigkeit (BZ Messung!)",
+      "akute Verschlechterung",
+      "neu aufgetretene Verwirrtheit",
+      "neu aufgetretene Pupillendifferenz oder abnorme Reaktion auf Licht",
+      "sehr starke, akute Kopfschmerzen",
+      "Meningismus"
+    ]
+  },
+  {
+    "id": "e",
+    "key": "E",
+    "title": "Exposure",
+    "checks": [
+      "Ganzkörperinspektion / gezielte Untersuchung",
+      "SAMPLE(R)",
+      "Temperatur und Umfeld",
+      "weitere Verletzungen und Schmerzen (NRS oder VAS)"
+    ],
+    "actions": [
+      "Suchen nach Verletzungen",
+      "Fremdanamnese oder Selbstanamnese",
+      "Befunde und Krankengeschichte evaluieren",
+      "Temperatumessung"
+    ],
+    "pitfalls": [
+      ">39 °C Fieber",
+      "Vorgeschichte, die auf Ereignis schließen lässt"
+    ]
+  }
+]

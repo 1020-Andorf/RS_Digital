@@ -1,0 +1,49 @@
+{
+  "name": "Anaphylaxie",
+  "description": "Simulierte Verschlechterung mit Hypotonie",
+  "timeline": [
+    {
+      "t": 0,
+      "hr": 86,
+      "spo2": 97,
+      "rr": 17,
+      "systolic": 125,
+      "diastolic": 78,
+      "temp": 36.8,
+      "etco2": 4.7,
+      "glucose": 110
+    },
+    {
+      "t": 30,
+      "hr": 105,
+      "spo2": 93,
+      "rr": 22,
+      "systolic": 105,
+      "diastolic": 62,
+      "temp": 36.8,
+      "etco2": 4.5,
+      "glucose": 110
+    },
+    {
+      "t": 60,
+      "hr": 125,
+      "spo2": 86,
+      "rr": 28,
+      "systolic": 82,
+      "diastolic": 45,
+      "temp": 36.7,
+      "etco2": 4.0,
+      "glucose": 110
+    }
+  ],
+  "events": [
+    {
+      "t": 30,
+      "label": "Verschlechterung"
+    },
+    {
+      "t": 60,
+      "label": "Hypotonie / Hypoxie"
+    }
+  ]
+}

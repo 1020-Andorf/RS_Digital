@@ -1,0 +1,9 @@
+{
+  "$schema":"./node_modules/wrangler/config-schema.json",
+  "name":"rs-digital-test",
+  "main":"src/index.js",
+  "compatibility_date":"2026-11-16",
+  "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true},
+  "d1_databases":[{"binding":"DB","database_name":"rs-digital-test","database_id":"BITTE-D1-DATABASE-ID-EINTRAGEN","migrations_dir":"migrations"}],
+  "vars":{"TEAM_DOMAIN":"https://BITTE-TEAM-NAME.cloudflareaccess.com","POLICY_AUD":"BITTE-ACCESS-AUD-TAG-EINTRAGEN"}
+}

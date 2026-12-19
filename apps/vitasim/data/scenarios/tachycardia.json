@@ -1,0 +1,49 @@
+{
+  "name": "Tachykardie",
+  "description": "Herzfrequenz steigt",
+  "timeline": [
+    {
+      "t": 0,
+      "hr": 80,
+      "spo2": 97,
+      "rr": 16,
+      "systolic": 125,
+      "diastolic": 78,
+      "temp": 36.8,
+      "etco2": 4.7,
+      "glucose": 110
+    },
+    {
+      "t": 20,
+      "hr": 125,
+      "spo2": 97,
+      "rr": 19,
+      "systolic": 135,
+      "diastolic": 82,
+      "temp": 36.8,
+      "etco2": 4.7,
+      "glucose": 110
+    },
+    {
+      "t": 45,
+      "hr": 150,
+      "spo2": 96,
+      "rr": 22,
+      "systolic": 138,
+      "diastolic": 84,
+      "temp": 36.8,
+      "etco2": 4.6,
+      "glucose": 110
+    }
+  ],
+  "events": [
+    {
+      "t": 20,
+      "label": "HF steigt"
+    },
+    {
+      "t": 45,
+      "label": "Ausgeprägte Tachykardie"
+    }
+  ]
+}

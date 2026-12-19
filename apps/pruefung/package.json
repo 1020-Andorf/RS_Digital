@@ -1,0 +1,24 @@
+{
+  "name": "rs-digital-v211",
+  "version": "2.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild client/app.js --bundle --minify --platform=browser --format=iife --outfile=public/app.js",
+    "dev": "npm run build && wrangler dev",
+    "deploy": "npm run build && wrangler deploy",
+    "db:local": "wrangler d1 migrations apply rs-digital-test --local",
+    "db:remote": "wrangler d1 migrations apply rs-digital-test --remote",
+    "check": "node --check client/app.js && node --check src/index.js && node --check src/v18.js && node --check src/negativePrint.js && node --check src/v19.js"
+  },
+  "dependencies": {
+    "jose": "^6.0.0",
+    "fflate": "^0.8.2",
+    "qrcode": "^1.5.4",
+    "@zxing/browser": "^0.2.1"
+  },
+  "devDependencies": {
+    "wrangler": "^4.68.0",
+    "esbuild": "^0.25.0"
+  }
+}
