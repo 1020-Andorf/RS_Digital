@@ -11,7 +11,7 @@ const site=http.createServer((req,res)=>{
  const pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);
  const knowledge=pathname==="/wissen"||pathname.startsWith("/wissen/");
  const base=path.join(root,"apps",knowledge?"wissen":"portal");
- let relative=knowledge?pathname.slice(7):pathname.slice(1);
+ let relative=knowledge?pathname.slice(7).replace(/^\//,""):pathname.slice(1);
  if(relative===""||relative.endsWith("/"))relative+="index.html";
  if(relative.split("/").some(p=>p===".."||p.startsWith("."))||relative.startsWith("worker/")){res.writeHead(404);res.end();return}
  const file=path.resolve(base,relative);
