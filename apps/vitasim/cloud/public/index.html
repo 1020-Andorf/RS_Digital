@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VitaSim Cloud – Pilot</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header><div class="brand"><strong>VitaSim</strong><span>RS Digital · Cloud-Pilot</span></div><div id="connection" role="status">Nicht verbunden</div></header>
+<main>
+<section id="login" class="login">
+<h1>Trainingsraum betreten</h1><p>Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.</p>
+<form id="loginForm">
+<label>Trainingsraum<select id="room"><option value="1">Raum 1</option><option value="2">Raum 2</option></select></label>
+<label>Rolle<select id="role"><option value="control">Ausbilder</option><option value="monitor">Monitor</option></select></label>
+<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>
+<button type="submit">Verbinden</button></form>
+<p id="loginMessage" role="alert"></p>
+</section>
+<section id="workspace" hidden>
+<div class="room-header"><div><p class="eyebrow" id="roomLabel"></p><h1 id="caseName">VitaSim</h1><p id="phase" role="status"></p></div><div><strong id="clock">00:00</strong><button id="leave" class="secondary">Verlassen</button></div></div>
+<p id="message" role="alert"></p>
+<section id="controller" hidden>
+<div class="panel controls">
+<label>Fallvorlage<select id="cases"></select></label><button id="load">Fall laden / zurücksetzen</button><button id="start">Start</button><button id="pause" class="secondary">Pause</button><button id="resume" class="secondary">Fortsetzen</button><button id="stop" class="danger">Beenden</button>
+</div>
+<h2>Vitalparameter</h2><div id="editGrid" class="edit-grid"></div>
+<div class="panel"><h2>Zeitverlauf</h2><form id="transitionForm" class="inline"><label>Parameter<select id="transitionKey"></select></label><label>Zielwert<input id="target" type="number" step="any" required></label><label>Dauer (s)<input id="seconds" type="number" min="1" max="3600" value="30" required></label><label>Kurve<select id="curve"><option value="linear">Linear</option><option value="smooth">Sanft</option><option value="fast">Schnell</option><option value="delayed">Verzögert</option></select></label><button>Verlauf starten</button></form></div>
+<div class="panel"><h2>Trainingsnotizen</h2><form id="noteForm" class="inline"><label>Notiz<input id="note" maxlength="500" required placeholder="Beobachtung oder Maßnahme"></label><button>Speichern</button></form><ol id="notes"></ol></div>
+</section>
+<section id="monitor" hidden><div id="monitorGrid" class="monitor-grid"></div><p class="sim-label">SIMULATION · keine Patientenmessung · keine EKG-Kurven in dieser Vorschau</p></section>
+</section>
+</main><footer>VitaSim Cloud-Pilot · Kernfunktionen · Kein Einsatz mit echten Patientendaten</footer>
+</body></html>
