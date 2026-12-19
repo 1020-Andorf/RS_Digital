@@ -34,6 +34,25 @@ export function builtin(id){
  const preset={...structuredClone(CASES[id]),id};
  return {id,revision:0,preset,images:(preset.images||[]).map(n=>bundledMedia[n]).filter(Boolean),sounds:[]};
 }
+function validateRules(p){
+ const rows=p.autoTriggers||[],ids=new Set(),refs=new Set([...Object.keys(p.developments||{}).filter(k=>["worse","better","critical","stabilize"].includes(k)),...(p.customDevelopments||[]).map((_,i)=>"custom:"+i)]);
+ if(rows.length>50)err("Maximal 50 automatische Trigger pro Fall");
+ for(const t of rows){
+  if(!obj(t)||typeof t.id!=="string"||!t.id.trim()||t.id.length>80||ids.has(t.id))err("Trigger-ID fehlt oder ist doppelt");
+  ids.add(t.id);if(t.enabled===false)continue;
+  const cs=Array.isArray(t.conditions)&&t.conditions.length?t.conditions:t.condition?[t.condition]:[];
+  if(!cs.length||cs.length>3||!obj(t.action)||(!t.action.event&&!t.action.note)||t.action.event&&!refs.has(t.action.event))err("Trigger „"+(t.name||t.id)+"“: Ziel oder Bedingung ungültig");
+  if(t.logic!==undefined&&!["and","or"].includes(t.logic)||!Number.isFinite(Number(t.delaySec??0))||Number(t.delaySec??0)<0||Number(t.delaySec??0)>600)err("Trigger: Verzögerung oder Verknüpfung ungültig");
+  for(const c of cs){
+   if(!obj(c))err("Trigger-Bedingung fehlt");
+   if(c.type==="time"){if(!Number.isFinite(c.seconds)||c.seconds<0||c.seconds>7200)err("Trigger: Zeit ungültig");}
+   else if(c.type==="measure"){if(!measures.measures.some(m=>m.id===c.measure||m.label===c.measure))err("Trigger: unbekannte Maßnahme "+c.measure);}
+   else if(c.type==="event"){if(!refs.has(c.event))err("Trigger: unbekanntes Fallereignis");}
+   else if(c.type==="vital"){if(!Object.hasOwn(bounds,c.vital)||!["lt","lte","gt","gte","eq"].includes(c.op)||!Number.isFinite(c.value)||c.value<bounds[c.vital][0]||c.value>bounds[c.vital][1])err("Trigger: ungültige Vitalwertbedingung");}
+   else err("Trigger: unbekannte Bedingung");
+  }
+ }
+}
 export function validatePackage(pack){
  if(!obj(pack)||!obj(pack.preset))err("Fall fehlt");
  const p=pack.preset;safe(p);
@@ -41,6 +60,7 @@ export function validatePackage(pack){
  if(!idOK(p.id)||typeof p.name!=="string"||!p.name.trim()||p.name.length>180)err("ID oder Titel ungültig");
  for(const key of ["variants","images","sounds","eventCards","customDevelopments","autoTriggers","keywords","introImages","monitorImages"])if(p[key]!==undefined&&!Array.isArray(p[key]))err("Ungültiges Feld: "+key);
  if(!validVitals(p.values))err("Ungültige Ausgangswerte");
+ validateRules(p);
  for(const v of p.variants||[])if(!obj(v)||!validVitals({...p.values,...v.values}))err("Ungültige Variante");
  const images=media(pack.images||[],"image"),sounds=media(pack.sounds||[],"audio");
  const imageNames=images.map(x=>x.name),soundNames=sounds.map(x=>x.name);

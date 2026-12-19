@@ -88,7 +88,14 @@ test("Originale Ereignisse, Doku, Bewertung und Archiv nur für Ausbilder",async
  let filtered=await (await req("2","state",{token:ble})).json();assert.equal(filtered.documentation,undefined);assert.equal(filtered.caseDefinition,undefined);assert.equal(filtered.assessments,undefined);
  s=await act("stop");const archive=await (await req("2","archives",{token:c})).json();assert.ok(archive.some(a=>a.id===s.runId));
  assert.equal((await req("2","archives",{token:ble})).status,403);
- assert.equal((await (await req("2","archive?id="+s.runId,{token:c})).json()).documentation.length,2);
+ const saved=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ assert.equal(saved.documentation.length,2);assert.equal(saved.criticalAssessments["tra-safety"].subpoints["sub-1"].level,"full");
+ await act("load",{caseId:"cpr-rosc-test"});await act("setup",{purpose:"RS-Prüfung"});await act("start");
+ await act("algorithmPatch",{id:"step-0",patch:{poPoints:5,goPoints:3,goComment:"Test"}});
+ await act("rosc");s=await act("stop");
+ const cpr=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ assert.equal(cpr.algorithmAssessments["step-0"].goComment,"Test");assert.equal(cpr.cprRoscActive,true);
+
 });
 test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",async()=>{
  const c=await issue(env,"1","control");

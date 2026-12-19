@@ -45,6 +45,37 @@ editor=editor.replace('src="${x.data}"','src="${esc(x.data)}"');
 editor=editor.replace(/href="\.\/(style\.css|typography-unified\.css)"/g,'href="/training/$1"');
 editor=editor.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 if(!editor.includes('id="saveCloudCase"')||editor.includes('navigator.serviceWorker.register')||editor.includes("pin==='0000'"))throw Error("Originaleditor-Integration fehlgeschlagen");
+// Port the original online editor's template and automatic-trigger sections, retaining
+// the already accepted standalone editor and cloud-specific media upload behavior.
+const originalControl=readFileSync(join(source,"control.html"),"utf8");
+const extract=(a,b)=>{const i=originalControl.indexOf(a),j=originalControl.indexOf(b,i);if(i<0||j<=i)throw Error("Online-Falleditor geändert: "+a);return originalControl.slice(i,j);};
+const triggerMarkup=extract('    <div class="fall-editor-subtitle fall-band fall-band-triggers">','    <section class="case-ui-config"');
+const templateMarkup=extract('    <div class="fall-template-bar">','    <div class="fall-editor-subtitle fall-band fall-band-case">');
+const templateSource=extract('const FALL_TEMPLATES={','function applyFallTemplate()');
+let triggerSource=extract('let editorAutoTriggers=[];','function updateCaseModeUI()');
+triggerSource=triggerSource.replace('return measureReactionEventOptions(selected)','return cloudEventOptions(selected)').replace('Date.now()','crypto.randomUUID()').replace('editorAutoTriggers.push({','if(editorAutoTriggers.length>=50){setStatus("Maximal 50 Trigger pro Fall.");return;}editorAutoTriggers.push({').replace("nur einmal auslösen","nur einmal auslösen (sonst bei erneuter Erfüllung)");
+editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>','<div id="status" class="offline-status" aria-live="polite"></div>'+templateMarkup);
+editor=editor.replace(/<section class="measure-reaction-config">[\s\S]*?<\/section>/,triggerMarkup+'<p class="helper">Reaktion auf Maßnahmen: Maßnahmendokumentation als Triggerbedingung auswählen. Ältere manuelle Reaktionsdaten bleiben im Fall erhalten.</p><div id="measureReactionConfigRows" hidden></div>');
+editor=editor.replace('Verknüpfungen mit Maßnahmenreaktionen bleiben möglich.','Automatische Trigger können es dennoch verwenden.');
+editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle starten ohne automatisch angelegte Standardereignisse. Der Export erzeugt eine .vitasimexport-Datei mit eingebetteten Bildern für den Import am Pi.','VitaSim Cloud · Fallpakete mit Bildern und Sounds exportierbar. Cloud-Pilot: maximal 1 MiB pro Paket.');
+editor=editor.replace('<script src="/training/shared.js"></script>','<script src="/training/shared.js"></script>');
+const startup="\nnewCase();";
+if(!editor.includes(startup))throw Error("Original-Editorstart fehlt");
+editor=editor.replace(startup,"\nconst escapeHtml=esc,escapeUi=esc;let caseMeasureCatalog={measures:[]};\n"+templateSource+triggerSource+startup);
+// Preserve hidden and documentation-only event mappings instead of rebuilding them destructively.
+const rb=editor.indexOf('function rebuildCustomCardActions()'),re=editor.indexOf('function persistEvent(',rb);
+if(rb<0||re<0)throw Error("Original-Ereigniseditor geändert");
+editor=editor.slice(0,rb)+`function rebuildCustomCardActions(){customDevelopments.forEach((d,i)=>{const ref='custom:'+i;const old=eventCards.find(c=>c.action===ref)||eventCards.find(c=>c.action==='none'&&c.name===d.name&&d.docOnly);if(old){old.action=ref;old.name=d.name;old.category=d.category||'Patient';old.description=d.description||'';}else eventCards.push({name:d.name,category:d.category||'Patient',action:ref,description:d.description||'',hidden:false});});}\n`+editor.slice(re);
+editor=editor.replace("action:d.docOnly?'none':'custom:'+i","action:'custom:'+i");
+editor=editor.replace("eventCards=eventCards.filter(c=>String(c.action||'')!==k);selectEventOptions", "eventCards=eventCards.filter(c=>String(c.action||'')!==k);eventCards.push({name:coreLabels[k],action:k,hidden:true});selectEventOptions");
+editor=editor.replace("const first=document.querySelector('.editor-card')","const first=$('presetSampleS')?.closest('.editor-card')");
+editor=editor.replace("function normalizeDev(d={},fallback=defaultVitals()){return {","function normalizeDev(d={},fallback=defaultVitals()){return {...d,");
+editor=editor.replace("developments[k]={description:d.description","developments[k]={...developments[k],description:d.description");
+editor=editor.replace("customDevelopments[i]={name:d.name","customDevelopments[i]={...previous,name:d.name");
+// Changes in visible event titles / hidden state must survive switching events.
+editor=editor.replace("storeEventDraft(previous);currentEventKey=next;","if(previous&&$('ueName').value.trim())persistEvent(previous);else storeEventDraft(previous);currentEventKey=next;");
+editor=editor.replace('src="/training/editor.js"></script>','src="/training/editor.js"></script>');
+editor=editor.replace(/8\*1024\*1024|12\*1024\*1024/g,'700*1024').replace(/größer als (?:8|12) MB/g,'größer als 700 KiB').replace(/bis (?:8|12) MB/g,'bis 700 KiB je Datei, insgesamt 1 MiB pro Fallpaket');
 writeFileSync(join(out,"editor.html"),editor);
 console.log("Original-Fallbibliothek und Falleditor erzeugt.");
 
@@ -65,11 +96,13 @@ remote=remote.replace('</head>',`<style>
 #presetSelect:not([hidden]){display:block!important;width:100%;margin-bottom:14px}
 #presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#remoteDeviceTopPill{display:none!important}
 body.cloud-idle .remote-patient-controls{display:none!important}
+body:not(.algorithm-case):not(.role-control) .training-ui .live-evaluation:not([hidden]){display:block!important}
+body.algorithm-case .training-ui .live-evaluation{display:none!important}
 .cloud-remote-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
 </style></head>`);
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
-remote=remote.replace('<main class="remote">','<main class="remote"><div class="cloud-remote-links"><a class="cockpit-link" href="#" onclick="VitaRemoteCloud.goPilot();return false">Cloud-Pilot / Archiv / Checklisten</a></div><p id="cloudRemoteNotice">Original VitaSim-Fernbedienung · Cloud-Vorschau · Geräte über den Windows-BLE-Connector. Algorithmus-/Prüfungsbewertung und Debriefing vorerst in der Pilotansicht.</p>');
+remote=remote.replace('<main class="remote">','<main class="remote"><div class="cloud-remote-links"><a class="cockpit-link" href="#" onclick="VitaRemoteCloud.goPilot();return false">Cloud-Pilot / Archiv / Checklisten</a></div><p id="cloudRemoteNotice">Original VitaSim-Fernbedienung · Cloud-Vorschau · Geräte über den Windows-BLE-Connector. Bewertungen werden im Trainingsraum gespeichert. Debriefing vorerst im Cloud-Archiv.</p>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
 writeFileSync(join(out,"remote.html"),remote);
 let page=readFileSync(join(source,"js/pages/remote.js"),"utf8");
@@ -79,7 +112,7 @@ change("location.href=target||'/';","if(target==='/library.html')VitaRemoteCloud
 // Navigation is not a stop action in cloud mode; another instructor can stay connected.
 const navStart=page.indexOf("async function navigateRemoteAway("),navEnd=page.indexOf("function toggleDocGroup(",navStart);
 page=page.slice(0,navStart)+`async function navigateRemoteAway(ev,target){ev?.preventDefault();if(target==='/library.html')VitaRemoteCloud.goLibrary();else VitaRemoteCloud.goPilot();return false;}\n\n`+page.slice(navEnd);
-change("replaceSelectedPreset(presets.find(p=>p.id===id)||null);","replaceSelectedPreset((await VitaRemoteCloud.record(id)).preset);if(selectedPreset.caseMode==='algorithm'){VitaRemoteCloud.goPilot();return;}");
+change("replaceSelectedPreset(presets.find(p=>p.id===id)||null);","replaceSelectedPreset((await VitaRemoteCloud.record(id)).preset);");
 // Keep the variant and purpose chosen in the original library when opening its prepared room.
 change("if(startCaseBtn)startCaseBtn.hidden=false;if(presentCaseBtn)", "if(variant&&id===state.selectedPreset)variant.value=state.variantIndex==null?'':String(state.variantIndex);if(startCaseBtn)startCaseBtn.hidden=false;if(presentCaseBtn)");
 change("await selectPreset(preferred)}catch(e)", "await selectPreset(preferred);if(preferred===state.selectedPreset){const m=state.trainingMeta||{};document.getElementById('remoteExercisePurpose').value=m.purpose||'';(m.participants||[]).forEach((p,i)=>{const a=document.getElementById('rtName'+(i+1)),b=document.getElementById('rtRole'+(i+1));if(a)a.value=p.name;if(b)b.value=p.role;});}}catch(e)");
@@ -90,7 +123,18 @@ change("await fetch('/api/case-intro',{method:'POST',headers:{'Content-Type':'ap
 change("await fetch('/api/case-intro',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({visible:false})}).catch(()=>{});","/* monitor preview omitted */");
 change("await saveRemoteParticipants().catch(()=>{});","/* participants saved before start */");
 change("await saveRemoteParticipants();replaceRemoteState(await fetch('/api/state'","replaceRemoteState(await fetch('/api/state'");
-change("await flushAlgorithmCommentSaves();await saveAssessmentSession();","");
+change("await flushAlgorithmCommentSaves();await saveAssessmentSession();","await flushAlgorithmCommentSaves();");
+// Restore original live evaluation and keep the original CPR layout.
+change("trainingUi.hidden=!running;prepSection.hidden=running;", "trainingUi.hidden=!running;prepSection.hidden=running;document.querySelector('.live-evaluation').hidden=!running||remoteCaseMode==='algorithm';");
+change("function algorithmQcpr(){return localStorage.getItem('vitasim.algorithm.qcpr')==='1'}","function algorithmQcpr(){return !!state.algorithmQcpr}");
+change("function toggleAlgorithmQcpr(checked){localStorage.setItem('vitasim.algorithm.qcpr',checked?'1':'0');renderAlgorithmCaseWorkspace()}","async function toggleAlgorithmQcpr(checked){try{await flushAlgorithmCommentSaves();replaceRemoteState(await VitaRemoteCloud.command({type:'algorithmQcpr',enabled:checked}));renderAlgorithmCaseWorkspace()}catch(e){vitaNotice(e.message,true);renderAlgorithmCaseWorkspace()}}");
+change("ROSC aktiviert – Vitalparameter sind auf den Monitoren sichtbar.","ROSC aktiviert – Vitalparameter können jetzt einzeln freigegeben werden.");
+change("async function patchAssessmentEntry(kind,id,patch){try{","let cloudAssessmentWrites=0;async function patchAssessmentEntry(kind,id,patch){cloudAssessmentWrites++;try{");
+change("console.warn('Bewertung konnte nicht gespeichert werden',e);throw e}}","console.warn('Bewertung konnte nicht gespeichert werden',e);vitaNotice(e.message,true);cloudEvalSignature='';throw e}finally{cloudAssessmentWrites--}}");
+change("algorithmSaving=algorithmSaving.catch(()=>{}).then(async()=>{","cloudQueuedAlgorithm++;algorithmSaving=algorithmSaving.catch(()=>{}).then(async()=>{");
+change("let algorithmSaving=Promise.resolve();","let algorithmSaving=Promise.resolve(),cloudQueuedAlgorithm=0,cloudAlgorithmError=null;");
+change("console.warn(e)});\n  return algorithmSaving;","console.warn(e);cloudAlgorithmError=e}).finally(()=>{cloudQueuedAlgorithm--});\n  return algorithmSaving;");
+change("await algorithmSaving;","await algorithmSaving;if(cloudAlgorithmError){const e=cloudAlgorithmError;cloudAlgorithmError=null;throw e;}");
 change("glucose:[0,1000]","glucose:[0,800]");
 change("presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value));","presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value).catch(e=>vitaNotice(e.message,true)));");
 change("encodeURIComponent(name)}',this)","encodeURIComponent(name).replace(/'/g,'%27')}',this)");
@@ -99,12 +143,21 @@ change("await openDebriefOverlay()","VitaRemoteCloud.goPilot()");
 change("setInterval(()=>{if(state.running)loadExtras()},1800);setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);","setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);");
 change("changedPreset=s.selectedPreset!==state.selectedPreset;","changedPreset=s.selectedPreset!==state.selectedPreset||s.noteSessionToken!==state.noteSessionToken||(!state.running&&s.running);");
 change("if(changedPreset)loadExtras();render();","if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");
-change("await loadPresets();if(state.running)","await loadPresets();if(state.running&&state.selectedPreset){const p=await VitaRemoteCloud.record(state.selectedPreset);if(p.preset.caseMode==='algorithm'){VitaRemoteCloud.goPilot();return;}}if(state.running)");
 change("await loadAssessmentSession();}});","await loadAssessmentSession();}}).catch(e=>vitaNotice(e.message,true));");
 // Use correct HTTP status for original immediate vital and visibility controls, restore on rejection.
 change("await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})})}catch(e){console.warn(e)}","const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})});if(!r.ok)throw Error((await r.json()).error);await refreshRemoteActionState()}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState()}");
 const vitalStart=page.indexOf("async function remoteCommitVital("),vitalEnd=page.indexOf("function renderVitalPicker(",vitalStart);
 if(vitalStart<0||vitalEnd<0)throw Error("Vitalwerteditor fehlt");
+// Push updates from other instructors without polling the worker. Never replace
+// an actively edited comment or a local queued assessment.
+page += `
+let cloudEvalSignature='';
+setInterval(()=>{if(!state.running||cloudAssessmentWrites||cloudQueuedAlgorithm||algorithmPendingComments.size||document.activeElement?.matches?.('#algorithmCaseWorkspace input')||criticalSubModalActionId)return;
+ const next=VitaRemoteCloud.session(),sig=JSON.stringify([next,state.algorithmQcpr,state.cprRoscActive]);
+ if(sig===cloudEvalSignature)return;cloudEvalSignature=sig;
+ replaceRemoteAssessment(next);liveCriticalRenderSignature='';renderLiveCritical(true);renderAlgorithmCaseWorkspace();render();
+},500);
+`;
 page=page.slice(0,vitalStart)+`async function remoteCommitVital(key,val){try{const seconds=Number(document.getElementById('remoteGradientSeconds')?.value||0),n=Number(val);if(!Number.isFinite(n))return;const r=await fetch('/api/manual-vital',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,primary:n,seconds})});const o=await r.json();if(!r.ok)throw Error(o.error);replaceRemoteState(o.state);render();}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState();}}\n`+page.slice(vitalEnd);
 mkdirSync(join(out,"js/pages"),{recursive:true});writeFileSync(join(out,"js/pages/remote.js"),page);
 let notesSource=readFileSync(join(source,"js/optional-notes.js"),"utf8");

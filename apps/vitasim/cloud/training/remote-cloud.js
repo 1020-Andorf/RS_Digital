@@ -36,10 +36,10 @@ function live(){
 function legacy(s=live()){
  const v=s.visible,checks={};
  for(const d of s.documentation||[])if(d.type==="measure"){const prior=checks[d.label];checks[d.label]={rating:"ok",roles:d.roles||[],comment:d.comment||"",updatedAt:d.at,entryCount:(prior?.entryCount||0)+1};}
- return {...s.values,variantIndex:s.variantIndex,trainingMeta:s.trainingMeta,selectedPreset:s.caseId,caseName:s.caseName,running:["running","paused"].includes(s.phase),paused:s.phase==="paused",elapsed:s.elapsedMs/1000,rhythm:s.rhythm,noteSessionToken:s.runId,monitorModules:{hr:v.hr,spo2:v.spo2,resp:v.rr,nibp:v.systolic&&v.diastolic,temp:v.temp,etco2:v.etco2,glucose:v.glucose},transitions:Object.fromEntries(Object.entries(s.transitions).map(([k,t])=>[k,{...t,duration:t.durationMs/1000,elapsed:t.elapsedMs/1000}])),checklistAssessments:checks,displayMode:"rs"};
+ return {...s.values,cprRoscActive:!!s.cprRoscActive,cprRoscAt:(s.cprRoscAt||0)/1000,algorithmQcpr:!!s.algorithmQcpr,activeDevelopment:Object.keys(s.transitions).length?s.activeDevelopment:null,trainerHint:s.trainerHint,event:s.activeDevelopment?.label||"",variantIndex:s.variantIndex,trainingMeta:s.trainingMeta,selectedPreset:s.caseId,caseName:s.caseName,running:["running","paused"].includes(s.phase),paused:s.phase==="paused",elapsed:s.elapsedMs/1000,rhythm:s.rhythm,noteSessionToken:s.runId,monitorModules:{hr:v.hr,spo2:v.spo2,resp:v.rr,nibp:v.systolic&&v.diastolic,temp:v.temp,etco2:v.etco2,glucose:v.glucose},transitions:Object.fromEntries(Object.entries(s.transitions).map(([k,t])=>[k,{...t,duration:t.durationMs/1000,elapsed:t.elapsedMs/1000}])),checklistAssessments:checks,displayMode:"rs"};
 }
 function session(s=live()){
- const m=s.trainingMeta||{};return {caseName:s.caseName,exercisePurpose:m.purpose||"",trainees:(m.participants||[]).map(x=>x.name),traineeRoles:(m.participants||[]).map(x=>x.role),criticalAssessments:s.assessments||{},algorithmAssessments:{},criticalMarkers:{},criticalScheme:{}};
+ const m=s.trainingMeta||{};return {caseName:s.caseName,exercisePurpose:m.purpose||"",trainees:(m.participants||[]).map(x=>x.name),traineeRoles:(m.participants||[]).map(x=>x.role),criticalAssessments:s.criticalAssessments||{},roleAssessments:s.roleAssessments||{PO:{},GO:{}},algorithmAssessments:s.algorithmAssessments||{},criticalMarkers:{},criticalScheme:{}};
 }
 function timeline(s=live()){
  const events=[...(s.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.comment?" – Kommentar: "+d.comment:"")})),...(s.notes||[]).map(d=>({t:d.elapsedMs/1000,label:d.text}))].sort((a,b)=>a.t-b.t);
@@ -67,9 +67,15 @@ window.EventSource=function(path,...args){
  ready.then(connect).catch(()=>this.onerror?.());
 };
 function command(payload){
+ const targetRun=snap?.runId;
  const run=queue.then(async()=>{await ready;if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
+  if(["criticalPatch","algorithmPatch","algorithmQcpr","rosc"].includes(payload.type)&&snap.runId!==targetRun)throw err("Training hat gewechselt – Änderung nicht gespeichert",409);
   try{const s=await api("action",{...payload,version:snap.version});accept(s);emit();return legacy();}
-  catch(e){if(e.status===409){accept(await api("state"));emit();}throw e;}
+  catch(e){if(e.status===409){const runId=snap.runId;accept(await api("state"));emit();
+   if(snap.runId===runId&&["criticalPatch","algorithmPatch"].includes(payload.type)&&["running","paused"].includes(snap.phase)){
+    accept(await api("action",{...payload,version:snap.version}));emit();return legacy();
+   }
+  }throw e;}
  });queue=run.catch(()=>{});return run;
 }
 async function getCatalog(){if(!catalog)catalog=api("training-catalog").catch(e=>{catalog=null;throw e;});return catalog;}
@@ -93,9 +99,16 @@ async function route(path,method,p,params){
   if(path==="/api/preset/apply"){await record(p.id);return command({type:"load",caseId:p.id,variantIndex:p.variantIndex});}
   if(path==="/api/debriefing/session/save"){
    if(!["running","paused"].includes(snap.phase)&&Array.isArray(p.trainees))await command({type:"setup",purpose:p.exercisePurpose,participants:p.trainees.map((name,i)=>({name,role:p.traineeRoles?.[i]}))});
-   else throw err("Nachbewertung in der bisherigen Cloud-Ansicht öffnen",501);
+   // Live assessment is saved via individual patches, never a full overwrite.
    return {ok:true,session:session()};
   }
+  if(path==="/api/debriefing/assessment/patch"){
+   if(!["critical","algorithm"].includes(p.kind))throw err("Unbekannte Bewertung");
+   await command({type:p.kind==="critical"?"criticalPatch":"algorithmPatch",id:p.id,role:p.role,patch:p.patch});
+   return {ok:true,session:session()};
+  }
+  if(path==="/api/cpr/rosc")return ok({type:"rosc"});
+  if(path==="/api/algorithm/qcpr")return ok({type:"algorithmQcpr",enabled:p.enabled});
   if(path==="/api/recording/start")return ok({type:"start"});
   if(path==="/api/training/pause")return ok({type:snap.phase==="paused"?"resume":"pause"});
   if(path==="/api/training/end")return ok({type:"stop"});

@@ -1,6 +1,8 @@
+import {initEvaluation,criticalPatch,algorithmPatch} from "./evaluation.mjs";
+import {evaluate,nextAutomationAt} from "./automation.mjs";
 import engine from "../../app/server/services/simulation-engine.js";
 import {CASES} from "./cases.mjs";
-import {measures,assessments,algorithms} from "./catalog.mjs";
+import {measures,assessments} from "./catalog.mjs";
 const {curveFactor, VALUE_KEYS}=engine;
 export {VALUE_KEYS};
 export const LIMIT_MS=4*60*60*1000;
@@ -21,7 +23,7 @@ export function initial(now=Date.now(),id="normal",preset,variantIndex=null){
 export function advance(s,now=Date.now()){
   const out=clone(s);
   out.caseDefinition??=clone(Object.hasOwn(CASES,out.caseId)?CASES[out.caseId]:{name:out.caseName});
-  out.documentation??=[];out.assessments??={};out.algorithmScores??={};out.trainingMeta??={};out.firedTriggers??=[];
+  out.documentation??=[];out.assessments??={};out.algorithmScores??={};out.trainingMeta??={};out.firedTriggers??=[];initEvaluation(out);
   const end=out.startedAt===null?now:Math.min(now,out.startedAt+LIMIT_MS);
   if(out.phase==="running"){
     const dt=Math.max(0,end-out.at);
@@ -33,6 +35,7 @@ export function advance(s,now=Date.now()){
     }
   }
   if(out.startedAt!==null&&now>=out.startedAt+LIMIT_MS&&["running","paused"].includes(out.phase)){out.phase="stopped";out.transitions={};}
+  if(!Object.keys(out.transitions).length)delete out.activeDevelopment;
   out.at=now;
   return out;
 }
@@ -57,19 +60,20 @@ export function apply(old,cmd,now=Date.now(),preset){
     case "start":if(s.phase!=="idle")conflicts("Fall neu laden, um ein Training zu starten");s.phase="running";s.startedAt=now;break;
     case "pause":if(s.phase!=="running")conflicts("Training läuft nicht");s.phase="paused";break;
     case "resume":if(s.phase!=="paused")conflicts("Training ist nicht pausiert");s.phase="running";break;
-    case "stop":needLive();s.phase="stopped";s.transitions={};break;
+    case "stop":needLive();s.phase="stopped";s.transitions={};delete s.activeDevelopment;break;
     case "set":{
       needLive();if(!cmd.values||typeof cmd.values!=="object"||Array.isArray(cmd.values))fail("Werte fehlen");
-      for(const [k,v] of Object.entries(cmd.values)){s.values[k]=check(k,v);delete s.transitions[k];} break;
+      for(const [k,v] of Object.entries(cmd.values)){s.values[k]=check(k,v);delete s.transitions[k];} delete s.activeDevelopment;break;
     }
     case "visibility":{
-      needLive();if(!cmd.values||typeof cmd.values!=="object"||Array.isArray(cmd.values))fail("Freigabe fehlt");
+      needLive();if(s.caseDefinition.caseMode==="algorithm"&&!s.cprRoscActive)fail("Vitalparameter erst nach ROSC freigeben");if(!cmd.values||typeof cmd.values!=="object"||Array.isArray(cmd.values))fail("Freigabe fehlt");
       for(const [k,v] of Object.entries(cmd.values)){if(!keys.includes(k)||typeof v!=="boolean")fail("Ungültige Freigabe");s.visible[k]=v;}break;
     }
     case "manual":{
       needLive();const vs=cmd.values,sec=cmd.seconds;
       if(!vs||typeof vs!=="object"||Array.isArray(vs)||!Object.keys(vs).length||!Number.isFinite(sec)||sec<0||sec>3600)fail("Ungültige Wertänderung");
       for(const [k,v] of Object.entries(vs))check(k,v);
+      delete s.activeDevelopment;
       for(const [k,v] of Object.entries(vs)){
         if(sec===0){s.values[k]=v;delete s.transitions[k];}
         else s.transitions[k]={start:s.values[k],target:v,durationMs:sec*1000,elapsedMs:0,curve:"linear"};
@@ -88,12 +92,14 @@ export function apply(old,cmd,now=Date.now(),preset){
     case "transition":{
       needLive();const k=cmd.key, target=check(k,cmd.target);
       if(typeof cmd.seconds!=="number"||!Number.isFinite(cmd.seconds)||cmd.seconds<1||cmd.seconds>3600||!curves.includes(cmd.curve||"linear"))fail("Ungültige Verlaufsdauer oder Kurve");
-      s.transitions[k]={start:s.values[k],target,durationMs:cmd.seconds*1000,elapsedMs:0,curve:cmd.curve||"linear"};break;
+      delete s.activeDevelopment;s.transitions[k]={start:s.values[k],target,durationMs:cmd.seconds*1000,elapsedMs:0,curve:cmd.curve||"linear"};break;
     }
     case "event":{
       needLive();const cards=s.caseDefinition.eventCards||[],card=cards[cmd.index];
       if(!Number.isInteger(cmd.index)||!card||card.hidden)fail("Unbekanntes Fallereignis");
-      event(s,card.action,card.name,now);break;
+      let action=card.action;
+      if(action==="none"){const matches=(s.caseDefinition.customDevelopments||[]).map((d,i)=>d.docOnly&&d.name===card.name?i:-1).filter(i=>i>=0);if(matches.length===1)action="custom:"+matches[0];}
+      event(s,action,card.name,now);break;
     }
     case "measure":{
       needLive();const m=measures.measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
@@ -105,35 +111,34 @@ export function apply(old,cmd,now=Date.now(),preset){
       const prior=cmd.editLatest===true?s.documentation.findLastIndex(d=>d.type==="measure"&&d.id===m.id):-1;
       if(prior>=0){s.documentation[prior]={...s.documentation[prior],details,roles,comment:String(cmd.comment||"").slice(0,500)};break;}
       s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"measure",id:m.id,label:m.label,details,roles,comment:String(cmd.comment||"").slice(0,500)});
-      // Immediate once-only measure rules are evaluated when the actual measure is documented.
-      for(const rule of s.phase==="running"?(s.caseDefinition.autoTriggers||[]):[]){
-        const cs=rule.conditions?.length?rule.conditions:[rule.condition];
-        if(rule.enabled===false||!rule.id||s.firedTriggers.includes(rule.id)||Number(rule.delaySec||0)!==0||rule.once===false||!cs.length||cs.some(c=>!c||c.type!=="measure"))continue;
-        const seen=c=>s.documentation.some(d=>d.type==="measure"&&(d.label===c.measure||d.id===c.measure));
-        if((rule.logic==="or"?cs.some(seen):cs.every(seen))&&(rule.action?.event||rule.action?.note)){
-          try{
-            const candidate=clone(s);if(rule.action.event)event(candidate,rule.action.event,"Automatik: "+(rule.name||rule.title||m.label),now);
-            if(rule.action.note&&candidate.documentation.length<500)candidate.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",label:"Automatik",comment:String(rule.action.note).slice(0,220)});
-            Object.assign(s,candidate);s.firedTriggers.push(rule.id);
-          }catch(e){s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"warning",label:"Automatik nicht ausgeführt",comment:String(e.message).slice(0,200)});s.firedTriggers.push(rule.id);}
-        }
-      }
       break;
+    }
+    case "criticalPatch":needLive();criticalPatch(s,cmd,now);break;
+    case "algorithmPatch":needLive();algorithmPatch(s,cmd,now);break;
+    case "algorithmQcpr":{
+      needLive();if(s.caseDefinition.caseMode!=="algorithm"||typeof cmd.enabled!=="boolean")fail("QCPR nicht verfügbar");
+      s.algorithmQcpr=cmd.enabled;break;
+    }
+    case "rosc":{
+      needLive();if(s.caseDefinition.caseMode!=="algorithm")fail("ROSC nur im CPR-Training verfügbar");
+      if(!s.cprRoscActive){
+        if(s.documentation.length>=500)fail("Dokumentationslimit erreicht");
+        s.cprRoscActive=true;s.cprRoscAt=s.elapsedMs;
+        for(const k of keys)s.visible[k]=false;
+        s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",action:"rosc",label:"ROSC – Spontankreislauf wiederhergestellt; Messwerte noch ausgeblendet"});
+      }break;
     }
     case "assessment":{
       needLive();const a=assessments.actions.find(x=>x.id===cmd.id);if(!a)fail("Unbekannter Bewertungspunkt");
       if(!["unrated","full","partial","none"].includes(cmd.level))fail("Ungültige Bewertung");
       const subpoints=Array.isArray(cmd.subpoints)?[...new Set(cmd.subpoints.filter(id=>a.subpoints?.some(x=>x.id===id)))]:[];
-      s.assessments[a.id]={level:cmd.level,subpoints,comment:String(cmd.comment||"").slice(0,500),at:now,elapsedMs:s.elapsedMs};break;
+      criticalPatch(s,{id:a.id,role:"PO",patch:{level:cmd.level,comment:String(cmd.comment||"").slice(0,500),subpoints:Object.fromEntries((a.subpoints||[]).map(x=>[x.id,{level:subpoints.includes(x.id)?"full":"unrated"}]))}},now);break;
     }
     case "algorithmScore":{
-      needLive();const path=algorithms.paths.find(x=>x.id===s.caseDefinition.algorithmId),row=path?.rubricRows?.[cmd.row];
-      if(!Number.isInteger(cmd.row)||!row||!["PO","GO"].includes(cmd.role))fail("Unbekannter Checklistenpunkt");
-      const max=Number(row[cmd.role.toLowerCase()+"Max"]||0);
-      if(!Number.isFinite(cmd.points)||cmd.points<0||cmd.points>max||max===0)fail("Ungültige Punkte");
-      s.algorithmScores[cmd.row+":"+cmd.role]={points:cmd.points,at:now,elapsedMs:s.elapsedMs};break;
+      needLive();if(!Number.isInteger(cmd.row)||!["PO","GO"].includes(cmd.role))fail("Unbekannter Checklistenpunkt");
+      algorithmPatch(s,{id:"step-"+cmd.row,patch:{[cmd.role.toLowerCase()+"Points"]:cmd.points}},now);break;
     }
-    case "cancelTransition":needLive();s.transitions={};break;
+    case "cancelTransition":needLive();s.transitions={};delete s.activeDevelopment;break;
     case "note":{
       needLive();const message=typeof cmd.text==="string"?cmd.text.trim():"";
       if(!message||message.length>500||s.notes.length>=250)fail("Notiz leer, zu lang oder Limit erreicht");
@@ -141,7 +146,7 @@ export function apply(old,cmd,now=Date.now(),preset){
     }
     default:fail("Unbekannter Befehl");
   }
-  s.version++;return s;
+  evaluate(s,event);s.version++;return s;
 }
 function event(s,action,label,now){
   if(s.documentation.length>=500)fail("Dokumentationslimit erreicht");
@@ -152,18 +157,37 @@ function event(s,action,label,now){
   if(action!=="none"&&!d)fail("Fallentwicklung fehlt");
   if(d&&!d.docOnly){
     const sec=Number(d.duration);if(!Number.isFinite(sec)||sec<1||sec>3600)fail("Ungültige Entwicklungsdauer");
-    for(const k of keys){const target=check(k,d.values?.[k]);const c=d.curves?.[k]||d.curve||"linear";
+    const targets=Object.fromEntries(keys.map(k=>[k,check(k,d.values?.[k]??s.values[k])]));
+    for(const k of keys){const target=targets[k];const c=d.curves?.[k]||d.curve||"linear";
       s.transitions[k]={start:s.values[k],target,durationMs:sec*1000,elapsedMs:0,curve:curves.includes(c)?c:"linear"};}
+    s.activeDevelopment={key:action,label:String(label||d.name||action).slice(0,180),startedAt:now,duration:sec,actorHint:String(d.actorHint||"").slice(0,500)};
     if(["sinus","svt","vt","vf","asystole","stemi","bigeminy","torsades","av1","av2mobitz1","av2mobitz2","av3"].includes(d.rhythm))s.rhythm=d.rhythm;
   }
-  s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",label:String(label||d?.name||action).slice(0,180),comment:String(d?.actorHint||"").slice(0,500)});
+  if(d?.actorHint)s.trainerHint={at:now,text:String(d.actorHint).slice(0,500)};
+  s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",action,label:String(label||d?.name||action).slice(0,180),comment:String(d?.actorHint||"").slice(0,500)});
 }
 export function view(s,role,now=Date.now()){
   const v=advance(s,now);v.audience=role;
   if(role==="monitor"||role==="ble"){
-    delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;
+    delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;
     for(const k of keys)if(!v.visible[k]||!["running","paused"].includes(v.phase)){v.values[k]=null;delete v.transitions[k];}
     if(!v.visible.hr||!["running","paused"].includes(v.phase))v.rhythm=null;
   }
   return v;
 }
+
+// The Durable Object owns the clock. Replay only scheduled boundary points, not every second.
+export function settleAutomation(old,now=Date.now()){
+ let s=advance(old,old.at),changed=evaluate(s,event);
+ for(let i=0;i<512&&s.at<now;i++){
+  const next=nextAutomationAt(s,LIMIT_MS);
+  if(next===null||next>now)break;
+  const phase=s.phase;s=advance(s,Math.max(s.at+1,next));
+  changed=evaluate(s,event)||changed||phase!==s.phase;
+ }
+ const phase=s.phase;s=advance(s,now);
+ changed=evaluate(s,event)||changed||phase!==s.phase;
+ if(changed)s.version=old.version+1;
+ return {state:s,changed};
+}
+export function alarmAt(s){return nextAutomationAt(s,LIMIT_MS);}

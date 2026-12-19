@@ -1,5 +1,5 @@
 import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
-import {initial,apply,view,advance} from "./state.mjs";
+import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
 import {Catalogue, MAX_BODY, measures, assessments, algorithms} from "./catalog.mjs";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const err=(message,status)=>json({ok:false,error:message},status);
@@ -91,6 +91,8 @@ export class TrainingRoom {
         const row=await this.ctx.storage.get("archive:"+id);return row?json(row):err("Nicht gefunden",404);
       }
       let state=await this.stored();
+      const settled=await this.settle(state);
+      state=settled;
       if(path==="/state"&&req.method==="GET")return json(view(state,role));
       if(path==="/action"&&req.method==="POST"&&role==="control"){
         try{
@@ -106,7 +108,7 @@ export class TrainingRoom {
               await this.ctx.storage.put({"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
             }else await this.ctx.storage.put("snapshot",state);
           }else await this.ctx.storage.put("snapshot",state);
-          this.broadcast(state);return json(view(state,role));
+          await this.schedule(state);this.broadcast(state);return json(view(state,role));
         }catch(e){if(e.status)return err(e.message,e.status);return err("Befehl konnte nicht gespeichert werden",400);}
       }
       if(path==="/socket"&&req.headers.get("Upgrade")?.toLowerCase()==="websocket"){
@@ -119,6 +121,29 @@ export class TrainingRoom {
       return err("Nicht gefunden",404);
     });
   }
+  async schedule(state){
+    // No periodic wakeups: next deadline, delayed action, or threshold crossing only.
+    if(typeof this.ctx.storage.setAlarm!=="function")return;
+    const at=alarmAt(state),old=await this.ctx.storage.getAlarm();
+    if(at===null){if(old!==null)await this.ctx.storage.deleteAlarm();}
+    else if(old!==at)await this.ctx.storage.setAlarm(at);
+  }
+  async settle(old){
+    const {state,changed}=settleAutomation(old);
+    if(!changed)return old;
+    if(state.phase==="stopped"&&old.phase!=="stopped"&&state.startedAt!==null){
+      const archive={...state,archivedAt:Date.now()};
+      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt};
+      await this.ctx.storage.put({snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
+    }else await this.ctx.storage.put("snapshot",state);
+    await this.schedule(state);this.broadcast(state);return state;
+  }
+  async alarm(){return this.serial(async()=>{
+    const old=await this.stored(),s=await this.settle(old);
+    // If a threshold was crossed without firing a rule, advance the scheduling cursor
+    // without saving every intermediate value. Persist only when another boundary is needed.
+    if(s===old){const advanced=advance(old);await this.schedule(advanced);}
+  });}
   broadcast(state){
     for(const ws of this.ctx.getWebSockets()){
       try{

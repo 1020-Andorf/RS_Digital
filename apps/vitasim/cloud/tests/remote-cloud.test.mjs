@@ -58,5 +58,16 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  await post("/api/training/pause");assert.equal(s.phase,"paused");
  await post("/api/training/pause");assert.equal(s.phase,"running");
  await post("/api/training/end");assert.equal(s.phase,"stopped");
+ await post("/api/preset/apply",{id:"cpr-rosc-test"});
+ await post("/api/debriefing/session/save",{trainees:["A","B"],traineeRoles:["PO","GO"],exercisePurpose:"RS-Prüfung"});
+ await post("/api/recording/start");
+ const a=await post("/api/debriefing/assessment/patch",{kind:"algorithm",id:"step-0",role:"PO",patch:{poLevel:"full",poPoints:5}});
+ assert.equal(a.session.algorithmAssessments["step-0"].poPoints,5);
+ await post("/api/algorithm/qcpr",{enabled:true});assert.equal(last.algorithmQcpr,true);
+ await post("/api/cpr/rosc");assert.equal(last.cprRoscActive,true);
+ assert.equal(last.monitorModules.hr,false);
+ await post("/api/state",{monitorModules:{hr:true}});
+ assert.equal(view(s,"ble").visible.hr,true);
+ await post("/api/training/end");
  socket.onclose();const rejected=await ctx.fetch("/api/recording/start",{method:"POST",body:"{}"});assert.equal(rejected.status,503);
 });

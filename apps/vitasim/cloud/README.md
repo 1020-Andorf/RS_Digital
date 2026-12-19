@@ -108,3 +108,60 @@ und für Checklisten, Algorithmusfälle und Archiv verfügbar.
 - Keine neue Cloudflare-Konfiguration, keine neuen Zugangscodes erforderlich.
   Vor Deployment bitte lokal mit zwei Browserprofilen und BLE-Geräten prüfen.
   Automatisierte Tests prüfen Modell, API und Adapter, keine Browserabnahme.
+
+## Phase 4 – automatische Falllogik und erweiterter Original-Falleditor
+
+- Der bereits genutzte Original-Offline-Falleditor bleibt die Cloud-Basis.
+  Das Template-Menü und die Trigger-Oberfläche werden direkt aus dem
+  Online-Falleditor von VitaSim 3.20.44 erzeugt; kein Pi-Webserver erforderlich.
+- Zeit, Maßnahme, Vitalwert, Fallereignis, UND/ODER, maximal drei Bedingungen,
+  Verzögerung bis 600 Sekunden, einmalige oder erneut erfüllbare Regeln.
+  Intern ausgeblendete Ereignisse bleiben für automatische Trigger auswählbar.
+- Die aktuelle Pi-Version bietet keine manuellen Besser/Gleich/Schlechter-
+  Reaktionen mehr. Solche älteren Importdaten bleiben erhalten, werden aber
+  nicht ausgeführt. Maßnahmendokumentation als Triggerbedingung verwenden.
+- Verzögerungen nutzen die aktive Fallzeit und halten bei Pause an.
+  Wiederholbare Regeln lösen erst nach erneuter Erfüllung aus (kein Dauerloop).
+  Gleichheit bei Vitalwerten wird mit einer Toleranz von ±0,05 ausgewertet.
+  Maximal 50 Regeln und 250 Regelausführungen pro Training.
+- Der Durable Object plant nur anstehende Zeitpunkte bzw. Vitalwertschwellen
+  und das Vier-Stunden-Ende. Kein Sekunden-Polling, kein Client als Zeitgeber.
+  Alarme werden persistent geplant und können verspätet eintreffen; die
+  Zustandsberechnung holt geplante Ereignisse nach und verteilt den Snapshot.
+- Bildtitel, Soundtitel und Zuordnung der Fallbilder zur Fallvorschau sind
+  editierbar. Monitorzuordnungen bleiben für Pi-Exporte erhalten, führen aber
+  nicht zum Wiedereinbau des NFS-Monitors. 1 MiB pro Cloud-Fallpaket bleibt.
+- Achtung: Originalfall Anaphylaxie enthält bereits einen aktivierten
+  Testtrigger (10 s + 1 s Verzögerung). Er wird mit Phase 4 tatsächlich
+  ausgeführt. Bei Bedarf bewusst im Falleditor deaktivieren.
+- Nur bei beendetem Training aktualisieren. Kein neuer Worker, keine neuen
+  Secrets, kein neuer Connector notwendig. Das Cloud-Deployment mit echten
+  Alarmen sowie die Browser- und BLE-Abnahme müssen noch lokal erfolgen.
+- Offene Punkte: vollständiger Online-Editor 1:1 (u.a. Variantenvergleich
+  und weitere Online-Werkzeuge), PO/GO, grafisches Debriefing, freier Modus,
+  größere Medienpakete, externe Soundgeräte.
+
+## Phase 5 – Originalbewertung, CPR und ROSC
+
+- Algorithmusfälle öffnen jetzt die originale Fernbedienung statt der Pilotseite.
+  Original-Checklisten und Layout inklusive PO/GO, gemeinsamer Kriterien, Status,
+  Kommentaren, RS-Prüfungspunkten und QCPR-Umschaltung. QCPR gilt pro Training
+  raumweit; inaktive Alternativkriterien zählen nicht.
+- Szenariofälle zeigen das originale Live-Bewertungsraster inklusive Unterpunkten
+  und Kommentaren. Mit Übungszweck RS-Prüfung sind PO und GO getrennt bewertbar.
+- Änderungen werden feldweise gespeichert, nicht als kompletter Bewertungsbogen.
+  Andere Ausbilder erhalten sie über den vorhandenen WebSocket. Bei gleichzeitiger
+  Bearbeitung desselben Felds gilt die zuletzt akzeptierte Änderung. Die Rollen
+  PO/GO sind Bewertungen von Prüflingen, keine getrennten Benutzerberechtigungen.
+- ROSC dokumentiert den Zeitpunkt einmalig und entsperrt die Nachversorgung.
+  Bis dahin sind Vitalwertfreigaben gesperrt; nach ROSC bleiben Messwerte
+  ausgeblendet, bis der Ausbilder sie einzeln freigibt. Keine automatische
+  Freigabe und keine automatisch erfundenen Nach-ROSC-Vitalwerte.
+- Bewertungen, QCPR, ROSC und Kommentare werden mit dem Trainingslauf archiviert.
+  Der bisherige JSON-Export enthält diese Daten. Die Pilotbewertung bleibt
+  vereinfacht; zur vollständigen Bewertung die Original-Fernbedienung verwenden.
+- Graphisches Debriefing / nachträgliche Abschlussbewertung, Auswertungsberichte,
+  freier Simulationsmodus und ein zentraler Benutzerzugang sind noch offen.
+- Kein neuer Worker, kein neuer Connector, keine neuen Zugangscodes. Update
+  bei beendetem Training einspielen; Originaloberfläche lokal generieren.
+  Model/API/Adapter-Tests ersetzen keinen Browser- oder BLE-Hardwaretest.

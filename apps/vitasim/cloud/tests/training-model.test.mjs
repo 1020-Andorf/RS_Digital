@@ -29,17 +29,26 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
 });
 
-test("Originaleditor initialisiert seine Konstanten ohne ReferenceError",()=>{
+test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Speichern erhalten",async()=>{
  const html=readFileSync(new URL("../public/training/editor.html",import.meta.url),"utf8");
- const els=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{value:"",style:{},options:[],addEventListener(){},querySelectorAll(){return[]},querySelector(){return null}}]));
+ const els=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{value:"",style:{},options:[],addEventListener(){},removeEventListener(){},replaceChildren(){},closest(){return null},querySelectorAll(){return[]},querySelector(){return null}}]));
  // VM smoke test: execute the real inline startup script with minimal DOM stubs.
  // This detects initialization errors; it does not replace a real browser test.
- const context=createContext({document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
+ const preset={id:"testfall",name:"Testfall",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
+ const context=createContext({location:{search:"?room=1&id=testfall"},URLSearchParams,Option:class{},CSS:{escape:x=>x},window:{VitaCloud:{authorize:async()=>true,api:async endpoint=>endpoint==="training-catalog"?{measures:{measures:[]},algorithms:{paths:[]}}:{preset,images:[],sounds:[],revision:3}}},document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
  const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  assert.equal(inline.length,1);
  runInContext(inline[0][1],context);
  assert.equal(els.get("status").textContent,"Neuer Fall angelegt.");
  assert.equal(runInContext("typeof MEASURE_REACTION_LABELS",context),"object");
+ const adapter=readFileSync(new URL("../public/training/editor.js",import.meta.url),"utf8");
+ runInContext(adapter,context);await new Promise(r=>setImmediate(r));
+ assert.equal(els.get("offlinePinGate").style.display,"none",els.get("offlinePinStatus").textContent);
+ assert.match(els.get("autoTriggerRows").innerHTML,/Testtrigger/);
+ const collected=runInContext("collectPreset()",context);
+ assert.equal(collected.autoTriggers[0].action.event,"custom:0");
+ assert.equal(collected.eventCards[0].hidden,true);
+
 });
 
 test("Original-Remote wird aus VitaSim erzeugt und alle lokalen Skripte und Styles sind vorhanden",async()=>{

@@ -24,7 +24,7 @@ async function openCaseStartPreview(id){
  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;host.append(e);return e;};
  add("h2",p.name);
  for(const [label,text] of [["Szene",p.scene],["Sicherheit",p.safety],["Situation",p.situation||p.caseText||p.description],["Ausbildungsziel",p.trainingGoal],["SAMPLE(R)",Object.entries(p.sample||{}).filter(([,v])=>v).map(([k,v])=>k+": "+v).join("\n")],["OPQRST",Object.entries(p.opqrst||{}).filter(([,v])=>v).map(([k,v])=>k+": "+v).join("\n")],["Ausbilderhinweis",p.instructorText]])if(text){add("h3",label);add("p",text).style.whiteSpace="pre-wrap";}
- for(const img of selected.images||[]){const node=document.createElement("img");node.src=img.data;node.alt=img.name;node.className="cloud-preview-image";host.append(node);}
+ for(const img of (selected.images||[]).filter(img=>!Array.isArray(p.introImages)||p.introImages.includes(img.name))){const node=document.createElement("img");node.src=img.data;node.alt=p.imageTitles?.[img.name]||img.name;node.className="cloud-preview-image";host.append(node);}
  for(const sound of selected.sounds||[]){const audio=document.createElement("audio");audio.controls=true;audio.src=sound.data;host.append(audio);}
  add("h3","Fallvariante");const select=document.createElement("select");select.id="variantSelect";select.add(new Option("Standard",""));(p.variants||[]).forEach((v,i)=>select.add(new Option(v.name,String(i))));host.append(select);
  const purpose=document.createElement("select");purpose.id="trainingPurpose";for(const s of ["Übungsabend","RS-Prüfung","NFS-Prüfung","Freies Üben"])purpose.add(new Option(s,s));add("h3","Übungszweck");host.append(purpose);
@@ -39,7 +39,7 @@ document.getElementById("loadCase").onclick=async()=>{
   const variant=document.getElementById("variantSelect").value;
   const next=await cloud.api("action",{type:"load",version:s.version,caseId:selected.id,variantIndex:variant===""?null:Number(variant)});
   await cloud.api("action",{type:"setup",version:next.version,purpose:document.getElementById("trainingPurpose").value});
-  if(selected.preset.caseMode==="algorithm")cloud.home();else cloud.go("remote.html",{preset:selected.id});
+  cloud.go("remote.html",{preset:selected.id});
  }catch(e){status(e.message);document.getElementById("cloudPreview").close();}finally{working=false;button.disabled=false;}
 };
 reload();

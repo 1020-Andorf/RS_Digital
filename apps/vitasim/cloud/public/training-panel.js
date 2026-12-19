@@ -12,13 +12,13 @@ export function createTrainingPanel(api,command){
  function actionButton(text,fn){const b=btn(text,fn);b.classList.add("training-action");return b;}
  function render(){
   if(!state||!catalog)return;
-  const s=state,p=s.caseDefinition||{},key=JSON.stringify([s.runId,s.documentation,s.assessments,s.algorithmScores]);
+  const s=state,p=s.caseDefinition||{},key=JSON.stringify([s.runId,s.documentation,s.assessments,s.algorithmScores,s.algorithmQcpr,s.automation]);
   if(key===signature){lock();return;}signature=key;
   $("caseBrief").textContent=[p.scene,p.safety,p.situation||p.caseText||p.description,p.instructorText].filter(Boolean).join("\n\n");
   $("caseEvents").replaceChildren(...(p.eventCards||[]).flatMap((card,i)=>card.hidden?[]:[actionButton(card.name||"Ereignis "+(i+1),()=>run({type:"event",index:i}))]));
   $("eventEmpty").hidden=$("caseEvents").children.length>0;
-  const unsupported=(p.autoTriggers||[]).filter(rule=>{const cs=rule.conditions?.length?rule.conditions:[rule.condition];return rule.enabled!==false&&(!rule.id||rule.once===false||Number(rule.delaySec||0)!==0||cs.some(c=>!c||c.type!=="measure"));});
-  $("autoStatus").hidden=!unsupported.length;$("autoStatus").textContent=unsupported.length+" automatische Regel(n) mit Zeit-, Vitalwert-, Ereignis- oder Verzögerungsbedingungen sind noch nicht aktiv. Bitte manuell steuern.";
+  const enabled=(p.autoTriggers||[]).filter(rule=>rule.enabled!==false);
+  $("autoStatus").hidden=!enabled.length;$("autoStatus").textContent=enabled.length+" automatische Regel(n) · "+(s.automation?.count||0)+" ausgelöst · "+Object.keys(s.automation?.pending||{}).length+" geplant.";
   renderMeasures();renderAssessment();renderAlgorithm();
   const timeline=$("trainingTimeline");timeline.replaceChildren();
   for(const entry of [...(s.documentation||[]),...(s.notes||[]).map(n=>({...n,label:"Notiz",comment:n.text}))].sort((a,b)=>a.elapsedMs-b.elapsedMs)){
@@ -41,7 +41,7 @@ export function createTrainingPanel(api,command){
   target.append(label("Maßnahme",choice),fields,label("PO",po),label("GO",go),label("Kommentar",comment),actionButton("Maßnahme dokumentieren",()=>run({type:"measure",id:choice.value,details:[...fields.querySelectorAll("[data-detail]")].map(x=>x.value),roles:[...(po.checked?["PO"]:[]),...(go.checked?["GO"]:[])],comment:comment.value})));
  }
  function renderAssessment(){
-  const host=$("assessmentEditor");host.replaceChildren();
+  const host=$("assessmentEditor");host.replaceChildren(el("p","Vollständige PO-/GO-Bewertung und Unterpunkte in der Original-Fernbedienung. Die vereinfachte Bewertung hier gilt nur für PO bzw. die gemeinsame Fallbewertung."));
   for(const a of catalog.assessments?.actions||[]){
     const previous=state.assessments?.[a.id]||{},d=el("details"),sum=el("summary",a.title+" · "+({full:"vollständig",partial:"teilweise",none:"unvollständig",unrated:"offen"}[previous.level]||"offen"));d.append(sum);
     const level=select([["unrated","Offen"],["full","Vollständig"],["partial","Teilweise"],["none","Unvollständig"]]);level.value=previous.level||"unrated";d.append(label("Bewertung",level));
@@ -56,7 +56,7 @@ export function createTrainingPanel(api,command){
   host.append(el("h3",path.title));
   for(const [i,row] of (path.rubricRows||[]).entries()){
     if(row.section)host.append(el("h4",row.section));
-    for(const role of ["PO","GO"]){const k=role.toLowerCase(),max=Number(row[k+"Max"]||0);if(!max||!row[k])continue;
+    for(const role of ["PO","GO"]){const k=role.toLowerCase(),max=Number(row[k+"Max"]||0);if(!max||!row[k]||(/^QCPR:/.test(row[k])&&!state.algorithmQcpr)||(/Herzdruckmassage: (?:korrekte )?Frequenz, Drucktiefe(?: und|,) Entlastung/i.test(row[k])&&state.algorithmQcpr))continue;
       const item=el("div",null,"algorithm-row"),input=el("input");input.type="number";input.min=0;input.max=max;input.step="any";input.value=state.algorithmScores?.[i+":"+role]?.points??"";
       item.append(label(role+" · "+row[k]+" (max. "+max+")",input),actionButton("Speichern",()=>{if(input.value!==""&&input.checkValidity())run({type:"algorithmScore",row:i,role,points:Number(input.value)});}));host.append(item);
     }
