@@ -81,3 +81,30 @@ Im Dashboard Workers & Pages und Durable Objects auf Free-Tarif und Nutzung kont
 - Die Node-Tests simulieren das DO-Speichermodell und testen API/Authentifizierung.
   Ein tatsächlicher Wrangler-WebSocket-/Hibernationstest, Cloudflare-Deployment,
   Vier-Stunden-Dauertest und Windows-Hardwaretest sind noch erforderlich.
+
+## Phase 3 – Original-Fernbedienung (Migrationsvorschau)
+
+`node prepare-training.mjs` erzeugt zusätzlich `public/training/remote.html`
+aus VitaSim 3.20.44. Nach Anmeldung als Ausbilder in der Cloud-Pilotansicht
+den Link „Original VitaSim-Fernbedienung öffnen“ wählen. Die Fallbibliothek
+führt Szenariofälle ebenfalls dorthin. Die Pilotansicht bleibt als Rückfall
+und für Checklisten, Algorithmusfälle und Archiv verfügbar.
+
+- Originale Vitalwertkarten, Regler, Fallvorschau, Fallereignisse, Maßnahmen,
+  chronologische Dokumentation und persönliche Beobachtungsspalte.
+- WebSocket-Adapter statt SSE/Pi-Polling; Lesen aus lokalem Live-Snapshot,
+  versionierte Cloud-Befehle, keine Schreiboperation ohne Live-Verbindung.
+- Blutdruckwerte werden in einem einzigen Befehl aktualisiert; Freigabe und
+  Werte gehen wie bisher an den vorhandenen Windows-BLE-Connector.
+- Normale Maßnahmen werden gespeichert; „bearbeiten“ aktualisiert den
+  letzten Eintrag, „erneut dokumentieren“ hängt einen Eintrag an.
+- Zusatznotizen sind im Cloud-Archiv; das persönliche Beobachtungsraster
+  bleibt im jeweiligen Browser, pro Trainingsraum getrennt. Lokales Löschen
+  löscht keine Cloud-Notizen.
+- Nicht migriert: grafische Nachbesprechung, CPR/ROSC, vollständige PO/GO-
+  Prüfungsbewertung, Pi-Gerätemanager, NFS-Monitor, externe Bild-/Soundgeräte,
+  komplexe Maßnahmenreaktionen. Fallbilder in der Vorschau, Sound lokal.
+  Der Original-Remote führt Algorithmusfälle zur Pilotansicht zurück.
+- Keine neue Cloudflare-Konfiguration, keine neuen Zugangscodes erforderlich.
+  Vor Deployment bitte lokal mit zwei Browserprofilen und BLE-Geräten prüfen.
+  Automatisierte Tests prüfen Modell, API und Adapter, keine Browserabnahme.

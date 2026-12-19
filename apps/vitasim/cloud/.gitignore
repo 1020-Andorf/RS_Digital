@@ -4,3 +4,5 @@ pilot-secrets.local.json
 .wrangler/
 node_modules/
 __pycache__/
+
+public/training/

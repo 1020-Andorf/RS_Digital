@@ -1,0 +1,62 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createContext,runInContext} from "node:vm";
+import {readFileSync} from "node:fs";
+import {initial,apply,view} from "../src/state.mjs";
+import {builtin,measures,assessments,algorithms} from "../src/catalog.mjs";
+const code=readFileSync(new URL("../training/remote-cloud.js",import.meta.url),"utf8");
+const step=(s,type,extra={},now=s.at)=>apply(s,{type,version:s.version,...extra},now);
+test("Original-Fernbedienung: atomarer Blutdruckverlauf, Ereignisse und Rhythmus",()=>{
+ let s=step(initial(100),"start");
+ s=step(s,"manual",{values:{systolic:160,diastolic:100},seconds:10});
+ assert.equal(s.transitions.systolic.target,160);assert.equal(s.transitions.diastolic.target,100);
+ assert.throws(()=>step(s,"manual",{values:{systolic:160,diastolic:210},seconds:0}),/Ungültig/);
+ s=step(s,"rhythm",{rhythm:"svt"});assert.equal(s.rhythm,"svt");
+ assert.throws(()=>step(s,"rhythm",{rhythm:"invalid"}),/Ungültig/);
+ assert.equal(view(s,"ble",100).rhythm,null);
+});
+test("Original-Dokumentation: Editieren statt doppelt protokollieren",()=>{
+ let s=step(initial(100),"start");
+ s=step(s,"measure",{id:"blutstillung",comment:"alt",roles:["PO"]});
+ s=step(s,"measure",{id:"blutstillung",comment:"neu",roles:["GO"],editLatest:true});
+ assert.equal(s.documentation.length,1);assert.equal(s.documentation[0].comment,"neu");
+ s=step(s,"measure",{id:"blutstillung",comment:"zweite",roles:[]});
+ assert.equal(s.documentation.length,2);
+});
+test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein Erfolg für fehlende Funktionen",async()=>{
+ let s=initial(Date.now()),socket,requests=[],last;
+ const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,querySelector:()=>({textContent:""})});return elements.get(id);};
+ const location={href:"https://pilot.example/training/remote.html?room=2",origin:"https://pilot.example",search:"?room=2",protocol:"https:"};
+ class FakeSocket{constructor(u){assert.equal(u.pathname,"/api/room/2/socket");socket=this;}}
+ const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(){},console,
+ fetch:async(path,opts)=>{requests.push(path);assert.match(path,/^\/api\/room\/2\//);const endpoint=path.split("/").at(-1);try{
+ if(endpoint==="state")return Response.json(view(s,"control"));
+ if(endpoint==="action"){const p=JSON.parse(opts.body);s=apply(s,p,Date.now(),p.type==="load"?builtin(p.caseId).preset:undefined);return Response.json(view(s,"control"));}
+ if(endpoint==="training-catalog")return Response.json({measures,assessments,algorithms});
+ if(endpoint.startsWith("case?"))return Response.json(builtin(new URL(path,location.href).searchParams.get("id")));
+ throw Error(endpoint);
+ }catch(e){return Response.json({error:e.message},{status:e.status||500});}}
+ };
+ ctx.window=ctx;createContext(ctx);runInContext(code,ctx);
+ await ctx.VitaRemoteCloud.ready;
+ const es=new ctx.EventSource("/events");es.onmessage=e=>{last=JSON.parse(e.data).state;};
+ await Promise.resolve();socket.onmessage({data:JSON.stringify({type:"state",data:view(s,"control")})});assert.equal(last.running,false);
+ const post=async(path,p={})=>{const r=await ctx.fetch(path,{method:"POST",body:JSON.stringify(p)});assert.equal(r.status,200,JSON.stringify(await r.clone().json()));return r.json();};
+ await post("/api/preset/apply",{id:"normal"});
+ await post("/api/debriefing/session/save",{trainees:["Test"],traineeRoles:["PO"],exercisePurpose:"Übungsabend"});
+ await post("/api/recording/start");
+ await post("/api/manual-vital",{key:"bp",primary:160,secondary:100,seconds:10});
+ await post("/api/state",{monitorModules:{nibp:true}});
+ assert.equal(s.transitions.diastolic.target,100);assert.equal(view(s,"ble").visible.diastolic,true);
+ await post("/api/checklist/assessment",{label:"Blutstillung (Druckverband / Tourniquet)",comment:"Test",roles:["PO"]});
+ await post("/api/documentation/event",{label:"Marker"});
+ assert.equal(s.notes.length,1);
+ const count=requests.length;
+ for(let i=0;i<20;i++)await ctx.fetch("/api/state");
+ assert.equal(requests.length,count);
+ assert.equal((await ctx.fetch("/api/monitor/content",{method:"POST",body:"{}"})).status,501);
+ await post("/api/training/pause");assert.equal(s.phase,"paused");
+ await post("/api/training/pause");assert.equal(s.phase,"running");
+ await post("/api/training/end");assert.equal(s.phase,"stopped");
+ socket.onclose();const rejected=await ctx.fetch("/api/recording/start",{method:"POST",body:"{}"});assert.equal(rejected.status,503);
+});

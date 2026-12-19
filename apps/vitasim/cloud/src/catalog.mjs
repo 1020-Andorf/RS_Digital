@@ -1,0 +1,84 @@
+import {CASES} from "./cases.mjs";
+import bundledMedia from "./bundled-media.json" with {type:"json"};
+import measures from "../../data/measures.json" with {type:"json"};
+import assessments from "../../data/assessment-catalog.json" with {type:"json"};
+import algorithms from "../../data/algorithms.json" with {type:"json"};
+export {measures,assessments,algorithms};
+export const MAX_BODY=1024*1024;
+const err=(message,status=400)=>{throw Object.assign(Error(message),{status});};
+const idOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,69}$/.test(id)&&!["constructor","prototype","__proto__"].includes(id);
+const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
+const bounds={hr:[0,300],spo2:[0,100],rr:[0,100],systolic:[0,300],diastolic:[0,200],temp:[20,45],etco2:[0,20],glucose:[0,800]};
+function safe(value,depth=0){
+ if(depth>18)err("Fallstruktur zu tief");
+ if(value===null||typeof value==="string"||typeof value==="boolean"||typeof value==="number"&&Number.isFinite(value))return;
+ if(Array.isArray(value)){if(value.length>1000)err("Zu viele Einträge");for(const v of value)safe(v,depth+1);return;}
+ if(!obj(value))err("Ungültige Fallstruktur");
+ for(const [k,v] of Object.entries(value)){if(["__proto__","constructor","prototype"].includes(k))err("Ungültiger Schlüssel");safe(v,depth+1);}
+}
+const validVitals=values=>obj(values)&&Object.entries(bounds).every(([k,[min,max]])=>typeof values[k]==="number"&&Number.isFinite(values[k])&&values[k]>=min&&values[k]<=max);
+function media(items,kind){
+ if(!Array.isArray(items)||items.length>20)err("Ungültige Mediendateien");
+ const names=new Set();
+ return items.map(x=>{
+  if(!obj(x)||typeof x.name!=="string"||!x.name.trim()||x.name.length>150||/[\\/\x00-\x1f]/.test(x.name)||names.has(x.name))err("Ungültiger Medienname");
+  names.add(x.name);
+  const known=Object.hasOwn(bundledMedia,x.name)&&bundledMedia[x.name].data===x.data;
+  const pattern=kind==="image"?/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/:/^data:audio\/(?:mpeg|mp3|wav|x-wav|ogg|mp4|aac|webm);base64,[A-Za-z0-9+/]+={0,2}$/;
+  if(typeof x.data!=="string"||!((kind==="image"&&known)||pattern.test(x.data)))err("Nicht unterstützte Mediendatei: "+x.name);
+  return {name:x.name,type:x.data.slice(5,x.data.indexOf(";")),data:x.data};
+ });
+}
+export function builtin(id){
+ if(!Object.hasOwn(CASES,id))return null;
+ const preset={...structuredClone(CASES[id]),id};
+ return {id,revision:0,preset,images:(preset.images||[]).map(n=>bundledMedia[n]).filter(Boolean),sounds:[]};
+}
+export function validatePackage(pack){
+ if(!obj(pack)||!obj(pack.preset))err("Fall fehlt");
+ const p=pack.preset;safe(p);
+ if(new TextEncoder().encode(JSON.stringify(p)).length>96*1024)err("Fallbeschreibung zu groß (96 KiB)",413);
+ if(!idOK(p.id)||typeof p.name!=="string"||!p.name.trim()||p.name.length>180)err("ID oder Titel ungültig");
+ for(const key of ["variants","images","sounds","eventCards","customDevelopments","autoTriggers","keywords","introImages","monitorImages"])if(p[key]!==undefined&&!Array.isArray(p[key]))err("Ungültiges Feld: "+key);
+ if(!validVitals(p.values))err("Ungültige Ausgangswerte");
+ for(const v of p.variants||[])if(!obj(v)||!validVitals({...p.values,...v.values}))err("Ungültige Variante");
+ const images=media(pack.images||[],"image"),sounds=media(pack.sounds||[],"audio");
+ const imageNames=images.map(x=>x.name),soundNames=sounds.map(x=>x.name);
+ // Never silently drop a referenced file or a field the editor could not understand.
+ for(const n of p.images||[])if(!imageNames.includes(n))err("Fallbild fehlt: "+n+" – erst im Editor importieren");
+ for(const n of p.sounds||[])if(!soundNames.includes(n))err("Fallton fehlt: "+n+" – erst im Editor importieren");
+ const preset={...structuredClone(p),name:p.name.trim(),images:imageNames,sounds:soundNames};
+ for(const k of ["introImages","monitorImages"])if(Array.isArray(preset[k]))preset[k]=preset[k].filter(n=>imageNames.includes(n));
+ const result={id:p.id,preset,images,sounds};
+ if(new TextEncoder().encode(JSON.stringify(result)).length>MAX_BODY-1024)err("Fallpaket zu groß (Cloud-Pilot: 1 MiB inklusive Medien)",413);
+ return result;
+}
+function summary(data){
+ const p=data.preset;return {id:data.id,revision:data.revision,name:p.name,description:String(p.description||"").slice(0,600),category:String(p.category||"").slice(0,100),libraryText:String(p.libraryText||"").slice(0,600),caseText:String(p.caseText||"").slice(0,1800),instructorText:String(p.instructorText||"").slice(0,600),keywords:p.keywords||[],keywordsText:p.keywordsText||"",variants:(p.variants||[]).map(v=>({name:v.name})),images:p.images||[],customDevelopments:(p.customDevelopments||[]).map(d=>({name:d.name}))};
+}
+export class Catalogue{
+ constructor(storage){this.storage=storage;}
+ async record(id){if(!idOK(id))err("Ungültige Fall-ID");const stored=await this.storage.get("case:"+id);return stored?.deleted?null:stored||builtin(id);}
+ async list(){
+  const m=await this.storage.list({prefix:"meta:"});
+  const ids=new Set([...Object.keys(CASES),...Array.from(m.keys(),k=>k.slice(5))]);
+  return [...ids].map(id=>m.has("meta:"+id)?m.get("meta:"+id):summary(builtin(id))).filter(x=>x&&!x.deleted).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+ }
+ async save(body){
+  const next=validatePackage(body),old=await this.record(next.id),prior=await this.storage.get("case:"+next.id);
+  if(body.expectedRevision!== (old?.revision??null))err("Fall wurde zwischenzeitlich geändert – neu laden",409);
+  if(!old&&(await this.storage.list({prefix:"meta:"})).size>=100&&!prior)err("Cloud-Pilot: maximal 100 geänderte Fall-IDs",409);
+  // A deleted revision is never reused, even if an ID is recreated.
+  const rec={...next,revision:Math.max(old?.revision??-1,prior?.revision??-1)+1,updatedAt:Date.now()};
+  await this.storage.put({["case:"+next.id]:rec,["meta:"+next.id]:summary(rec)});
+  return rec;
+ }
+ async remove(body){
+  const old=await this.record(body.id);
+  if(!old)err("Fall nicht gefunden",404);
+  if(body.id==="normal")err("Standardfall Normal bleibt als Rückfall erhalten");
+  if(body.expectedRevision!==old.revision)err("Fall wurde zwischenzeitlich geändert – neu laden",409);
+  const marker={deleted:true,revision:old.revision+1};await this.storage.put({["case:"+body.id]:marker,["meta:"+body.id]:marker});
+  return {ok:true};
+ }
+}

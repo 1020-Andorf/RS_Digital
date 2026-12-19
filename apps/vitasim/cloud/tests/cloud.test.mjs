@@ -23,7 +23,7 @@ test("Parameterfreigabe und Trennung vertraulicher Ausbilderdaten",()=>{
 });
 const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
-env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>m.set(k,structuredClone(v))},getWebSockets:()=>[]},env));}return instances.get(name);}};
+env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
 const host="https://pilot.example";
 const req=(room,path,{method="GET",token,body,origin=host,headers={}}={})=>worker.fetch(new Request(host+"/api/room/"+room+"/"+path,{method,headers:{Origin:origin,...headers,...(token?{Cookie:"vs_cloud_room_"+room+"="+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),env);
 test("Signatur, Ablauf und Raumgrenze",async()=>{
@@ -49,4 +49,54 @@ test("HTTP-Routing, Rollen, getrennte Räume und Persistenz",async()=>{
  assert.equal((await (await req("2","state",{token:other})).json()).phase,"idle");
  assert.equal((await (await req("1","state",{token:monitor})).json()).values.hr,null);
  assert.equal((await req("1","action",{method:"POST",token:admin,body:{type:"start",version:0}})).status,409);
+});
+test("Gemeinsame Bibliothek: CRUD, Revision, Zugriffsschutz, Variante und aktive Kopie",async()=>{
+ const c1=await issue(env,"1","control"),c2=await issue(env,"2","control"),monitor=await issue(env,"1","monitor");
+ const get=(room,path,token)=>req(room,path,{token});
+ const post=(room,path,token,body)=>req(room,path,{token,method:"POST",body});
+ const base=await (await get("1","case?id=normal",c1)).json();
+ assert.equal(base.revision,0);assert.equal(base.preset.name,"Normal");
+ const p={...base.preset,id:"cloud-test",name:"Cloud Test",variants:[{name:"Variante",values:{...base.preset.values,hr:130}}],autoTriggers:[],customDevelopments:base.preset.customDevelopments};
+ const save={preset:p,images:[],sounds:[],expectedRevision:null};
+ assert.equal((await post("1","case-save",monitor,save)).status,403);
+ assert.equal((await post("1","case-save",c1,save)).status,200);
+ assert.equal((await post("1","case-save",c1,save)).status,409);
+ const shared=await (await get("2","case?id=cloud-test",c2)).json();
+ assert.equal(shared.preset.name,"Cloud Test");
+ const list=await (await get("2","cases",c2)).json();assert.ok(list.some(x=>x.id==="cloud-test"));
+ let s=await (await get("2","state",c2)).json();
+ const loaded=await post("2","action",c2,{type:"load",version:s.version,caseId:"cloud-test",variantIndex:0,preset:{name:"forged"}});
+ assert.equal(loaded.status,200);s=await loaded.json();assert.equal(s.values.hr,130);assert.match(s.caseName,/Cloud Test/);
+ assert.equal((await post("1","case-save",c1,{...save,preset:{...p,name:"Changed"},expectedRevision:shared.revision})).status,200);
+ assert.match((await (await get("2","state",c2)).json()).caseName,/Cloud Test/);
+ assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:0})).status,409);
+ assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:1})).status,200);
+ assert.equal((await get("2","case?id=cloud-test",c2)).status,404);
+ assert.equal((await get("1","case?id=normal",monitor)).status,403);
+});
+test("Originale Ereignisse, Doku, Bewertung und Archiv nur für Ausbilder",async()=>{
+ const c=await issue(env,"2","control"),ble=await issue(env,"2","ble");
+ const act=async(type,extra={})=>{
+  const s=await (await req("2","state",{token:c})).json();
+  const r=await req("2","action",{method:"POST",token:c,body:{type,version:s.version,...extra}});
+  assert.equal(r.status,200,JSON.stringify(await r.clone().json()));return r.json();
+ };
+ await act("start");let s=await act("event",{index:0});
+ assert.equal(s.transitions.hr.target,98);assert.equal(s.documentation[0].type,"event");
+ s=await act("measure",{id:"blutstillung",details:["Direkter Druck"],roles:["PO"]});
+ assert.equal(s.documentation[1].type,"measure");s=await act("assessment",{id:"tra-safety",level:"full",subpoints:["sub-1"]});assert.equal(s.assessments["tra-safety"].level,"full");
+ let filtered=await (await req("2","state",{token:ble})).json();assert.equal(filtered.documentation,undefined);assert.equal(filtered.caseDefinition,undefined);assert.equal(filtered.assessments,undefined);
+ s=await act("stop");const archive=await (await req("2","archives",{token:c})).json();assert.ok(archive.some(a=>a.id===s.runId));
+ assert.equal((await req("2","archives",{token:ble})).status,403);
+ assert.equal((await (await req("2","archive?id="+s.runId,{token:c})).json()).documentation.length,2);
+});
+test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",async()=>{
+ const c=await issue(env,"1","control");
+ const builtin=await (await req("1","case?id=anaphylaxie",{token:c})).json();assert.ok(builtin.images.length);
+ const p={...builtin.preset,id:"medientest",trainingGoal:"Test",extraField:{keep:true}};
+ const save={preset:p,images:builtin.images,sounds:builtin.sounds,expectedRevision:null};
+ assert.equal((await req("1","case-save",{token:c,method:"POST",body:save})).status,200);
+ const rec=await (await req("1","case?id=medientest",{token:c})).json();
+ assert.deepEqual(rec.images,builtin.images);assert.equal(rec.preset.extraField.keep,true);
+ assert.equal((await req("1","case-save",{token:c,method:"POST",body:{...save,expectedRevision:0,images:[]}})).status,400);
 });

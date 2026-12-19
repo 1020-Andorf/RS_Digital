@@ -1,0 +1,12 @@
+{
+  "beispiel-stemi.svg": {
+    "name": "beispiel-stemi.svg",
+    "type": "image/svg+xml",
+    "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgdmlld0JveD0iMCAwIDE2MDAgOTAwIj4KPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjZmFmYWZhIi8+CjxwYXRoIGQ9Ik04MCA0NTAgTDMyMCA0NTAgTDM3NSA0MDAgTDQyNSA1NjAgTDQ5NSAyNDUgTDU1NSA1MjAgTDYyMCA0NTAgTDE1MDAgNDUwIiBmaWxsPSJub25lIiBzdHJva2U9IiNiZDI2MzYiIHN0cm9rZS13aWR0aD0iMTgiLz4KPHRleHQgeD0iODAwIiB5PSI3ODAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJBcmlhbCwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0NiIgZmlsbD0iIzQ0NCI+QmVpc3BpZWxncmFmaWsgZsO8ciBlaW5lIEZhbGx2b3JsYWdlPC90ZXh0Pgo8L3N2Zz4="
+  },
+  "beispiel-patient.svg": {
+    "name": "beispiel-patient.svg",
+    "type": "image/svg+xml",
+    "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAwIiBoZWlnaHQ9IjkwMCIgdmlld0JveD0iMCAwIDE2MDAgOTAwIj4KPHJlY3Qgd2lkdGg9IjE2MDAiIGhlaWdodD0iOTAwIiBmaWxsPSIjZjdmN2Y3Ii8+CjxjaXJjbGUgY3g9IjgwMCIgY3k9IjMyMCIgcj0iMTUwIiBmaWxsPSIjZDdkN2Q3Ii8+CjxwYXRoIGQ9Ik01MTUgNzYwIEM1NDAgNTYwIDY1MCA1MDAgODAwIDUwMCBDOTUwIDUwMCAxMDYwIDU2MCAxMDg1IDc2MCBaIiBmaWxsPSIjY2VjZWNlIi8+Cjx0ZXh0IHg9IjgwMCIgeT0iODM1IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LWZhbWlseT0iQXJpYWwsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNDIiIGZpbGw9IiM1NTUiPkJlaXNwaWVsLUZhbGxiaWxkIOKAkyBkdXJjaCBlaWdlbmVzIEJpbGQgZXJzZXR6ZW48L3RleHQ+Cjwvc3ZnPg=="
+  }
+}
