@@ -15,15 +15,50 @@ def origin_from(raw):
     if p.scheme!="https" and p.hostname not in ("localhost","127.0.0.1"): raise ValueError("HTTPS erforderlich")
     return p.scheme+"://"+p.netloc
 
-def login(origin,room,code):
+def login(origin, room, code):
+    import urllib.error
+
     class NoRedirect(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self,*a,**kw): return None
-    r=urllib.request.Request(f"{origin}/api/room/{room}/login",data=json.dumps({"role":"ble","code":code}).encode(),headers={"Content-Type":"application/json","Origin":origin},method="POST")
-    with urllib.request.build_opener(NoRedirect()).open(r,timeout=10) as response:
-        result=json.load(response)
-        cookie=response.headers.get("Set-Cookie","").split(";",1)[0]
-        if result.get("role")!="ble" or not cookie.startswith("vs_cloud_room_"+room+"="):raise ValueError("Keine BLE-Berechtigung")
-        return cookie
+        def redirect_request(self, *a, **kw):
+            return None
+
+    r = urllib.request.Request(
+        f"{origin}/api/room/{room}/login",
+        data=json.dumps({
+            "role": "ble",
+            "code": code
+        }).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Origin": origin,
+            "User-Agent": "VitaSim-Connector/1.0"
+        },
+        method="POST"
+    )
+
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(
+            r, timeout=10
+        ) as response:
+            result = json.load(response)
+            cookie = response.headers.get(
+                "Set-Cookie", ""
+            ).split(";", 1)[0]
+
+            if (
+                result.get("role") != "ble"
+                or not cookie.startswith(
+                    "vs_cloud_room_" + room + "="
+                )
+            ):
+                raise ValueError("Keine BLE-Berechtigung")
+
+            return cookie
+
+    except urllib.error.HTTPError as e:
+        print("HTTP-Status:", e.code)
+        print("Serverantwort:", e.read(500).decode(errors="replace"))
+        raise
 
 def values_at(snapshot,dt_ms):
     if not snapshot or snapshot.get("phase") not in ("running","paused"):return {}
