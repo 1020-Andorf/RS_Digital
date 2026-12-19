@@ -1,0 +1,45 @@
+name: Plattform-Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  vitasim:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/vitasim
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/data-preflight.js
+      - run: node scripts/regression-test.js
+      - run: node scripts/refactor-smoke-test.js
+      - run: node scripts/remote-ble-test.js
+  pruefung:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/pruefung
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/pruefung/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: for f in tests/test_*.py; do python3 "$f"; done
+  wissen-und-portal:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: find apps/wissen apps/portal -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: python3 -c "import json,pathlib; [json.loads(p.read_text(encoding='utf-8')) for p in pathlib.Path('apps/wissen/data').glob('*.json')]"
+      - run: node --check preview.js
