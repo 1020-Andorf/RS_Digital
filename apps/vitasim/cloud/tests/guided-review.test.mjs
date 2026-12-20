@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createContext,runInContext} from "node:vm";
+import {readFileSync} from "node:fs";
+import {initial,apply} from "../src/state.mjs";
+import {updateArchive} from "../src/archive.mjs";
+import {assessments} from "../src/catalog.mjs";
+const step=(s,type,extra={})=>apply(s,{type,version:s.version,...extra},s.at);
+test("Originale geführte Abschlussrunde: sieben Fragen, zurück und Abschluss",async()=>{
+ const nodes=new Map();
+ const get=id=>{if(!nodes.has(id))nodes.set(id,{innerHTML:"",hidden:true,disabled:false,querySelectorAll:()=>[],scrollIntoView(){}});return nodes.get(id);};
+ let done=0;
+ const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){}},debriefData:{session:{exercisePurpose:"Übungsabend",guided:{}},preset:{}},isRsExam:()=>false,finishDebriefFromOverlay:async()=>{done++;},confirm:()=>true};
+ ctx.window=ctx;createContext(ctx);
+ for(const path of ["../../app/public/js/training-round-shared.js","../../app/public/js/remote/guided-assessment.js"]){runInContext(readFileSync(new URL(path,import.meta.url),"utf8"),ctx);}
+ runInContext("guidedToggle(true)",ctx);
+ const questions=ctx.VitaSimTrainingRound.questions;
+ assert.equal(questions.length,7);
+ assert.match(get("guidedAssessmentContent").innerHTML,/Verdachtsdiagnose/);
+ await get("trainingRoundNext").onclick();assert.match(get("guidedAssessmentContent").innerHTML,/PSA/);
+ get("trainingRoundBack").onclick();assert.match(get("guidedAssessmentContent").innerHTML,/Verdachtsdiagnose/);
+ for(let i=0;i<questions.length;i++){assert.ok(get("guidedAssessmentContent").innerHTML.includes(ctx.VitaSimTrainingRound.escape(questions[i])));await get("trainingRoundNext").onclick();}
+ assert.equal(done,1);
+});
+test("Archiv-Nachbewertung bewahrt PO/GO separat, Diagnose und Reflexion; CAS verhindert Überschreiben",()=>{
+ let s=step(initial(100),"setup",{purpose:"RS-Prüfung",participants:[{name:"A",role:"PO"},{name:"B",role:"GO"}]});s=step(s,"start");s=step(s,"stop");
+ const criterion=assessments.actions[0],id=criterion.id;
+ let a=updateArchive(s,{revision:0,type:"diagnosis",level:"partial",comment:"Begründung"});
+ a=updateArchive(a,{revision:1,type:"criticalPatch",id,role:"PO",patch:{level:"full",points:criterion.maxPoints}});
+ a=updateArchive(a,{revision:2,type:"criticalPatch",id,role:"GO",patch:{level:"none",points:0}});
+ assert.equal(a.roleAssessments.PO[id].points,criterion.maxPoints);assert.equal(a.roleAssessments.GO[id].points,0);assert.equal(a.guided.diagnosisComment,"Begründung");
+ assert.throws(()=>updateArchive(a,{revision:2,type:"diagnosis",level:"full",comment:"alt"}),/inzwischen geändert/);
+ assert.throws(()=>updateArchive(a,{revision:3,type:"diagnosis",level:"invalid",comment:"falsch"}),/Ungültige Diagnose/);
+ assert.equal(s.guided,undefined);
+});

@@ -1,46 +1,66 @@
 "use strict";
 const cloud=window.VitaCloud, statusEl=document.getElementById("cloudLibraryStatus");
 const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=document.getElementById("diff"),count=document.getElementById("count"),grid=document.getElementById("grid");
-let selected=null,working=false;
+
+const el=id=>document.getElementById(id);
+let libraryMode=["exam","free"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
+let roomState,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 function status(t){statusEl.textContent=t;}
-async function reload(){try{cases=await cloud.api("cases");status("");render();}catch(e){status(e.message);grid.replaceChildren();}}
+function setLibraryMode(mode){
+ libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
+ el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));
+ const free=mode==="free";el("freeSetup").hidden=!free;for(const node of [document.querySelector(".case-library-tools"),count,grid,el("importCase")])node.hidden=free;
+ el("libraryHeading").classList.toggle("free-setup-heading",free);
+ el("libraryHeading").textContent=free?"Startparameter · Freies Training":mode==="exam"?"RS-Prüfungsbeispiele":"Fallbibliothek";
+ const url=new URL(location.href);if(mode!=="scenario")url.searchParams.set("view",mode);else url.searchParams.delete("view");history.replaceState(null,"",url);
+ render();
+}
+function updateRoom(s){
+ if(roomState&&(s.version<roomState.version||s.version===roomState.version&&s.at<roomState.at))return;
+ roomState=s;try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent="Raum "+cloud.room;const active=["running","paused"].includes(s.phase);
+ el("activeTraining").hidden=!active;
+ el("freeSetupStart").disabled=active||startPending;
+ if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
+}
+async function reload(){try{const [rows,s]=await Promise.all([cloud.api("cases"),cloud.api("state")]);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff])el.addEventListener("input",render);
-document.getElementById("freeSimulation").onclick=()=>cloud.go("free-simulation.html");
-document.getElementById("newCase").onclick=()=>cloud.go("editor.html");
-document.getElementById("importCase").onclick=()=>cloud.go("editor.html",{import:"1"});
-document.querySelector(".page-quicknav .home").onclick=e=>{e.preventDefault();cloud.home();};
+el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
+el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
+el("freeSetupForm").onsubmit=async e=>{
+ e.preventDefault();if(startPending)return;startPending=true;const button=el("freeSetupStart"),error=el("freeSetupError");button.disabled=true;error.textContent="";
+ try{
+  const s=await cloud.api("state");updateRoom(s);if(["running","paused"].includes(s.phase))throw Error("Ein Training läuft bereits. Bitte zuerst beenden.");
+  button.disabled=true;const {rhythm,...raw}=Object.fromEntries(new FormData(e.target));const values=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,Number(v)]));
+  if(values.diastolic>=values.systolic)throw Error("Der diastolische Druck muss unter dem systolischen liegen.");
+  values.etco2/=7.50062;
+  await cloud.api("action",{type:"freeStart",version:s.version,rhythm,values});cloud.go("free-simulation.html");
+ }catch(e){startPending=false;error.textContent=e.message;button.disabled=["running","paused"].includes(roomState?.phase);}
+};
+el("newCase").onclick=()=>cloud.go("editor.html",{view:libraryMode});
+el("importCase").onclick=()=>cloud.go("editor.html",{import:"1",view:libraryMode});
+el("openNotes").onclick=()=>cloud.go("notes.html");
+el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");
+el("cloudLogout").onclick=async()=>{try{await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
+el("archiveToggle").onclick=async()=>{const panel=el("archivePanel");panel.hidden=!panel.hidden;el("archiveToggle").setAttribute("aria-expanded",String(!panel.hidden));if(panel.hidden)return;const list=el("archiveList");list.textContent="Lade Trainings …";try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);updateRoom(s);list.replaceChildren();if(!rows.length)list.textContent="Keine abgeschlossenen Trainings.";for(const a of rows){const row=document.createElement("li"),label=document.createElement("span"),report=document.createElement("a");label.textContent=new Date(a.archivedAt).toLocaleString("de-AT")+" · "+a.caseName;report.textContent="Dokumentation öffnen";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
+ if(s.phase==="stopped"&&!s.freeMode&&a.id===s.runId){const guide=document.createElement("a");guide.textContent="Debriefing";guide.href="/training/remote.html?"+new URLSearchParams({room:cloud.room,review:a.id});actions.append(guide);}
+ const download=document.createElement("a");download.textContent="JSON";download.href="/api/room/"+cloud.room+"/archive?id="+encodeURIComponent(a.id);download.download="vitasim-"+a.id+".json";actions.append(download);row.append(label,actions);list.append(row);}}catch(e){list.textContent=e.message;}};
+setLibraryMode(libraryMode);
 async function openDuplicate(id){
  const newId=prompt("Neue eindeutige Fall-ID (Kleinbuchstaben, Zahlen, Bindestrich):",id+"-kopie");if(!newId)return;
  const name=prompt("Titel der Fallkopie:",(cases.find(c=>c.id===id)?.name||id)+" – Kopie");if(!name)return;
- try{const item=await cloud.api("case?id="+encodeURIComponent(id));item.preset.id=newId;item.preset.name=name;await cloud.api("case-save",{preset:item.preset,images:item.images,sounds:item.sounds,expectedRevision:null});await reload();}catch(e){status(e.message);}
+ try{const item=await cloud.api("case?id="+encodeURIComponent(id));item.preset.id=newId;item.preset.name=name;item.preset.rsExamExample=false;await cloud.api("case-save",{preset:item.preset,images:item.images,sounds:item.sounds,expectedRevision:null});await reload();}catch(e){status(e.message);}
 }
-function openVariant(id){cloud.go("editor.html",{id,variant:"1"});}
+function openVariant(id){cloud.go("editor.html",{id,variant:"1",view:libraryMode});}
 async function openDelete(id){
  const p=cases.find(x=>x.id===id);if(!p||!confirm("Fall "+p.name+" aus der gemeinsamen Cloud-Bibliothek löschen?"))return;
  try{await cloud.api("case-delete",{id,expectedRevision:p.revision});await reload();}catch(e){status(e.message);}
 }
-async function openCaseStartPreview(id){
- try{selected=await cloud.api("case?id="+encodeURIComponent(id));const p=selected.preset;
- const host=document.getElementById("cloudPreviewContent");host.replaceChildren();
- const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;host.append(e);return e;};
- add("h2",p.name);
- for(const [label,text] of [["Szene",p.scene],["Sicherheit",p.safety],["Situation",p.situation||p.caseText||p.description],["Ausbildungsziel",p.trainingGoal],["SAMPLE(R)",Object.entries(p.sample||{}).filter(([,v])=>v).map(([k,v])=>k+": "+v).join("\n")],["OPQRST",Object.entries(p.opqrst||{}).filter(([,v])=>v).map(([k,v])=>k+": "+v).join("\n")],["Ausbilderhinweis",p.instructorText]])if(text){add("h3",label);add("p",text).style.whiteSpace="pre-wrap";}
- for(const img of (selected.images||[]).filter(img=>!Array.isArray(p.introImages)||p.introImages.includes(img.name))){const node=document.createElement("img");node.src=img.data;node.alt=p.imageTitles?.[img.name]||img.name;node.className="cloud-preview-image";host.append(node);}
- for(const sound of selected.sounds||[]){const audio=document.createElement("audio");audio.controls=true;audio.src=sound.data;host.append(audio);}
- add("h3","Fallvariante");const select=document.createElement("select");select.id="variantSelect";select.add(new Option("Standard",""));(p.variants||[]).forEach((v,i)=>select.add(new Option(v.name,String(i))));host.append(select);
- const purpose=document.createElement("select");purpose.id="trainingPurpose";for(const s of ["Übungsabend","RS-Prüfung","NFS-Prüfung","Freies Üben"])purpose.add(new Option(s,s));add("h3","Übungszweck");host.append(purpose);
- document.getElementById("cloudPreview").showModal();
- }catch(e){status(e.message);}
+function watchRoom(){
+ if(libraryClosed||!["1","2"].includes(cloud.room))return;
+ const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
+ librarySocket=new WebSocket(url);librarySocket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"&&m.data.audience==="control"){libraryRetry=0;updateRoom(m.data);}}catch{}};
+ librarySocket.onclose=()=>{if(!libraryClosed)reconnectTimer=setTimeout(watchRoom,Math.min(15000,1000*2**libraryRetry++));};
 }
-document.getElementById("closePreview").onclick=()=>document.getElementById("cloudPreview").close();
-document.getElementById("loadCase").onclick=async()=>{
- if(!selected||working)return;working=true;const button=document.getElementById("loadCase");button.disabled=true;
- try{const s=await cloud.api("state");if(["running","paused"].includes(s.phase))throw Error("Das laufende Training zuerst beenden.");
-  if(s.phase==="stopped"&&!confirm("Abgeschlossenen Trainingsstand durch den neuen Fall ersetzen? Exportiere zuvor die Dokumentation."))return;
-  const variant=document.getElementById("variantSelect").value;
-  const next=await cloud.api("action",{type:"load",version:s.version,caseId:selected.id,variantIndex:variant===""?null:Number(variant)});
-  await cloud.api("action",{type:"setup",version:next.version,purpose:document.getElementById("trainingPurpose").value});
-  cloud.go("remote.html",{preset:selected.id});
- }catch(e){status(e.message);document.getElementById("cloudPreview").close();}finally{working=false;button.disabled=false;}
-};
-reload();
+addEventListener("pagehide",()=>{libraryClosed=true;clearTimeout(reconnectTimer);librarySocket?.close();});
+addEventListener("pageshow",e=>{if(e.persisted){libraryClosed=false;reload();watchRoom();}});
+reload().then(()=>{if(roomState)watchRoom();});

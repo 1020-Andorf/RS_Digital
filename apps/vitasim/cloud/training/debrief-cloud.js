@@ -5,25 +5,7 @@ const params=new URLSearchParams(location.search),id=params.get("id"),cloud=wind
 if(!/^[a-f0-9-]{36}$/.test(id||""))throw Error("Archiv-ID fehlt");
 let archive,cat;
 const loaded=Promise.all([cloud.api("archive?id="+encodeURIComponent(id)),cloud.api("training-catalog")]).then(([a,c])=>{archive=a;cat=c;return a;});
-function sessionOf(a){
- const m=a.trainingMeta||{},p=a.caseDefinition||{};
- return {caseName:a.caseName,exercisePurpose:m.purpose||"",trainees:(m.participants||[]).map(x=>x.name),traineeRoles:(m.participants||[]).map(x=>x.role),caseDescription:[p.scene,p.safety,p.situation||p.caseText||p.description,p.instructorText].filter(Boolean).join("\n\n"),sample:p.sample||{},opqrst:p.opqrst||{},criticalAssessments:a.criticalAssessments||Object.fromEntries(Object.entries(a.assessments||{}).map(([k,v])=>[k,{...v,subpoints:Object.fromEntries((v.subpoints||[]).map(x=>[x,{level:"full"}]))}])),roleAssessments:a.roleAssessments,algorithmAssessments:a.algorithmAssessments||{},guided:a.guided||{}};
-}
-function sample(a){
- const h=a.vitalHistory||[],out=[],duration=a.elapsedMs||0;
- const curve=(f,c)=>c==="smooth"?f*f*(3-2*f):c==="fast"?1-Math.pow(1-f,2.7):c==="delayed"?Math.pow(f,2.4):f;
- const at=(e,t)=>{const v={...e.values,t:t/1000};for(const [k,tr] of Object.entries(e.transitions||{})){const f=Math.max(0,Math.min(1,(tr.elapsedMs+t-e.t)/tr.durationMs));v[k]=tr.start+(tr.target-tr.start)*curve(f,tr.curve);}return v;};
- const step=Math.max(1000,Math.ceil(duration/600/1000)*1000);
- for(let i=0;i<h.length;i++){
-  const e=h[i],end=h[i+1]?.t??(a.historyTruncated?e.t:duration);
-  out.push(at(e,e.t));for(let t=e.t+step;t<end;t+=step)out.push(at(e,t));if(end>e.t)out.push(at(e,end));
- }
- return out;
-}
-function analysisOf(a){
- const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text}))].sort((a,b)=>a.t-b.t);
- return {duration:a.elapsedMs/1000,startedAt:a.startedAt,endedAt:a.at,vitals:sample(a),events};
-}
+const {sessionOf,sample,analysisOf}=window.VitaReviewModel;
 const json=(x,status=200)=>new Response(JSON.stringify(x),{status,headers:{"Content-Type":"application/json"}});
 window.fetch=async (input,opts={})=>{
  const u=new URL(typeof input==="string"?input:input.url,location.href);
@@ -39,6 +21,7 @@ window.fetch=async (input,opts={})=>{
  }}catch(e){throw e;}
 };
 const el=(tag,text)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;return n;};
+const labels={feelings:"Gefühle",positives:"Was lief gut?",challenges:"Herausforderungen",clinical:"Klinische Reflexion",crm:"Teamarbeit / CRM",takeaway:"Lernpunkte"};
 const levels=[["unrated","Nicht bewertet"],["full","Vollständig"],["partial","Teilweise"],["none","Unvollständig"]];
 function select(value){const n=el("select");for(const [k,v] of levels){const o=el("option",v);o.value=k;n.append(o);}n.value=value||"unrated";return n;}
 function input(type,value,max){const n=el(type==="textarea"?"textarea":"input");if(type!=="textarea")n.type=type;n.value=value??"";if(type==="number"){n.min=0;n.max=max;n.step=1;}else n.maxLength=max;return n;}
@@ -64,7 +47,7 @@ function renderReport(){
  if(p&&archive.caseDefinition.caseMode==="algorithm"){host.replaceChildren();reportAlgorithm(host,p,exam);}
  else if(exam){const original=session.criticalAssessments;let out="";for(const role of ["PO","GO"]){session.criticalAssessments=session.roleAssessments?.[role]||(role==="PO"?original:{});renderCriticalAssessment();out+="<h3>"+role+"</h3>"+host.innerHTML;}session.criticalAssessments=original;host.innerHTML=out;}
  else renderCriticalAssessment();
- const refl=document.getElementById("cloudReflectionPrint");refl.replaceChildren();for(const [k,label] of Object.entries(labels)){refl.append(el("h3",label),el("p",archive.guided?.[k]||"–"));}
+ const refl=document.getElementById("cloudReflectionPrint");refl.replaceChildren();if(archive.guided?.diagnosisLevel){refl.append(el("h3","Verdachtsdiagnose"),el("p",(levels.find(([l])=>l===archive.guided.diagnosisLevel)?.[1]||"Offen")+" · "+(archive.guided.diagnosisComment||"")));}for(const [k,label] of Object.entries(labels)){refl.append(el("h3",label),el("p",archive.guided?.[k]||"–"));}
 }
 async function initialize(){
  await loaded;renderReport();

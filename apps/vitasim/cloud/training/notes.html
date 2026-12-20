@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notizansicht | RS-Ausbildung</title><link rel="stylesheet" href="/training/notes.css"></head>
+<body><main class="notes-shell">
+<header class="notes-head"><div><p id="notesRoom"></p><h1>Notizansicht</h1></div><div class="notes-actions"><button type="button" id="notesBack">Fallbibliothek</button><button type="button" id="notesControl" disabled>Zur Steuerung</button></div></header>
+<section class="notes-status"><div><strong id="notesCase">Trainingsraum wird geladen …</strong><p id="notesStatus" role="status">Verbindung wird aufgebaut …</p></div><span id="notesClock"></span></section>
+<div class="notes-grid">
+<section class="notes-card"><h2>Notiz hinzufügen</h2><form id="notesForm"><label for="notesText">Beobachtung</label><textarea id="notesText" maxlength="500" rows="7" required placeholder="Beobachtung zum laufenden Training …"></textarea><div class="notes-actions"><button id="notesClear" type="button">Leeren</button><button id="notesSubmit" type="submit" disabled>Notiz speichern</button></div><p id="notesError" role="alert"></p></form></section>
+<section class="notes-card"><h2>Gemeinsamer Verlauf</h2><ol id="notesTimeline" class="notes-timeline"></ol><p id="notesEmpty">Noch keine Einträge.</p></section>
+</div></main><script src="/training/shared.js"></script><script src="/training/notes.js"></script></body></html>

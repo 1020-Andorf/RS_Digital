@@ -114,3 +114,35 @@ test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",asyn
  assert.deepEqual(rec.images,builtin.images);assert.equal(rec.preset.extraField.keep,true);
  assert.equal((await req("1","case-save",{token:c,method:"POST",body:{...save,expectedRevision:0,images:[]}})).status,400);
 });
+
+
+test("Start aus Fallvorschau ist atomar, nutzt den Katalog und bewahrt das Archiv",async()=>{
+ const token=await issue(env,"1","control");
+ const call=async(cmd)=>req("1","action",{token,method:"POST",body:cmd});
+ let s=await (await req("1","state",{token})).json();
+ if(["running","paused"].includes(s.phase))s=await (await call({type:"stop",version:s.version})).json();
+ const old=s;
+ const cmd={type:"startCase",version:s.version,caseId:"anaphylaxie",variantIndex:null,purpose:"RS-Prüfung",participants:[{name:"Test PO",role:"PO"},{name:"Test GO",role:"GO"}]};
+ assert.equal((await call({...cmd,variantIndex:999})).status,400);
+ assert.equal((await (await req("1","state",{token})).json()).runId,old.runId);
+ const r=await call(cmd);assert.equal(r.status,200);s=await r.json();assert.equal(s.phase,"running");assert.equal(s.caseId,"anaphylaxie");assert.equal(s.trainingMeta.purpose,"RS-Prüfung");assert.equal(s.trainingMeta.participants[1].role,"GO");assert.notEqual(s.runId,old.runId);
+ assert.equal((await call({...cmd,version:s.version})).status,409);
+ if(old.phase==="stopped")assert.equal((await req("1","archive?id="+old.runId,{token})).status,200);
+});
+
+
+test("RS-Prüfungsbeispiele: explizite Freigabe, alte Bezeichnung und Widerruf",async()=>{
+ const token=await issue(env,"1","control");
+ const list=async()=>await (await req("1","cases",{token})).json();
+ const initial=await list();
+ assert.equal(initial.find(x=>x.id==="anaphylaxie").rsExamExample,true);
+ assert.equal(initial.find(x=>x.id==="asthma").rsExamExample,false);
+ const rec=await (await req("1","case?id=asthma",{token})).json();
+ const p={...rec.preset,id:"exam-flag-test",name:"Neues Szenario",rsExamExample:true};
+ const save=async(preset,expectedRevision)=>req("1","case-save",{token,method:"POST",body:{preset,images:rec.images,sounds:rec.sounds,expectedRevision}});
+ const created=await save(p,null);assert.equal(created.status,200);const row=await created.json();
+ assert.equal((await list()).find(x=>x.id===p.id).rsExamExample,true);
+ assert.equal((await save({...p,rsExamExample:"true"},row.revision)).status,400);
+ const saved=await save({...p,name:"Fall – Prüfungsbeispiel",rsExamExample:false},row.revision);assert.equal(saved.status,200);
+ assert.equal((await list()).find(x=>x.id===p.id).rsExamExample,false);
+});

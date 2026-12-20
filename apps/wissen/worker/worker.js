@@ -13,7 +13,7 @@ export default {
    if(url.pathname==="/articles"&&request.method==="GET")return json(await getJson(env,"data/articles.json"),200,cors);
    const m=url.pathname.match(/^\/content\/(articles|abcde|differential|skills|news|algorithms|changes|events|guide|materials|meetings|knowledgeModules|organSystems|literatureCategories)$/);
    if(m&&request.method==="GET")return json(await getJson(env,`data/${m[1]}.json`),200,cors);
-   if(url.pathname==="/auth"&&request.method==="POST"){const body=await request.json().catch(()=>({}));return (await validPin(String(body.pin||""),env.ADMIN_PIN_SHA256))?json({ok:true},200,cors):json({error:"PIN ungültig"},401,cors);}
+   if(url.pathname==="/auth"&&request.method==="POST"){const body=await request.json().catch(()=>({}));return (await editorAllowed(request,env,String(body.pin||"")))?json({ok:true},200,cors):json({error:"PIN ungültig"},401,cors);}
    const rsvp=url.pathname.match(/^\/events\/rsvp\/([^/]+)$/);
    if(rsvp&&request.method==="POST"){
     const id=decodeURIComponent(rsvp[1]);const body=await request.json().catch(()=>({}));const clientId=String(body.clientId||"").trim(),name=String(body.name||"").trim();
@@ -45,54 +45,54 @@ export default {
     return json({ok:true,id},201,cors);
    }
    if(url.pathname==="/admin/feedback"&&request.method==="GET"){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     if(!feedbackAvailable(env))return json({error:'Feedback-Speicher nicht eingerichtet'},503,cors);
     const {entries,cursor,list_complete}=await feedbackEntries(env);return json({items:entries.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)),cursor,list_complete},200,cors);
    }
    const feedbackStatus=url.pathname.match(/^\/admin\/feedback\/([a-z0-9-]+)$/);
    if(feedbackStatus&&request.method==='PATCH'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     if(!feedbackAvailable(env))return json({error:'Feedback-Speicher nicht eingerichtet'},503,cors);
     const key='feedback:'+feedbackStatus[1],old=await feedbackRead(env,key);if(!old)return json({error:'Nicht gefunden'},404,cors);
     const body=await request.json().catch(()=>({}));if(!['offen','in Bearbeitung','erledigt'].includes(body.status))return json({error:'Ungültiger Status'},400,cors);
     await feedbackWrite(env,key,{...old,status:body.status});return json({ok:true},200,cors);
    }
    if(url.pathname==='/admin/history'&&request.method==='GET'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     const name=url.searchParams.get('name');if(!allowedContent(name))return json({error:'Ungültiger Bereich'},400,cors);
     const file=`data/${name}.json`;if(env.CONTENT_DB)return json({items:await store.listHistory(env,file)},200,cors);const path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/commits?path=${encodeURIComponent(contentPath(env,file))}&per_page=30`;
     const commits=await(await gh(env,path)).json();return json({items:commits.map(x=>({sha:x.sha,date:x.commit?.committer?.date||'',message:x.commit?.message||''}))},200,cors);
    }
    if(url.pathname==='/admin/restore'&&request.method==='POST'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     const b=await request.json().catch(()=>({}));if(!allowedContent(b.name)||!/^[a-f0-9]{40}$/.test(String(b.sha||'')))return json({error:'Ungültige Version'},400,cors);
     const file=`data/${b.name}.json`,old=await getJsonAt(env,file,b.sha),cur=await getJson(env,file,true);
     if(!Array.isArray(old))return json({error:'Ungültige historische Daten'},422,cors);
     await putJson(env,file,old,cur.sha,`Wiederherstellung ${b.name} aus ${b.sha}`);return json({ok:true},200,cors);
    }
    if(url.pathname==='/admin/backup'&&request.method==='POST'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     if(!env.CONTENT_DB&&!env.BACKUPS)return json({error:'Backup-Speicher fehlt'},503,cors);
     const info=await backupNow(env);return json({ok:true,...info},200,cors);
    }
    if(url.pathname==='/admin/backup-status'&&request.method==='GET'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     if(env.CONTENT_DB)return json(await store.backupStatus(env),200,cors);
     if(!env.BACKUPS)return json({configured:false},200,cors);
     const objects=await env.BACKUPS.list({prefix:'ost1020/',limit:20});return json({configured:true,items:objects.objects.map(o=>({key:o.key,uploaded:o.uploaded,size:o.size}))},200,cors);
    }
    if(url.pathname==="/admin/backup-download"&&request.method==="GET"&&env.CONTENT_DB){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     return json(await store.downloadBackup(env,url.searchParams.get("key")),200,cors);
    }
    if(url.pathname==='/admin/review'&&request.method==='GET'){
-    if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     const [algs,changes]=await Promise.all([getJson(env,'data/algorithms.json'),getJson(env,'data/changes.json')]);
     const items=[...algs.map(x=>({...x,_type:'algorithms'})),...changes.map(x=>({...x,_type:'changes'}))].map(x=>({id:x.id,title:x.title,type:x._type,lastReviewed:x.lastReviewed||'',reviewDue:x.reviewDue||'',reviewOwner:x.reviewOwner||'',source:x.source||''}));
     return json({items},200,cors);
    }
    if(url.pathname==="/media"&&request.method==="POST"){
-    if(!(await validPin(request.headers.get("X-Admin-Pin")||"",env.ADMIN_PIN_SHA256)))return json({error:"Unauthorized"},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:"Unauthorized"},401,cors);
     const body=await request.json();const rawName=String(body.name||"datei").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);const data=String(body.data||"");
     if(!data)return json({error:"Datei fehlt"},400,cors);if(data.length>28_000_000)return json({error:"Datei zu groß (max. ca. 20 MB)"},413,cors);
     if(env.CONTENT_DB){const id=await store.saveMedia(env,rawName,data),publicUrl=new URL("/api/wissen/media/"+id,env.ALLOWED_ORIGIN).href;return json({ok:true,url:publicUrl,rawUrl:publicUrl,path:id},200,cors);}
@@ -101,7 +101,7 @@ export default {
     return json({ok:true,url:publicUrl,rawUrl,path:file},200,cors);
    }
    if(url.pathname==="/articles"&&(request.method==="POST"||request.method==="PUT")){
-    if(!(await validPin(request.headers.get("X-Admin-Pin")||"",env.ADMIN_PIN_SHA256)))return json({error:"Unauthorized"},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:"Unauthorized"},401,cors);
     const article=await request.json();if(!article.title)return json({error:"Titel fehlt"},400,cors);
     const cur=await getJson(env,"data/articles.json",true);let items=cur.items;
     if(article.featured)items=items.map(x=>({...x,featured:false}));
@@ -109,11 +109,11 @@ export default {
     await putJson(env,"data/articles.json",items,cur.sha,`Literatur: ${article.title}`);return json({ok:true},200,cors);
    }
    if(url.pathname.startsWith("/articles/")&&request.method==="DELETE"){
-    if(!(await validPin(request.headers.get("X-Admin-Pin")||"",env.ADMIN_PIN_SHA256)))return json({error:"Unauthorized"},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:"Unauthorized"},401,cors);
     const id=decodeURIComponent(url.pathname.split("/").pop());const cur=await getJson(env,"data/articles.json",true);const items=cur.items.filter(x=>x.id!==id);await putJson(env,"data/articles.json",items,cur.sha,`Literatur löschen: ${id}`);return json({ok:true},200,cors);
    }
    if(m&&request.method==="PUT"){
-    if(!(await validPin(request.headers.get("X-Admin-Pin")||"",env.ADMIN_PIN_SHA256)))return json({error:"Unauthorized"},401,cors);
+    if(!(await editorAllowed(request,env)))return json({error:"Unauthorized"},401,cors);
     const next=await request.json();const cur=await getJson(env,`data/${m[1]}.json`,true);await putJson(env,`data/${m[1]}.json`,next,cur.sha,`Wissenssammlung: ${m[1]} aktualisiert`);return json({ok:true},200,cors);
    }
    return json({error:"Not found"},404,cors);
@@ -121,6 +121,11 @@ export default {
  }
 }
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}})}
+// The platform supplies EDITOR_EMAIL only after validating its Access session and redaktion grant.
+async function editorAllowed(request,env,pin=request.headers.get("X-Admin-Pin")||""){
+ if(env.PLATFORM_MODE===true)return typeof env.EDITOR_EMAIL==="string"&&env.EDITOR_EMAIL.length>0;
+ return validPin(pin,env.ADMIN_PIN_SHA256);
+}
 async function validPin(pin,expected){if(!expected)return false;const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin));const h=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");return h===expected}
 async function gh(env,path,init={}){const r=await fetch(`https://api.github.com${path}`,{...init,headers:{"Authorization":`Bearer ${env.GITHUB_TOKEN}`,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"ost-1020-wissenssammlung",...(init.headers||{})}});if(!r.ok)throw new Error(`GitHub API ${r.status}: ${await r.text()}`);return r}
 function contentPath(env,file){const prefix=String(env.CONTENT_PREFIX||"").replace(/^\/+|\/+$/g,"");if(prefix&&!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(prefix))throw Error("Ungültiger Inhaltspfad");return prefix?prefix+"/"+file:file;}

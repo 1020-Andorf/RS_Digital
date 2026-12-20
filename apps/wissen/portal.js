@@ -356,16 +356,18 @@
     }
     catch (e) { } return clone(D.articles || []); }
     async function save(name, data) {
-        localStorage.setItem(LS + name, JSON.stringify(data));
+        if(!window.WISSEN_PLATFORM_AUTH)localStorage.setItem(LS + name, JSON.stringify(data));
         if (API) {
             try {
                 const pin = sessionStorage.getItem('ost1020-editor-pin') || '';
                 const url = `${API}/content/${name}`;
                 const r = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': pin }, body: JSON.stringify(data) });
-                if (r.status === 401) {
+                if (r.status === 401 || r.status === 403) {
                     sessionStorage.removeItem('ost1020-editor-pin');
+                    sessionStorage.removeItem('ost1020-edit-unlocked');ost576SyncEdit();
                     throw new Error('PIN abgelaufen oder ungültig');
                 }
+                if(r.ok&&window.WISSEN_PLATFORM_AUTH)localStorage.setItem(LS + name, JSON.stringify(data));
                 return r.ok;
             }
             catch (e) { }
@@ -1407,6 +1409,14 @@
     let ost574Decorating=false;
     function ost574MatchesTitle(rec, title){return String(rec?.title || rec?.name || '').trim() === title.trim();}
     async function ost574Pin(){
+      if(window.WISSEN_PLATFORM_AUTH){
+        if(await verifyEditorPin('')){sessionStorage.setItem('ost1020-editor-pin','platform-session');return true;}
+        sessionStorage.removeItem('ost1020-editor-pin');sessionStorage.removeItem('ost1020-edit-unlocked');ost576SyncEdit();
+        const account=await fetch('/account-status',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+        if(account&&!account.loggedIn){if(confirm('Zum Bearbeiten bitte am Hauptportal anmelden. Jetzt anmelden?'))location.href='/login';}
+        else alert(account?'Für dieses Konto fehlt die Redaktionsfreigabe.':'Anmeldung konnte nicht geprüft werden.');
+        return false;
+      }
       let pin=sessionStorage.getItem('ost1020-editor-pin')||'';
       if(pin && await verifyEditorPin(pin)) return true;
       pin=prompt('Redaktions-PIN eingeben:')||'';
@@ -1777,12 +1787,7 @@
         }
         async function editArticle(item, part = "all", causeIndex = 0){
             let host=$('[data-ost570-editor]',out);
-            let pin=sessionStorage.getItem('ost1020-editor-pin') || '';
-            if(!pin || !await verifyEditorPin(pin)){
-                pin=prompt('Redaktions-PIN eingeben:') || '';
-                if(!pin || !await verifyEditorPin(pin)){alert('PIN nicht korrekt oder Eingabe abgebrochen.');return;}
-                sessionStorage.setItem('ost1020-editor-pin',pin);
-            }
+            if(!await ost574Pin())return;
             const current=item.value;
             const toneLabels={info:'Blau',danger:'Rot',amber:'Gelb',blue:'Hellblau',success:'Grün',plain:'Weiß'};
             const toneOptions=(selected='info')=>`<label class="ost573-tone-picker">Fensterfarbe<select data-ost573-tone>${Object.entries(toneLabels).map(([val,label])=>`<option value="${val}" ${selected===val?'selected':''}>${label}</option>`).join('')}</select></label>`;
@@ -2014,12 +2019,7 @@
     // ------------------------------------------------------------------------
     // Gemeinsame In-situ-Bearbeitung für strukturierte Datensätze (Titel + Freitext).
     async function ost573EditCard(card, store, id, textField, rerender){
-        let pin=sessionStorage.getItem('ost1020-editor-pin') || '';
-        if(!pin || !await verifyEditorPin(pin)){
-            pin=prompt('Redaktions-PIN eingeben:') || '';
-            if(!pin || !await verifyEditorPin(pin)){alert('PIN ungültig.');return;}
-            sessionStorage.setItem('ost1020-editor-pin',pin);
-        }
+        if(!await ost574Pin())return;
         const data=await get(store), idx=data.findIndex(x=>String(x.id)===String(id));
         if(idx<0){alert('Datensatz nicht gefunden.');return;}
         card.open=true;
@@ -3256,9 +3256,10 @@
     // Redaktion (inkl. Cloudflare-Speicherung)
     // ------------------------------------------------------------------------
     async function editor() {
-        const gate = async () => { const pin = sessionStorage.getItem('ost1020-editor-pin') || ''; if (pin && await verifyEditorPin(pin))
+        const gate = async () => { if(window.WISSEN_PLATFORM_AUTH){if(await verifyEditorPin('')){sessionStorage.setItem('ost1020-editor-pin','platform-session');return true;}return false;} const pin = sessionStorage.getItem('ost1020-editor-pin') || ''; if (pin && await verifyEditorPin(pin))
             return true; return false; };
         if (!(await gate())) {
+            if(window.WISSEN_PLATFORM_AUTH){$('[data-main]').innerHTML='<section class="pin-box"><h2>Redaktionsfreigabe erforderlich</h2><a href="/wissen/">Zurück zu Wissen</a></section>';return;}
             $('[data-main]').innerHTML = `<section class="pin-box editor-gate"><div class="pin-symbol">${ostIcon('lock')}</div><h2>Redaktion</h2><p>PIN eingeben, um Inhalte zu bearbeiten.</p><label class="ost-visually-hidden" for="editor-pin">PIN</label><input id="editor-pin" type="password" inputmode="numeric" data-pin placeholder="PIN"><div class="actions"><button class="btn primary" data-unlock>Entsperren</button><a class="btn" href="index.html">Abbrechen</a></div><div class="pin-status" data-pin-status></div></section>`;
             const attempt = async () => { const v = $('[data-pin]').value.trim(); if (!v)
                 return; const st = $('[data-pin-status]'); st.textContent = 'Prüfe …'; if (await verifyEditorPin(v)) {
@@ -3942,6 +3943,7 @@
     // Anwendungsstart und Routing
     // ------------------------------------------------------------------------
     async function init() {
+        if(window.WISSEN_PLATFORM_AUTH&&ost576IsEditing()&&!await verifyEditorPin('')){sessionStorage.removeItem('ost1020-edit-unlocked');sessionStorage.removeItem('ost1020-editor-pin');}
         ost576SyncEdit();
         if (academyActive) {
             chrome();

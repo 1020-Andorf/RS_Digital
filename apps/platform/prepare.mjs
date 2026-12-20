@@ -1,6 +1,6 @@
 // Build private static assets only. Never copy secrets, config, raw data exports or backend code.
 import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync,statSync} from "node:fs";
-import {join,dirname} from "node:path";
+import {join,dirname,basename} from "node:path";
 import {fileURLToPath} from "node:url";
 import {execFileSync} from "node:child_process";
 const root=dirname(fileURLToPath(import.meta.url)),apps=dirname(root),out=join(root,"dist");
@@ -8,20 +8,36 @@ execFileSync(process.execPath,[join(apps,"vitasim/cloud/prepare-training.mjs")],
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
 cpSync(join(root,"public"),out,{recursive:true});
 const copy=(from,to)=>{mkdirSync(dirname(to),{recursive:true});cpSync(from,to,{recursive:true});};
-const nav=current=>'<nav class="rs-platform-nav" aria-label="RS Digital Plattform"><a href="/">RS Digital</a><a href="/vitasim/"'+(current==="vitasim"?' aria-current="page"':'')+'>VitaSim</a><a href="/wissen/"'+(current==="wissen"?' aria-current="page"':'')+'>Wissen</a><a href="/pruefung/" data-rs-exam hidden'+(current==="pruefung"?' aria-current="page"':'')+'>Prüfung</a><a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></nav>';
+const nav=(current,file)=>{
+ const item=(key,href,label,extra="")=>`<a href="${href}"${extra}${current===key?' aria-current="page"':''}>${label}</a>`;
+ const knowledgeItems=[["index.html","Start"],["wissen.html","Wissen &amp; Lernen"],["lehrmeinung.html","Lehrmeinung"]];
+ if(file==="administration.html")knowledgeItems.push(["administration.html","Verwaltung"]);
+ const sub=current==="praxis"?'<div class="rs-knowledge-subnav" role="navigation" aria-label="Praxisanleiter Untermenü"><a href="/praxisanleiter/">Start</a><a href="/praxisanleiter/?tab=checklisten">Übungschecklisten</a><a href="/praxisanleiter/?tab=simulation">VitaSim · Bedienungsanleitung</a><a href="/praxisanleiter/?tab=skills">Skilltraining in der Ausbildung</a></div>':current==="wissen"?`<div class="rs-knowledge-subnav" role="navigation" aria-label="Wissen Untermenü">${knowledgeItems.map(([path,label])=>`<a href="/wissen/${path}"${file===path?' aria-current="page"':''}>${label}</a>`).join("")}</div>`:"";
+ return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><span data-rs-account hidden></span><a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></div></div>${sub}</nav>`;
+};
 function withNav(file,current,change=x=>x){
- let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current));writeFileSync(file,s);
+ let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)));writeFileSync(file,s);
 }
+withNav(join(out,"index.html"),"home");
 const vs=join(apps,"vitasim/cloud/public");
 for(const name of ["index.html","app.js","style.css","training-panel.js"])copy(join(vs,name),join(out,"vitasim",name));
 copy(join(vs,"training"),join(out,"training"));
-withNav(join(out,"vitasim/index.html"),"vitasim",s=>s.replace('href="/style.css"','href="/vitasim/style.css"').replace('src="/app.js"','src="/vitasim/app.js"').replace('<label>Rolle<select id="role">','<label hidden>Rolle<select id="role">').replace('<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>','<label>Zahlencode<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required autocomplete="off"></label>').replace('Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.','Wähle einen Trainingsraum und gib den Zahlencode ein.').replace("VitaSim Cloud – Pilot","VitaSim | RS Digital"));
-for(const name of readdirSync(join(out,"training")).filter(x=>x.endsWith(".html")))withNav(join(out,"training",name),"vitasim",s=>s.replace('href="/library.html"','href="/vitasim/"'));
+// Preserve the diagnostic/archiving pilot underneath the original Pi entry menu.
+copy(join(out,"vitasim/index.html"),join(out,"vitasim/tools.html"));
+withNav(join(out,"vitasim/tools.html"),"vitasim",s=>s.replace('href="/style.css"','href="/vitasim/style.css"').replace('src="/app.js"','src="/vitasim/app.js"').replace('<label>Rolle<select id="role">','<label hidden>Rolle<select id="role">').replace('<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>','<label>Zahlencode<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required autocomplete="off"></label>').replace('Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.','Wähle einen Trainingsraum und gib den Zahlencode ein.').replace("VitaSim Cloud – Pilot","Szenarientrainings | RS-Ausbildung").replaceAll(">VitaSim<",">Szenarientrainings<").replace("RS Digital · Cloud-Pilot","RS-Ausbildung · Cloud-Pilot").replace("Original VitaSim-Fernbedienung öffnen","Fernbedienung öffnen").replace("VitaSim Cloud-Pilot · Kernfunktionen","Szenarientrainings · Kernfunktionen"));
+copy(join(apps,"vitasim/cloud/training/entry.html"),join(out,"vitasim/index.html"));
+copy(join(apps,"vitasim/cloud/training/entry.css"),join(out,"vitasim/entry.css"));
+copy(join(vs,"training/home.js"),join(out,"vitasim/home.js"));
+withNav(join(out,"vitasim/index.html"),"vitasim");
+for(const name of readdirSync(join(out,"training")).filter(x=>x.endsWith(".html")))withNav(join(out,"training",name),"vitasim",s=>s.replace('href="/library.html"','href="/vitasim/"').replace(/<title>([^<]*)<\/title>/i,(_,t)=>'<title>'+t.replace(/VitaSim/g,'Szenarientrainings')+'</title>'));
 const w=join(apps,"wissen");
 for(const name of readdirSync(w))if(/\.(html|css|js)$/.test(name)||["assets","data"].includes(name))copy(join(w,name),join(out,"wissen",name));
-writeFileSync(join(out,"wissen/config.js"),'window.WISSEN_API_URL = "/api/wissen";\n');
-for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen");
+writeFileSync(join(out,"wissen/config.js"),'window.WISSEN_API_URL = "/api/wissen";\nwindow.WISSEN_PLATFORM_AUTH = true;\n');
+copy(join(out,"wissen/praxisanleiter.html"),join(out,"praxisanleiter/index.html"));
+rmSync(join(out,"wissen/praxisanleiter.html"));
+withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<head><base href="/wissen/">').replace(/<title>[^<]*<\/title>/i,'<title>Praxisanleiter | RS-Ausbildung</title>').replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge data-rs-practice'));
+for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen",s=>s.replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge'));
 const exam=join(apps,"pruefung/public");
-for(const name of ["index.html","app.js","style.css","questions-media"])copy(join(exam,name),join(out,"pruefung",name));
-withNav(join(out,"pruefung/index.html"),"pruefung",s=>s.replace('href="/style.css"','href="/pruefung/style.css"').replace('src="/app.js"','src="/pruefung/app.js"').replace('href="/cdn-cgi/access/logout"','href="/logout"'));
+for(const name of ["index.html","app.js","style.css","platform-theme.css","questions-media"])copy(join(exam,name),join(out,"pruefung",name));
+withNav(join(out,"pruefung/index.html"),"pruefung",s=>s.replace('<body>','<body data-rs-exam-page>').replace('<header>','<header class="exam-legacy-header">').replace('href="/style.css"','href="/pruefung/style.css"><link rel="stylesheet" href="/pruefung/platform-theme.css"').replace('src="/app.js"','src="/pruefung/app.js"').replace('href="/cdn-cgi/access/logout"','href="/logout"'));
 console.log("Plattform-Assets erzeugt: Portal, VitaSim, Wissen und Prüfung");

@@ -1,0 +1,18 @@
+/* Only the centrally integrated examination application. Original standalone assets stay unchanged. */
+:root:has(body[data-rs-exam-page]){background:#edf4f8;color:#173955}
+body[data-rs-exam-page] .exam-legacy-header{display:none!important}
+body[data-rs-exam-page] main{max-width:1500px;margin:18px auto;padding:0 clamp(16px,3vw,34px) 48px}
+body[data-rs-exam-page] .panel{border:1px solid #d5e0e7;border-radius:20px;box-shadow:0 10px 24px #1739550b;padding:clamp(16px,2vw,28px);background:white}
+body[data-rs-exam-page] h2{font-weight:800;letter-spacing:-.025em;color:#12324a}
+body[data-rs-exam-page] .home-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px;padding:0 0 14px;border-bottom:1px solid #dae4eb}
+body[data-rs-exam-page] .home-tabs button{border:1px solid #d4e1e9;background:#f0f5f8;color:#173955;border-radius:10px;padding:11px 16px}
+body[data-rs-exam-page] .home-tabs button.active{background:#dceaf2;color:#176a84;border-color:#a9c5d5}
+body[data-rs-exam-page] .session-card{border:1px solid #d1dfe8;border-radius:15px;box-shadow:0 4px 12px #16395509}
+body[data-rs-exam-page] .session-card:hover{border-color:#168177}
+body[data-rs-exam-page] input,body[data-rs-exam-page] select{border-radius:9px}
+body[data-rs-exam-page] .footnote{color:#60798b}
+@media print{body[data-rs-exam-page] main{max-width:none;padding:0}}
+/* Retain selected appointment context, without repeating identity or login. */
+body[data-rs-exam-page]:has(#workspace:not([hidden])) .exam-legacy-header{display:block!important;background:transparent;color:#12324a;max-width:1500px;margin:12px auto 0;padding:0 clamp(16px,3vw,34px)}
+body[data-rs-exam-page] .exam-legacy-header h1,body[data-rs-exam-page] .exam-legacy-header .account-actions{display:none!important}
+body[data-rs-exam-page] .exam-legacy-header #context{color:#12324a;font-size:clamp(20px,2vw,28px);font-weight:800;margin:0}

@@ -27,7 +27,7 @@ function knowledgeWrite(p,method){
  return true;
 }
 function knowledgeEnv(env){
- const out={CONTENT_DB:env.WISSEN_DB,BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
+ const out={PLATFORM_MODE:true,CONTENT_DB:env.WISSEN_DB,BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
  for(const k of ["ADMIN_PIN_SHA256","FEEDBACK_SALT"])out[k]=env["WISSEN_"+k];
  return out;
 }
@@ -131,6 +131,8 @@ export function createRouter({identity,exam,knowledge}){
    if(p==="/"&&u.searchParams.get("resume")==="control"&&validRoom(u.searchParams.get("room")))return redirect("/vitasim/"+u.search);
    if(p==="/vitasim")return redirect("/vitasim/");
    if(p==="/wissen")return redirect("/wissen/");
+   if(p==="/praxisanleiter"||p==="/wissen/praxisanleiter.html")return redirect("/praxisanleiter/"+u.search);
+   if(p==="/praxisanleiter/"||p==="/praxisanleiter/index.html")return secureAsset(await env.ASSETS.fetch(pathRequest(req,"/praxisanleiter/index.html")));
    if(p==="/pruefung")return redirect("/pruefung/");
    const r=p.match(/^\/api\/room\/([12])\/([a-z-]+)$/);
    if(r){
@@ -143,7 +145,7 @@ export function createRouter({identity,exam,knowledge}){
     return response;
    }
    if(p.startsWith("/vitasim/")||p.startsWith("/training/")){
-    const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js"];
+    const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
     if(!loginAssets.includes(p)&&!await validTicket(req,env,"1")&&!await validTicket(req,env,"2"))return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));
    }
@@ -153,7 +155,7 @@ export function createRouter({identity,exam,knowledge}){
     if(knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
     const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;
     if(!e.CONTENT_DB)return error("Wissensdatenbank fehlt",503);
-    const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");
+    const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");h.delete("X-Admin-Pin");
     return await knowledge.fetch(pathRequest(req,sub,h),e,ctx);
    }
    if(p.startsWith("/wissen/")){
@@ -168,7 +170,7 @@ export function createRouter({identity,exam,knowledge}){
     const scoped={...env,ASSETS:{fetch:request=>env.ASSETS.fetch(pathRequest(request,"/pruefung"+(new URL(request.url).pathname==="/"?"/index.html":new URL(request.url).pathname)))}};
     return await exam.fetch(pathRequest(sessionRequest(req),path),scoped,ctx);
    }
-   if(["/","/index.html","/style.css","/app.js","/rs-nav.css","/rs-nav.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
+   if(["/","/index.html","/style.css","/rs-nav.css","/rs-nav.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
    return error("Nicht gefunden",404);
   }catch(e){return error(e.status?e.message:"Plattform nicht verfügbar",e.status||500);}
  },async scheduled(event,env,ctx){if(env.WISSEN_DB)await knowledge.scheduled(event,knowledgeEnv(env),ctx);}};

@@ -26,6 +26,10 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  for(const file of ["academy.css","style.css","pin-unified.css","typography-unified.css"])assert.deepEqual(readFileSync(new URL("../public/training/"+file,import.meta.url)),readFileSync(new URL("../../app/public/"+file,import.meta.url)));
  const editor=readFileSync(new URL("../public/training/editor.html",import.meta.url),"utf8");
  assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
+ assert.doesNotMatch(editor,/id="measureReactionConfigRows"/);
+ assert.match(editor,/Szenarientrainings · Falleditor/);
+ const library=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
+ assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
 });
 
@@ -34,7 +38,7 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  const els=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{value:"",style:{},options:[],addEventListener(){},removeEventListener(){},replaceChildren(){},closest(){return null},querySelectorAll(){return[]},querySelector(){return null}}]));
  // VM smoke test: execute the real inline startup script with minimal DOM stubs.
  // This detects initialization errors; it does not replace a real browser test.
- const preset={id:"testfall",name:"Testfall",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
+ const preset={id:"testfall",name:"Testfall",rsExamExample:true,values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
  const context=createContext({location:{search:"?room=1&id=testfall"},URLSearchParams,Option:class{},CSS:{escape:x=>x},window:{VitaCloud:{authorize:async()=>true,api:async endpoint=>endpoint==="training-catalog"?{measures:{measures:[]},algorithms:{paths:[]}}:{preset,images:[],sounds:[],revision:3}}},document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
  const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  assert.equal(inline.length,1);
@@ -48,6 +52,9 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  const collected=runInContext("collectPreset()",context);
  assert.equal(collected.autoTriggers[0].action.event,"custom:0");
  assert.equal(collected.eventCards[0].hidden,true);
+ assert.equal(collected.measureReactions.EKG.better.event,"custom:0");
+ assert.equal(collected.rsExamExample,true);
+ els.get("cloudExamExample").checked=false;assert.equal(runInContext("collectPreset().rsExamExample",context),false);
 
 });
 
@@ -58,4 +65,42 @@ test("Original-Remote wird aus VitaSim erzeugt und alle lokalen Skripte und Styl
  assert.match(h,/id="vitalsGrid"/);assert.match(h,/id="trainerWorkspace"/);assert.match(h,/id="remoteGradientSeconds"/);assert.doesNotMatch(h,/src="[^"]*device-client\.js"/);
  for(const [,url] of h.matchAll(/(?:src|href)="\/training\/([^"]+)"/g)){const path=url.split("?")[0];const file=readFileSync(new URL(path,root),"utf8");if(path.endsWith(".js"))new Script(file,{filename:path});}
  for(const [,script] of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(script);
+});
+
+
+test("Pi-Vorschau startet genau einmal mit gewählter Variante, Zweck und Rollen",async()=>{
+ const root=new URL("../public/training/",import.meta.url);
+ const calls=[],go=[],nodes=new Map();
+ const node=()=>({value:"",textContent:"",innerHTML:"",classList:{add(){},remove(){},toggle(){}},style:{},setAttribute(){},addEventListener(){},focus(){}});
+ const doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
+ const p={...CASES.normal,id:"normal",name:"Testfall",scene:"Test",introImages:["one.png","two.png"],variants:[{name:"Variante"}]};
+ const ctx=createContext({document:doc,window:{confirm:()=>true,scrollTo(){}},esc:s=>String(s??""),status(){},cloud:{api:async(endpoint,cmd)=>{calls.push([endpoint,cmd]);if(endpoint.startsWith("case?"))return{preset:p,images:[{name:"one.png",data:"data:image/png;base64,aa"},{name:"two.png",data:"data:image/png;base64,bb"}]};if(endpoint==="state")return{phase:"idle",version:7};return{phase:"running"};},go:(...a)=>go.push(a)}});
+ for(const f of ["case-start-ui.js","case-start.js"])runInContext(readFileSync(new URL(f,root),"utf8"),ctx);
+ await runInContext('openCaseStartPreview("normal")',ctx);
+ assert.equal(calls.length,1);assert.match(doc.getElementById("caseStartBody").innerHTML,/Ausbilder-Cockpit/);
+ assert.equal(doc.getElementById("caseStartRemote").disabled,true);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);
+ runInContext("caseStartNext()",ctx);
+ doc.getElementById("caseStartVariant").value="0";doc.getElementById("caseStartPurpose").value="RS-Prüfung";doc.getElementById("caseStartName1").value="Test PO";doc.getElementById("caseStartRole1").value="PO";doc.getElementById("caseStartRole2").value="GO";
+ await runInContext("launchCaseStart()",ctx);
+ assert.equal(calls.length,3);assert.equal(calls[2][1].type,"startCase");assert.equal(calls[2][1].variantIndex,0);assert.equal(calls[2][1].purpose,"RS-Prüfung");assert.equal(calls[2][1].participants[0].name,"Test PO");assert.equal(go[0][0],"remote.html");
+});
+
+
+test("Fallbibliothek filtert Prüfungsbeispiele ohne Verlust der Szenarioansicht",()=>{
+ const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");
+ const grid={innerHTML:"",querySelectorAll:()=>[]},count={textContent:""};
+ const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},grid,count,libraryMode:"exam"});
+ runInContext(cards,ctx);runInContext('cases=[{id:"exam",name:"Freigegebener Fall",rsExamExample:true},{id:"test",name:"Übungsfall",rsExamExample:false}];render()',ctx);
+ assert.match(grid.innerHTML,/Freigegebener Fall/);assert.doesNotMatch(grid.innerHTML,/Übungsfall/);
+ runInContext('libraryMode="scenario";render()',ctx);assert.match(grid.innerHTML,/Übungsfall/);
+});
+
+test("Raumanmeldung führt unmittelbar zur Bibliothek",async()=>{
+ const src=readFileSync(new URL("../training/home.js",import.meta.url),"utf8");
+ const nodes=new Map(["room","cloudLoginForm","code","loginMessage"].map(id=>[id,{value:id==="code"?"123456":""}]));
+ const calls=[],go=[];
+ const ctx=createContext({document:{getElementById:id=>nodes.get(id)},location:{search:"",replace:x=>go.push(x)},URLSearchParams,sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>{calls.push(url);return{ok:true,json:async()=>({audience:"control"})};}});
+ runInContext(src,ctx);await nodes.get("cloudLoginForm").onsubmit({preventDefault(){},submitter:{disabled:false}});
+ assert.deepEqual(calls,["/api/room/1/login","/api/room/1/state"]);assert.deepEqual(go,["/training/library.html?room=1"]);
 });

@@ -1,0 +1,24 @@
+/* Pure projection of an immutable archived run to the original Pi debriefing schema. */
+(()=>{
+"use strict";
+function sessionOf(a){
+ const m=a.trainingMeta||{},p=a.caseDefinition||{};
+ return {caseName:a.caseName,exercisePurpose:m.purpose||"",trainees:(m.participants||[]).map(x=>x.name),traineeRoles:(m.participants||[]).map(x=>x.role),caseDescription:[p.scene,p.safety,p.situation||p.caseText||p.description,p.instructorText].filter(Boolean).join("\n\n"),sample:p.sample||{},opqrst:p.opqrst||{},criticalAssessments:a.criticalAssessments||Object.fromEntries(Object.entries(a.assessments||{}).map(([k,v])=>[k,{...v,subpoints:Object.fromEntries((v.subpoints||[]).map(x=>[x,{level:"full"}]))}])),roleAssessments:a.roleAssessments||{PO:{},GO:{}},algorithmAssessments:a.algorithmAssessments||{},guided:a.guided||{},criticalMarkers:{},criticalScheme:{},criticalTemplate:"trauma",algorithmQcpr:!!a.algorithmQcpr,cprRoscActive:!!a.cprRoscActive,cprRoscAt:(a.cprRoscAt||0)/1000};
+}
+function sample(a){
+ const h=a.vitalHistory||[],out=[],duration=a.elapsedMs||0;
+ const curve=(f,c)=>c==="smooth"?f*f*(3-2*f):c==="fast"?1-Math.pow(1-f,2.7):c==="delayed"?Math.pow(f,2.4):f;
+ const at=(e,t)=>{const v={...e.values,t:t/1000};for(const [k,tr] of Object.entries(e.transitions||{})){const f=Math.max(0,Math.min(1,(tr.elapsedMs+t-e.t)/tr.durationMs));v[k]=tr.start+(tr.target-tr.start)*curve(f,tr.curve);}return v;};
+ const step=Math.max(1000,Math.ceil(duration/600/1000)*1000);
+ for(let i=0;i<h.length;i++){
+  const e=h[i],end=h[i+1]?.t??(a.historyTruncated?e.t:duration);
+  out.push(at(e,e.t));for(let t=e.t+step;t<end;t+=step)out.push(at(e,t));if(end>e.t)out.push(at(e,end));
+ }
+ return out;
+}
+function analysisOf(a){
+ const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text}))].sort((a,b)=>a.t-b.t);
+ return {historyTruncated:!!a.historyTruncated,duration:a.elapsedMs/1000,startedAt:a.startedAt,endedAt:a.at,vitals:sample(a),events};
+}
+window.VitaReviewModel={sessionOf,sample,analysisOf};
+})();

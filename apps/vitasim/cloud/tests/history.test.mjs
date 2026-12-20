@@ -12,7 +12,7 @@ test("Archiv-Verlauf bildet Übergang, Pause und Stopp ohne Polling ab",async()=
  assert.ok(s.vitalHistory.length>=3);assert.equal(view(s,"control").vitalHistory,undefined);assert.equal(view(s,"ble").vitalHistory,undefined);
  const a={...s},id=s.runId;
  const ctx={URLSearchParams,URL,Response,location:{search:"?id="+id,href:"https://test/training/debriefing.html",origin:"https://test"},fetch:async()=>{},VitaCloud:{api:async endpoint=>endpoint.startsWith("archive")?a:{} }};
- ctx.window=ctx;createContext(ctx);runInContext(readFileSync(new URL("../training/debrief-cloud.js",import.meta.url),"utf8"),ctx);
+ ctx.window=ctx;createContext(ctx);runInContext(readFileSync(new URL("../training/review-model.js",import.meta.url),"utf8"),ctx);runInContext(readFileSync(new URL("../training/debrief-cloud.js",import.meta.url),"utf8"),ctx);
  const rows=ctx.VitaDebriefCloud.sample(a);assert.equal(rows.at(-1).hr,140);assert.equal(rows.at(-1).t,11);
  assert.ok(rows.some(x=>x.hr>80&&x.hr<140));
  assert.equal(ctx.VitaDebriefCloud.sample({...a,vitalHistory:undefined}).length,0);
