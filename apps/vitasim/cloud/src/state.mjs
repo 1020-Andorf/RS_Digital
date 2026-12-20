@@ -1,3 +1,4 @@
+import {recordHistory} from "./history.mjs";
 import {initEvaluation,criticalPatch,algorithmPatch} from "./evaluation.mjs";
 import {evaluate,nextAutomationAt} from "./automation.mjs";
 import engine from "../../app/server/services/simulation-engine.js";
@@ -45,7 +46,19 @@ export function apply(old,cmd,now=Date.now(),preset){
   const s=advance(old,now);
   const live=["running","paused"].includes(s.phase);
   const needLive=()=>{if(!live)conflicts("Training ist nicht aktiv");};
+  const trajectory=["start","set","manual","development","transition","event","cancelTransition","stop","rosc"].includes(cmd.type);
+  if(trajectory&&live)recordHistory(s);
   switch(cmd.type){
+    case "freeStart":{
+      if(live)conflicts("Laufendes Training zuerst beenden");
+      const values=cmd.values;
+      if(!values||typeof values!=="object"||Object.keys(values).length!==keys.length)fail("Alle Startwerte erforderlich");
+      for(const k of keys)check(k,values[k]);
+      if(values.diastolic>=values.systolic)fail("Ungültiger Startblutdruck");
+      const next=initial(now,"free-simulation",{name:"Freie Simulation",values,caseMode:"scenario",rhythm:"sinus",autoTriggers:[],measureVisibility:[]});
+      next.freeMode=true;next.freeDocumentationEnabled=true;next.trainingMeta={purpose:"Freies Üben",participants:[]};next.phase="running";next.startedAt=now;next.version=s.version+1;recordHistory(next);return next;
+    }
+    case "freeDocumentation":needLive();if(!s.freeMode||typeof cmd.enabled!=="boolean")fail("Freie Simulation nicht aktiv");s.freeDocumentationEnabled=cmd.enabled;break;
     case "load":{
       if(live)conflicts("Training zuerst beenden");
       const next=initial(now,String(cmd.caseId||""),preset,cmd.variantIndex??null);
@@ -102,7 +115,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       event(s,action,card.name,now);break;
     }
     case "measure":{
-      needLive();const m=measures.measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
+      needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");const m=measures.measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
       const allowed=s.caseDefinition.measureVisibility||[];if(allowed.includes("__none__")||allowed.length&&!allowed.includes(m.id))fail("Maßnahme für diesen Fall nicht freigegeben");
       const details=Array.isArray(cmd.details)?cmd.details:[];
       if(details.length>(m.fields||[]).length||details.some(x=>typeof x!=="string"||x.length>180))fail("Ungültige Maßnahmendetails");
@@ -113,7 +126,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"measure",id:m.id,label:m.label,details,roles,comment:String(cmd.comment||"").slice(0,500)});
       break;
     }
-    case "criticalPatch":needLive();criticalPatch(s,cmd,now);break;
+    case "criticalPatch":needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");criticalPatch(s,cmd,now);break;
     case "algorithmPatch":needLive();algorithmPatch(s,cmd,now);break;
     case "algorithmQcpr":{
       needLive();if(s.caseDefinition.caseMode!=="algorithm"||typeof cmd.enabled!=="boolean")fail("QCPR nicht verfügbar");
@@ -129,7 +142,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       }break;
     }
     case "assessment":{
-      needLive();const a=assessments.actions.find(x=>x.id===cmd.id);if(!a)fail("Unbekannter Bewertungspunkt");
+      needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");const a=assessments.actions.find(x=>x.id===cmd.id);if(!a)fail("Unbekannter Bewertungspunkt");
       if(!["unrated","full","partial","none"].includes(cmd.level))fail("Ungültige Bewertung");
       const subpoints=Array.isArray(cmd.subpoints)?[...new Set(cmd.subpoints.filter(id=>a.subpoints?.some(x=>x.id===id)))]:[];
       criticalPatch(s,{id:a.id,role:"PO",patch:{level:cmd.level,comment:String(cmd.comment||"").slice(0,500),subpoints:Object.fromEntries((a.subpoints||[]).map(x=>[x.id,{level:subpoints.includes(x.id)?"full":"unrated"}]))}},now);break;
@@ -146,9 +159,10 @@ export function apply(old,cmd,now=Date.now(),preset){
     }
     default:fail("Unbekannter Befehl");
   }
-  evaluate(s,event);s.version++;return s;
+  const automatic=evaluate(s,event);if(trajectory||automatic)recordHistory(s);s.version++;return s;
 }
 function event(s,action,label,now){
+  recordHistory(s);
   if(s.documentation.length>=500)fail("Dokumentationslimit erreicht");
   let d=null;
   if(/^custom:\d+$/.test(action||""))d=s.caseDefinition.customDevelopments?.[Number(action.split(":")[1])];
@@ -167,9 +181,9 @@ function event(s,action,label,now){
   s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",action,label:String(label||d?.name||action).slice(0,180),comment:String(d?.actorHint||"").slice(0,500)});
 }
 export function view(s,role,now=Date.now()){
-  const v=advance(s,now);v.audience=role;
+  const v=advance(s,now);v.audience=role;delete v.vitalHistory;delete v.historyTruncated;
   if(role==="monitor"||role==="ble"){
-    delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;
+    delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
     for(const k of keys)if(!v.visible[k]||!["running","paused"].includes(v.phase)){v.values[k]=null;delete v.transitions[k];}
     if(!v.visible.hr||!["running","paused"].includes(v.phase))v.rhythm=null;
   }
@@ -178,15 +192,15 @@ export function view(s,role,now=Date.now()){
 
 // The Durable Object owns the clock. Replay only scheduled boundary points, not every second.
 export function settleAutomation(old,now=Date.now()){
- let s=advance(old,old.at),changed=evaluate(s,event);
+ let s=advance(old,old.at),changed=evaluate(s,event);if(changed)recordHistory(s);
  for(let i=0;i<512&&s.at<now;i++){
   const next=nextAutomationAt(s,LIMIT_MS);
   if(next===null||next>now)break;
   const phase=s.phase;s=advance(s,Math.max(s.at+1,next));
-  changed=evaluate(s,event)||changed||phase!==s.phase;
+  {const fired=evaluate(s,event);if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
  }
  const phase=s.phase;s=advance(s,now);
- changed=evaluate(s,event)||changed||phase!==s.phase;
+ {const fired=evaluate(s,event);if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
  if(changed)s.version=old.version+1;
  return {state:s,changed};
 }

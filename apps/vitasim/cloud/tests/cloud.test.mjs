@@ -95,6 +95,13 @@ test("Originale Ereignisse, Doku, Bewertung und Archiv nur für Ausbilder",async
  await act("rosc");s=await act("stop");
  const cpr=await (await req("2","archive?id="+s.runId,{token:c})).json();
  assert.equal(cpr.algorithmAssessments["step-0"].goComment,"Test");assert.equal(cpr.cprRoscActive,true);
+ const patch={id:s.runId,revision:0,type:"algorithmPatch",criterion:"step-0",patch:{goComment:"Nachbesprechung"}};
+ assert.equal((await req("2","archive-save",{token:ble,method:"POST",body:patch})).status,403);
+ assert.equal((await req("1","archive-save",{token:await issue(env,"1","control"),method:"POST",body:patch})).status,404);
+ let updated=await req("2","archive-save",{token:c,method:"POST",body:patch});assert.equal(updated.status,200);updated=await updated.json();assert.equal(updated.algorithmAssessments["step-0"].goComment,"Nachbesprechung");
+ assert.equal((await req("2","archive-save",{token:c,method:"POST",body:patch})).status,409);
+ const review=await req("2","archive-save",{token:c,method:"POST",body:{id:s.runId,revision:1,type:"reflection",key:"takeaway",text:"Testreflexion"}});assert.equal(review.status,200);assert.equal((await review.json()).guided.takeaway,"Testreflexion");
+
 
 });
 test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",async()=>{

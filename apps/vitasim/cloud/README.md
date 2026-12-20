@@ -165,3 +165,48 @@ und für Checklisten, Algorithmusfälle und Archiv verfügbar.
 - Kein neuer Worker, kein neuer Connector, keine neuen Zugangscodes. Update
   bei beendetem Training einspielen; Originaloberfläche lokal generieren.
   Model/API/Adapter-Tests ersetzen keinen Browser- oder BLE-Hardwaretest.
+
+## Phase 6 – Debriefing / Archiv
+
+- Originales Ausbildungs-/Prüfungsdokument mit Vitalwertkurven, Chronologie,
+  Teilnehmern, Fallinformationen, PO/GO und CPR-Checklisten. PDF über Browserdruck.
+- Nach Trainingsende direkt öffnen; ältere Läufe über Cloud-Pilot → Archiv.
+  Bewertungen und Reflexionsfragen werden im ausgewählten Archiv gespeichert,
+  mit Revisionsprüfung gegen parallele Änderungen, unabhängig vom aktuellen Lauf.
+- Eventbasierte Aufzeichnung von bis zu 600 Vitalwert-Zustandsänderungen pro Lauf.
+  Kurven werden in der Anzeige aus den gespeicherten Übergängen berechnet,
+  ohne zusätzlichen Worker-Timer oder Sekunden-Polling. Pause zählt nicht zur
+  aktiven Zeit. Bei Erreichen des Aufzeichnungslimits wird die Kurve gekennzeichnet.
+  Alte Archive besitzen keine nachträglich rekonstruierbaren Vitalwertkurven.
+- Keine automatische Prüfungsentscheidung; die gedruckte Entscheidung bleibt
+  wie im Original durch den Prüfer auszufüllen. Die ursprüngliche geführte
+  Overlay-Abschlussrunde ist durch den direkt bearbeitbaren Bericht ersetzt.
+- Kein Monitor-Output; kein neuer Worker oder neue Zugangsdaten.
+
+## Phase 7 – Freie Simulation und Windows-BLE-GUI
+
+- Originale freie Simulationsoberfläche über Pilot und Fallbibliothek öffnen.
+  Initialwerte vor Start festlegen, Timer, Zeitverläufe, Werte halten, Pause,
+  einzelne Vitalwertfreigaben, Maßnahmen und Livebewertung. EtCO₂-Startfeld
+  in mmHg wird ins interne kPa-Format umgerechnet, Zielwerteditor in kPa.
+- Freie Simulation ist ein eigenständiger Trainingslauf im selben Raum, keine
+  Fallvorlage. Ein laufender Fall kann nicht überschrieben werden. Ende öffnet
+  Phase-6-Debriefing; identische Zeitgrenze, BLE-Freigaben und Archivierung.
+  Navigation zu Bibliothek/Pilot beendet das Training nicht automatisch.
+- Notizen aus dem Beobachtungsraster bleiben lokal; freie Textnotizen können
+  explizit ins Cloud-Archiv übernommen werden. Keine externe Monitor-/Bild-/
+  Soundgeräte-Anbindung. Die separate originale geführte Abschlussrunde
+  wurde durch das gemeinsame, bearbeitbare Debriefing ersetzt.
+- Optional per Doppelklick `START-CONNECTOR-GUI-WINDOWS.bat`: URL, Raum,
+  verdeckte BLE-Code-Eingabe, Suche, explizite Geräteauswahl, Verbinden/Trennen,
+  Ereignisprotokoll. Kein Speichern von Zugangscodes, keine automatische
+  Auswahl anderer Geräte. Ein Gerät je Typ. Der bisherige CLI-Connector
+  und dessen Startdatei bleiben unverändert.
+- Python auf Windows mit Tk-Unterstützung erforderlich (Standardinstallation).
+  Der Starter verwendet das bestehende virtuelle Environment und installiert
+  bei Bedarf die bisherigen Python-Abhängigkeiten. Bei Zugang oder BLE-Abbruch
+  werden die Geräte getrennt; erneutes Verbinden erfolgt manuell.
+- Test: `node --test tests/*.test.mjs`, zusätzlich optional
+  `python -m unittest discover -s tests -p test_connector_gui.py`.
+  Die Python-Tests simulieren BLE/Cloud, kein physischer Windows-Hardwaretest.
+- Weiterhin keine zusätzliche Cloud-Ressource und kein Server erforderlich.

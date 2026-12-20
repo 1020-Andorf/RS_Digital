@@ -5,6 +5,7 @@ let selected=null,working=false;
 function status(t){statusEl.textContent=t;}
 async function reload(){try{cases=await cloud.api("cases");status("");render();}catch(e){status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff])el.addEventListener("input",render);
+document.getElementById("freeSimulation").onclick=()=>cloud.go("free-simulation.html");
 document.getElementById("newCase").onclick=()=>cloud.go("editor.html");
 document.getElementById("importCase").onclick=()=>cloud.go("editor.html",{import:"1"});
 document.querySelector(".page-quicknav .home").onclick=e=>{e.preventDefault();cloud.home();};

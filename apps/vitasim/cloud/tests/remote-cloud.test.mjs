@@ -69,5 +69,13 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  await post("/api/state",{monitorModules:{hr:true}});
  assert.equal(view(s,"ble").visible.hr,true);
  await post("/api/training/end");
+ const free=await post("/api/free-simulation/start",{initialValues:{hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35,glucose:100}});
+ assert.equal(free.state.freeSimulationActive,true);assert.ok(s.values.etco2>4&&s.values.etco2<5);
+ await post("/api/free-simulation/documentation",{enabled:false});assert.equal(last.freeDocumentationEnabled,false);
+ await post("/api/free-simulation/documentation",{enabled:true});
+ await post("/api/checklist/assessment",{label:"Blutstillung (Druckverband / Tourniquet)",comment:"freier Test"});
+ assert.equal(last.freeDocumentationEntries.length,1);
+ await post("/api/free-simulation/pause");assert.equal(last.paused,true);
+ await post("/api/free-simulation/end");assert.equal(s.phase,"stopped");
  socket.onclose();const rejected=await ctx.fetch("/api/recording/start",{method:"POST",body:"{}"});assert.equal(rejected.status,503);
 });

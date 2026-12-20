@@ -1,3 +1,4 @@
+import {updateArchive} from "./archive.mjs";
 import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
 import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
 import {Catalogue, MAX_BODY, measures, assessments, algorithms} from "./catalog.mjs";
@@ -17,7 +18,7 @@ export default {
     if(!ready(env))return err("Pilot noch nicht eingerichtet",503);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive)$/);
+    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(action==="login"&&req.method==="POST"){
@@ -40,9 +41,10 @@ export default {
       return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
     }
     if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
+    if(action==="archive-save"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="action"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
-    if(!["state","socket","action","archives","archive"].includes(action))return err("Nicht gefunden",404);
+    if(!["state","socket","action","archives","archive","archive-save"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
     h.delete("Authorization");h.delete("Cookie");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
@@ -89,6 +91,16 @@ export class TrainingRoom {
       if(path==="/archive"&&role==="control"){
         const id=new URL(req.url).searchParams.get("id");if(!/^[a-f0-9-]{36}$/.test(id||""))return err("Ungültige Archiv-ID",400);
         const row=await this.ctx.storage.get("archive:"+id);return row?json(row):err("Nicht gefunden",404);
+      }
+      if(path==="/archive-save"&&role==="control"&&req.method==="POST"){
+        try{
+          const cmd=await parse(req);
+          if(!/^[a-f0-9-]{36}$/.test(cmd.id||""))return err("Ungültige Archiv-ID",400);
+          const key="archive:"+cmd.id,old=await this.ctx.storage.get(key);
+          if(!old)return err("Nicht gefunden",404);
+          const next=updateArchive(old,{...cmd, id:cmd.criterion},Date.now());
+          await this.ctx.storage.put(key,next);return json(next);
+        }catch(e){return err(e.status?e.message:"Archivänderung fehlgeschlagen",e.status||400);}
       }
       let state=await this.stored();
       const settled=await this.settle(state);

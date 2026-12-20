@@ -63,7 +63,7 @@ export function createTrainingPanel(api,command){
   }
  }
  $("exportTraining").onclick=()=>state&&download("VitaSim-"+state.runId+".json",state);
- $("showArchives").onclick=async()=>{const host=$("archiveList");host.replaceChildren();try{const rows=await api("archives");if(!rows.length)host.textContent="Noch keine abgeschlossenen Trainings.";for(const row of rows){const div=el("div",null,"archive-row");div.append(el("span",new Date(row.archivedAt).toLocaleString("de-AT")+" · "+row.caseName),btn("JSON exportieren",async()=>{try{download("VitaSim-"+row.id+".json",await api("archive?id="+encodeURIComponent(row.id)));}catch(e){$("message").textContent=e.message;}}));host.append(div);}}catch(e){host.textContent=e.message;}};
+ $("showArchives").onclick=async()=>{const host=$("archiveList");host.replaceChildren();try{const rows=await api("archives");if(!rows.length)host.textContent="Noch keine abgeschlossenen Trainings.";for(const row of rows){const div=el("div",null,"archive-row");div.append(el("span",new Date(row.archivedAt).toLocaleString("de-AT")+" · "+row.caseName),btn("Debriefing öffnen",()=>{const room=new URL(document.getElementById("remoteLink").href).searchParams.get("room");location.href="/training/debriefing.html?"+new URLSearchParams({room,id:row.id});}),btn("JSON exportieren",async()=>{try{download("VitaSim-"+row.id+".json",await api("archive?id="+encodeURIComponent(row.id)));}catch(e){$("message").textContent=e.message;}}));host.append(div);}}catch(e){host.textContent=e.message;}};
  $("cancelTransitions").onclick=()=>run({type:"cancelTransition"});
  return {async load(){catalog=await api("training-catalog");signature="";render();},update(s){state=s;render();},connection(o,b){online=o;busy=b;lock();}};
 }

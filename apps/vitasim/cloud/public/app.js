@@ -46,7 +46,7 @@ function tick(){
 }
 function accept(s){
  if(snapshot&&s.version<snapshot.version)return;
- snapshot=s;receivedAt=performance.now();if(role==="control"){trainingPanel.update(s);$("remoteLink").href="/training/remote.html?room="+encodeURIComponent(room);$("libraryLink").href="/training/library.html?room="+encodeURIComponent(room);if([...$("cases").options].some(o=>o.value===s.caseId))$("cases").value=s.caseId;}msg("caseName",role==="control"?s.caseName:"Patientenmonitor");
+ snapshot=s;receivedAt=performance.now();if(role==="control"){trainingPanel.update(s);$("freeLink").href="/training/free-simulation.html?room="+encodeURIComponent(room);$("remoteLink").href="/training/"+(s.freeMode&&["running","paused"].includes(s.phase)?"free-simulation.html":"remote.html")+"?room="+encodeURIComponent(room);$("libraryLink").href="/training/library.html?room="+encodeURIComponent(room);if([...$("cases").options].some(o=>o.value===s.caseId))$("cases").value=s.caseId;}msg("caseName",role==="control"?s.caseName:"Patientenmonitor");
  for(const el of $("editGrid").children){const k=el.dataset.key;const input=el.querySelector('input[type="number"]');if(document.activeElement!==input)input.value=s.values[k]??"";el.querySelector('input[type="checkbox"]').checked=s.visible[k];}
  $("notes").replaceChildren();for(const n of s.notes||[]){const li=document.createElement("li");li.textContent=clock(n.elapsedMs)+" · "+n.text;$("notes").append(li);}
  tick();

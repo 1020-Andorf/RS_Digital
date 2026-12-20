@@ -9,7 +9,7 @@ let lib=readFileSync(join(source,"library.html"),"utf8");
 const lim=lib.indexOf('<div id="autosaveBanner"');
 if(lim<0)throw Error("Originalbibliothek geändert");
 lib=lib.slice(0,lim)+`
-<div class="library-bottom-actions"><button id="newCase" class="library-bottom-link primary">+ Neuer Fall</button><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
+<div class="library-bottom-actions"><button id="freeSimulation" class="library-bottom-link">Freie Simulation</button><button id="newCase" class="library-bottom-link primary">+ Neuer Fall</button><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
 <p id="cloudLibraryStatus" role="status"></p><dialog id="cloudPreview"><div id="cloudPreviewContent"></div><div class="cloud-buttons"><button id="closePreview">Schließen</button><button id="loadCase">Fall übernehmen</button></div></dialog>
 </main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script></body></html>`;
 lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.css|typography-unified\.css|trainer-preview\.css|js\/vitasim-notice\.js)/g,'$1="/training/$2');
@@ -139,10 +139,11 @@ change("glucose:[0,1000]","glucose:[0,800]");
 change("presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value));","presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value).catch(e=>vitaNotice(e.message,true)));");
 change("encodeURIComponent(name)}',this)","encodeURIComponent(name).replace(/'/g,'%27')}',this)");
 // Cloud already archives on stop. Full original graphical debriefing is a later migration.
-change("await openDebriefOverlay()","VitaRemoteCloud.goPilot()");
+change("await openDebriefOverlay()","VitaRemoteCloud.goDebrief()");
 change("setInterval(()=>{if(state.running)loadExtras()},1800);setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);","setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);");
 change("changedPreset=s.selectedPreset!==state.selectedPreset;","changedPreset=s.selectedPreset!==state.selectedPreset||s.noteSessionToken!==state.noteSessionToken||(!state.running&&s.running);");
-change("if(changedPreset)loadExtras();render();","if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");
+change("if(changedPreset)loadExtras();render();","if(s.freeSimulationActive){VitaRemoteCloud.goFree();return;}if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");
+change("replaceRemoteState(s);render();await loadPresets();","if(s.freeSimulationActive){VitaRemoteCloud.goFree();return;}replaceRemoteState(s);render();await loadPresets();");
 change("await loadAssessmentSession();}});","await loadAssessmentSession();}}).catch(e=>vitaNotice(e.message,true));");
 // Use correct HTTP status for original immediate vital and visibility controls, restore on rejection.
 change("await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})})}catch(e){console.warn(e)}","const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})});if(!r.ok)throw Error((await r.json()).error);await refreshRemoteActionState()}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState()}");
@@ -168,3 +169,56 @@ notesSource=notesSource.replace("save.onclick=()=>{const text=input.value.trim()
 notesSource=notesSource.replace("Nur auf diesem Gerät","Beobachtungsraster lokal · Zusatznotizen auch im Cloud-Archiv");
 writeFileSync(join(out,"js/optional-notes.js"),notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
+
+// Phase 6: original standalone printable debrief report, scoped to a saved run.
+copyFileSync(join(root,"training/debrief-cloud.js"),join(out,"debrief-cloud.js"));
+let report=readFileSync(join(source,"debriefing.html"),"utf8");
+report=report.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
+report=report.replace(/<script src="\/training\/js\/core\/device-client\.js"><\/script>/,"");
+report=report.replace(/<button[^>]+id="monitorBtn"[^>]*>.*?<\/button>/,'');
+report=report.replace('onclick="history.back()"','onclick="VitaCloud.home()"');
+report=report.replace('</head>',`<style>
+.cloud-review{margin:18px auto;max-width:1000px;background:white;padding:18px;border:1px solid #cfdce5;border-radius:12px;color:#234661}
+.cloud-review details{border-bottom:1px solid #d5e0e7;padding:8px}.cloud-review summary{cursor:pointer;font-weight:700}
+.cloud-review form{display:grid;gap:8px;margin:12px 0}.cloud-review label{display:grid;gap:4px}.cloud-review textarea{min-height:60px}.cloud-review input,.cloud-review select,.cloud-review textarea{border:1px solid #abc0d0;border-radius:6px;padding:8px;font:inherit;width:100%;box-sizing:border-box}.cloud-review button{justify-self:start;padding:8px 14px;border:0;border-radius:6px;background:#215775;color:white;cursor:pointer}
+@media print{.cloud-review{display:none!important}}
+</style></head>`);
+report=report.replace('<article class="report">','<section class="cloud-review"><h2>Nachbesprechung &amp; Abschlussbewertung</h2><p>Bewertungen werden im ausgewählten Trainingsarchiv gespeichert. Bei Konflikten Seite neu laden.</p><div id="cloudReviewStatus" role="status"></div><details><summary>Bewertungen ergänzen</summary><div id="cloudReviewEditor"></div></details><details><summary>Reflexion dokumentieren</summary><div id="cloudReflectionEditor"></div></details></section><article class="report">');
+report=report.replace('<section class="section"><h2>Anamnese', '<section class="section"><h2>Reflexion</h2><div id="cloudReflectionPrint"></div></section><section class="section"><h2>Anamnese');
+report=report.replace('<script src="/training/js/pages/debriefing.js"></script>','<script src="/training/shared.js"></script><script src="/training/debrief-cloud.js"></script><script src="/training/js/pages/debriefing.js"></script>');
+if(!report.includes('debrief-cloud.js'))throw Error("Original-Debriefing geändert");
+writeFileSync(join(out,"debriefing.html"),report);
+let reportJs=readFileSync(join(source,"js/pages/debriefing.js"),"utf8");
+reportJs=reportJs.replace("if(!r.length)return null;return r.reduce","if(!r.length||t>r.at(-1).t)return null;return r.reduce");
+reportJs=reportJs.replace('renderTimeline();renderEvents();','renderTimeline();renderEvents();await VitaDebriefCloud.initialize();');
+writeFileSync(join(out,"js/pages/debriefing.js"),reportJs);
+
+// Phase 7: original free-simulation controls, using the same authorized room.
+let free=readFileSync(join(source,"free-simulation.html"),"utf8");
+free=free.replace(/<script src="\/(?:js\/core\/device-client|js\/free-guided-review)\.js"><\/script>/g,"");
+free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
+free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>VitaSim Cloud</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
+free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList:not([hidden]){display:grid!important;gap:6px;margin-top:8px}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
+function fchange(old,next){if(!free.includes(old))throw Error("Freie Simulation geändert: "+old.slice(0,70));free=free.replace(old,next);}
+fchange("if(!o.state.freeDocumentationEnabled){const enabled=await post('/api/free-simulation/documentation',{enabled:true});if(enabled.state)o.state=enabled.state;}","");
+fchange("freeNotify(e.message);location.href='/'","freeNotify(e.message)");
+fchange("if(showSummary)await window.freeGuidedReview.open(go,elapsed);else location.href=go","VitaRemoteCloud.goDebrief()");
+fchange("if(freeState?.freeSimulationActive){try{await finishFree(target,true)}catch(e){freeNotify(e.message)}}else location.href=target","if(target==='/library.html')VitaRemoteCloud.goLibrary();else VitaRemoteCloud.goPilot()");
+fchange("if(state.freeSimulationActive){await startFree();return;}","if(state.freeSimulationActive){await startFree();return;}if(state.running){freeNotify('Ein Szenario läuft bereits in diesem Raum.');VitaRemoteCloud.goPilot();return;}");
+fchange("const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);","if(freeState?.freeSimulationActive&&!m.state.freeSimulationActive){if(m.state.freeMode)VitaRemoteCloud.goDebrief();else VitaRemoteCloud.goPilot();return;}const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);");
+fchange("initDocumentation();configureFreeStart();","VitaRemoteCloud.ready.then(async()=>{await initDocumentation();await configureFreeStart()}).catch(e=>freeNotify(e.message));");
+fchange('const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(r.ok)freeState=await r.json();','const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(!r.ok)throw Error((await r.json()).error);freeState=await r.json();');
+free=free.replace('<option value="etco2">EtCO₂</option>','<option value="etco2">EtCO₂ (kPa)</option>');
+free=free.replace('id="assessmentList" hidden','id="assessmentList"').replace('glucose:[0,1000,1]','glucose:[0,800,1]');
+free=free.replace('<span>Nur dieses Gerät</span>','<span>Beobachtungsraster lokal</span>');
+free=free.replace('</textarea></details><button type="button" id="freeObservationClear"','</textarea><button type="button" id="cloudFreeNote">Notiz ins Cloud-Archiv übernehmen</button></details><button type="button" id="freeObservationClear"');
+free=free.replace('</body>',`<script>
+document.getElementById('cloudFreeNote').onclick=async()=>{const t=document.getElementById('freeObservationText');try{if(!VitaRemoteCloud.legacy().freeSimulationActive)throw Error('Keine freie Simulation aktiv');await VitaRemoteCloud.command({type:'note',text:t.value.trim()});freeNotify('Notiz gespeichert')}catch(e){freeNotify(e.message)}};
+setInterval(()=>{if(!VitaRemoteCloud.connected())return;try{const s=VitaRemoteCloud.legacy();if(s.freeSimulationActive){setInputs(s);document.getElementById('docEnabled').checked=!!s.freeDocumentationEnabled;document.getElementById('docPanel').hidden=!s.freeDocumentationEnabled;}else if(freeState?.freeSimulationActive){setInputs(s);if(s.freeMode)VitaRemoteCloud.goDebrief();else VitaRemoteCloud.goPilot();}}catch(e){}},250);
+let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||freeSubModalActionId)return;const s=VitaRemoteCloud.session(),sig=JSON.stringify(s.criticalAssessments);if(sig!==freeAssessmentSig){freeAssessmentSig=sig;assessmentSession=s;renderAssessments();renderDocSummary();}},700);
+</script></body>`);
+if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
+writeFileSync(join(out,"free-simulation.html"),free);
+let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
+freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");
+writeFileSync(join(out,"js/free-observation.js"),freeObs);
