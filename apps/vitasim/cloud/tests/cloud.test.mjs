@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker,{TrainingRoom} from "../src/index.mjs";
+import {initial,apply,view,LIMIT_MS} from "../src/state.mjs";
+import {CASES} from "../src/cases.mjs";
+import {issue,verify} from "../src/auth.mjs";
+const step=(s,type,extra={},now=s.at)=>apply(s,{type,version:s.version,...extra},now);
+test("Alle sieben Originalvorlagen importierbar",()=>{assert.equal(Object.keys(CASES).length,7);for(const id of Object.keys(CASES))assert.equal(initial(100,id).caseId,id);});
+test("Verlauf, Pause, Fortsetzung, Vier-Stunden-Grenze",()=>{
+ let s=step(initial(100),"start");s=step(s,"transition",{key:"hr",target:182,seconds:10});
+ assert.equal(view(s,"control",5100).values.hr,132);
+ s=step(s,"pause",{},5100);assert.equal(view(s,"control",15100).values.hr,132);
+ s=step(s,"resume",{},15100);assert.equal(view(s,"control",20100).values.hr,182);
+ assert.equal(view(s,"control",100+LIMIT_MS).phase,"stopped");
+ assert.throws(()=>step(s,"set",{values:{hr:150}},100+LIMIT_MS),/nicht aktiv/);
+});
+test("Parameterfreigabe und Trennung vertraulicher Ausbilderdaten",()=>{
+ let s=step(initial(100),"start");s=step(s,"visibility",{values:{hr:true}});s=step(s,"note",{text:"Testnotiz"});
+ for(const role of ["monitor","ble"]){let v=view(s,role,100);assert.equal(v.values.hr,82);assert.equal(v.values.spo2,null);assert.equal(v.notes,undefined);assert.equal(v.caseName,undefined);}
+ assert.equal(view(s,"control",100).notes.length,1);
+ assert.throws(()=>apply(s,{type:"stop",version:0},100),/Veralteter/);
+ assert.throws(()=>step(s,"set",{values:{spo2:101}}),/Ungültig/);
+});
+const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
+const instances=new Map();
+env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
+const host="https://pilot.example";
+const req=(room,path,{method="GET",token,body,origin=host,headers={}}={})=>worker.fetch(new Request(host+"/api/room/"+room+"/"+path,{method,headers:{Origin:origin,...headers,...(token?{Cookie:"vs_cloud_room_"+room+"="+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),env);
+test("Signatur, Ablauf und Raumgrenze",async()=>{
+ const token=await issue(env,"1","control",1000);assert.equal((await verify(env,token,"1",1001)).role,"control");
+ assert.equal(await verify(env,token,"2",1001),null);assert.equal(await verify(env,token,"1",1000+LIMIT_MS),null);assert.equal(await verify(env,"a.b","1",1001),null);
+});
+test("HTTP-Routing, Rollen, getrennte Räume und Persistenz",async()=>{
+ assert.equal((await req("1","state")).status,401);
+ const login=await req("1","login",{method:"POST",body:{role:"control",code:env.ROOM1_CONTROL}});
+ assert.equal(login.status,200);assert.match(login.headers.get("Set-Cookie"),/Secure; HttpOnly; SameSite=Strict/);
+ const admin=login.headers.get("Set-Cookie").split(";")[0].split("=")[1];
+ const monitor=await issue(env,"1","monitor"), other=await issue(env,"2","control");
+ assert.equal((await req("1","login",{method:"POST",body:{role:"monitor",code:env.ROOM1_CONTROL}})).status,401);
+ assert.equal((await req("1","action",{method:"POST",token:admin,origin:"https://other.invalid",body:{type:"start",version:0}})).status,403);
+ assert.equal((await req("1","action",{method:"POST",token:monitor,headers:{"X-VS-Role":"control"},body:{type:"start",version:0}})).status,403);
+ assert.equal((await req("1","cases",{token:monitor})).status,403);
+ assert.equal((await req("3","state",{token:admin})).status,404);
+ assert.equal((await req("2","state",{token:admin})).status,401);
+ let s=await (await req("1","state",{token:admin})).json();
+ assert.equal((await req("1","action",{method:"POST",token:admin,body:{type:"start",version:s.version}})).status,200);
+ s=await (await req("1","state",{token:admin})).json();
+ assert.equal(s.phase,"running");
+ assert.equal((await (await req("2","state",{token:other})).json()).phase,"idle");
+ assert.equal((await (await req("1","state",{token:monitor})).json()).values.hr,null);
+ assert.equal((await req("1","action",{method:"POST",token:admin,body:{type:"start",version:0}})).status,409);
+});
+test("Gemeinsame Bibliothek: CRUD, Revision, Zugriffsschutz, Variante und aktive Kopie",async()=>{
+ const c1=await issue(env,"1","control"),c2=await issue(env,"2","control"),monitor=await issue(env,"1","monitor");
+ const get=(room,path,token)=>req(room,path,{token});
+ const post=(room,path,token,body)=>req(room,path,{token,method:"POST",body});
+ const base=await (await get("1","case?id=normal",c1)).json();
+ assert.equal(base.revision,0);assert.equal(base.preset.name,"Normal");
+ const p={...base.preset,id:"cloud-test",name:"Cloud Test",variants:[{name:"Variante",values:{...base.preset.values,hr:130}}],autoTriggers:[],customDevelopments:base.preset.customDevelopments};
+ const save={preset:p,images:[],sounds:[],expectedRevision:null};
+ assert.equal((await post("1","case-save",monitor,save)).status,403);
+ assert.equal((await post("1","case-save",c1,save)).status,200);
+ assert.equal((await post("1","case-save",c1,save)).status,409);
+ const shared=await (await get("2","case?id=cloud-test",c2)).json();
+ assert.equal(shared.preset.name,"Cloud Test");
+ const list=await (await get("2","cases",c2)).json();assert.ok(list.some(x=>x.id==="cloud-test"));
+ let s=await (await get("2","state",c2)).json();
+ const loaded=await post("2","action",c2,{type:"load",version:s.version,caseId:"cloud-test",variantIndex:0,preset:{name:"forged"}});
+ assert.equal(loaded.status,200);s=await loaded.json();assert.equal(s.values.hr,130);assert.match(s.caseName,/Cloud Test/);
+ assert.equal((await post("1","case-save",c1,{...save,preset:{...p,name:"Changed"},expectedRevision:shared.revision})).status,200);
+ assert.match((await (await get("2","state",c2)).json()).caseName,/Cloud Test/);
+ assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:0})).status,409);
+ assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:1})).status,200);
+ assert.equal((await get("2","case?id=cloud-test",c2)).status,404);
+ assert.equal((await get("1","case?id=normal",monitor)).status,403);
+});
+test("Originale Ereignisse, Doku, Bewertung und Archiv nur für Ausbilder",async()=>{
+ const c=await issue(env,"2","control"),ble=await issue(env,"2","ble");
+ const act=async(type,extra={})=>{
+  const s=await (await req("2","state",{token:c})).json();
+  const r=await req("2","action",{method:"POST",token:c,body:{type,version:s.version,...extra}});
+  assert.equal(r.status,200,JSON.stringify(await r.clone().json()));return r.json();
+ };
+ await act("start");let s=await act("event",{index:0});
+ assert.equal(s.transitions.hr.target,98);assert.equal(s.documentation[0].type,"event");
+ s=await act("measure",{id:"blutstillung",details:["Direkter Druck"],roles:["PO"]});
+ assert.equal(s.documentation[1].type,"measure");s=await act("assessment",{id:"tra-safety",level:"full",subpoints:["sub-1"]});assert.equal(s.assessments["tra-safety"].level,"full");
+ let filtered=await (await req("2","state",{token:ble})).json();assert.equal(filtered.documentation,undefined);assert.equal(filtered.caseDefinition,undefined);assert.equal(filtered.assessments,undefined);
+ s=await act("stop");const archive=await (await req("2","archives",{token:c})).json();assert.ok(archive.some(a=>a.id===s.runId));
+ assert.equal((await req("2","archives",{token:ble})).status,403);
+ const saved=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ assert.equal(saved.documentation.length,2);assert.equal(saved.criticalAssessments["tra-safety"].subpoints["sub-1"].level,"full");
+ await act("load",{caseId:"cpr-rosc-test"});await act("setup",{purpose:"RS-Prüfung"});await act("start");
+ await act("algorithmPatch",{id:"step-0",patch:{poPoints:5,goPoints:3,goComment:"Test"}});
+ await act("rosc");s=await act("stop");
+ const cpr=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ assert.equal(cpr.algorithmAssessments["step-0"].goComment,"Test");assert.equal(cpr.cprRoscActive,true);
+ const patch={id:s.runId,revision:0,type:"algorithmPatch",criterion:"step-0",patch:{goComment:"Nachbesprechung"}};
+ assert.equal((await req("2","archive-save",{token:ble,method:"POST",body:patch})).status,403);
+ assert.equal((await req("1","archive-save",{token:await issue(env,"1","control"),method:"POST",body:patch})).status,404);
+ let updated=await req("2","archive-save",{token:c,method:"POST",body:patch});assert.equal(updated.status,200);updated=await updated.json();assert.equal(updated.algorithmAssessments["step-0"].goComment,"Nachbesprechung");
+ assert.equal((await req("2","archive-save",{token:c,method:"POST",body:patch})).status,409);
+ const review=await req("2","archive-save",{token:c,method:"POST",body:{id:s.runId,revision:1,type:"reflection",key:"takeaway",text:"Testreflexion"}});assert.equal(review.status,200);assert.equal((await review.json()).guided.takeaway,"Testreflexion");
+
+
+});
+test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",async()=>{
+ const c=await issue(env,"1","control");
+ const builtin=await (await req("1","case?id=anaphylaxie",{token:c})).json();assert.ok(builtin.images.length);
+ const p={...builtin.preset,id:"medientest",trainingGoal:"Test",extraField:{keep:true}};
+ const save={preset:p,images:builtin.images,sounds:builtin.sounds,expectedRevision:null};
+ assert.equal((await req("1","case-save",{token:c,method:"POST",body:save})).status,200);
+ const rec=await (await req("1","case?id=medientest",{token:c})).json();
+ assert.deepEqual(rec.images,builtin.images);assert.equal(rec.preset.extraField.keep,true);
+ assert.equal((await req("1","case-save",{token:c,method:"POST",body:{...save,expectedRevision:0,images:[]}})).status,400);
+});

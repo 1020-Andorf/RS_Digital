@@ -1,0 +1,163 @@
+/* Adapter for the original VitaSim remote, not a second backend. All writes use the
+   authenticated, versioned cloud commands. Local reads use the WebSocket snapshot. */
+(()=>{
+"use strict";
+const room=new URLSearchParams(location.search).get("room"),valid=["1","2"].includes(room);
+const nativeFetch=window.fetch.bind(window),NativeSocket=window.WebSocket;
+const nativeEventSource=window.EventSource;
+const url=path=>"/api/room/"+room+"/"+path;
+let snap=null,received=0,catalog=null,connected=false,ws=null,retry=0,source=null,queue=Promise.resolve();
+const records=new Map(),assets=new Map();
+const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
+const err=(message,status=400)=>Object.assign(new Error(message),{status});
+async function api(path,body){
+ if(!valid)throw err("Trainingsraum fehlt – bitte erneut anmelden.",401);
+ const r=await nativeFetch(url(path),{method:body===undefined?"GET":"POST",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+ const b=await r.json();if(!r.ok)throw err(b.error||"HTTP "+r.status,r.status);return b;
+}
+function accept(s){
+ if(s.audience!=="control")throw err("Ausbilder-Zugang erforderlich",403);
+ if(snap&&(s.version<snap.version||s.version===snap.version&&s.at<snap.at))return;
+ snap=s;received=performance.now();
+}
+function live(){
+ if(!snap)throw err("Keine Raumverbindung",503);
+ const s=structuredClone(snap),dt=Math.max(0,performance.now()-received);
+ if(s.phase==="running"){
+  const safe=Math.max(0,Math.min(dt,s.startedAt+14400000-s.at));s.elapsedMs+=safe;
+  for(const [k,t] of Object.entries(s.transitions)){
+   const f=Math.min(1,(t.elapsedMs+safe)/t.durationMs),v=t.curve==="smooth"?f*f*(3-2*f):t.curve==="fast"?1-Math.pow(1-f,2.7):t.curve==="delayed"?Math.pow(f,2.4):f;
+   s.values[k]=t.start+(t.target-t.start)*v;t.elapsedMs+=safe;if(f>=1)delete s.transitions[k];
+  }
+ }
+ if(s.startedAt!==null&&s.at+dt>=s.startedAt+14400000&&["running","paused"].includes(s.phase)){s.phase="stopped";s.transitions={};}
+ return s;
+}
+function legacy(s=live()){
+ const v=s.visible,checks={};
+ for(const d of s.documentation||[])if(d.type==="measure"){const prior=checks[d.label];checks[d.label]={rating:"ok",roles:d.roles||[],comment:d.comment||"",updatedAt:d.at,entryCount:(prior?.entryCount||0)+1};}
+ return {...s.values,freeSimulationActive:!!s.freeMode&&["running","paused"].includes(s.phase),freeMode:!!s.freeMode,freeDocumentationEnabled:!!s.freeDocumentationEnabled,freeDocumentationEntries:(s.documentation||[]).filter(d=>d.type==="measure").map(d=>({label:d.label,comment:d.comment,elapsed:d.elapsedMs/1000,createdAt:d.at})),cprRoscActive:!!s.cprRoscActive,cprRoscAt:(s.cprRoscAt||0)/1000,algorithmQcpr:!!s.algorithmQcpr,activeDevelopment:Object.keys(s.transitions).length?s.activeDevelopment:null,trainerHint:s.trainerHint,event:s.activeDevelopment?.label||"",variantIndex:s.variantIndex,trainingMeta:s.trainingMeta,selectedPreset:s.caseId,caseName:s.caseName,running:["running","paused"].includes(s.phase),paused:s.phase==="paused",elapsed:s.elapsedMs/1000,rhythm:s.rhythm,noteSessionToken:s.runId,monitorModules:{hr:v.hr,spo2:v.spo2,resp:v.rr,nibp:v.systolic&&v.diastolic,temp:v.temp,etco2:v.etco2,glucose:v.glucose},transitions:Object.fromEntries(Object.entries(s.transitions).map(([k,t])=>[k,{...t,duration:t.durationMs/1000,elapsed:t.elapsedMs/1000}])),checklistAssessments:checks,displayMode:"rs"};
+}
+function session(s=live()){
+ const m=s.trainingMeta||{};return {caseName:s.caseName,exercisePurpose:m.purpose||"",trainees:(m.participants||[]).map(x=>x.name),traineeRoles:(m.participants||[]).map(x=>x.role),criticalAssessments:s.criticalAssessments||{},roleAssessments:s.roleAssessments||{PO:{},GO:{}},algorithmAssessments:s.algorithmAssessments||{},criticalMarkers:{},criticalScheme:{}};
+}
+function timeline(s=live()){
+ const events=[...(s.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.comment?" – Kommentar: "+d.comment:"")})),...(s.notes||[]).map(d=>({t:d.elapsedMs/1000,label:d.text}))].sort((a,b)=>a.t-b.t);
+ return {duration:s.elapsedMs/1000,events};
+}
+async function record(id){
+ if(!records.has(id)){const p=api("case?id="+encodeURIComponent(id));records.set(id,p);p.catch(()=>records.delete(id));}
+ const r=await records.get(id);assets.clear();for(const m of [...r.images,...r.sounds])assets.set(m.name,m.data);return r;
+}
+function media(name){return assets.get(name)||"";}
+function showGate(message){const gate=document.getElementById("cloudRemoteGate");if(gate){gate.hidden=false;gate.querySelector("p").textContent=message;}document.body.classList.add("cloud-remote-locked");}
+const ready=api("state").then(s=>{accept(s);document.body.classList.remove("cloud-remote-locked");document.getElementById("cloudRemoteGate").hidden=true;return s;}).catch(e=>{showGate(e.message);throw e;});
+ready.catch(()=>{});
+function emit(){if(!source||!snap)return;try{source.onmessage?.({data:JSON.stringify({type:"state",state:legacy()})});}catch(e){console.error("VitaSim render",e);}}
+function connect(){
+ const u=new URL(url("socket"),location.href);u.protocol=location.protocol==="https:"?"wss:":"ws:";
+ ws=new NativeSocket(u);
+ ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type!=="state")return;accept(m.data);connected=true;retry=0;emit();const conn=document.getElementById("conn")||document.getElementById("freeConn");if(conn)conn.textContent="Verbunden";}catch(e){showGate(e.message);}};
+ ws.onclose=()=>{connected=false;const conn=document.getElementById("freeConn");if(conn)conn.textContent="Verbindung unterbrochen";source?.onerror?.();if(source?.closed)return;setTimeout(async()=>{try{accept(await api("state"));connect();}catch(e){if(e.status===401||e.status===403)showGate(e.message);else connect();}},Math.min(30000,1000*2**retry++));};
+ ws.onerror=()=>ws.close();
+}
+window.EventSource=function(path,...args){
+ if(path!=="/events")return new nativeEventSource(path,...args);
+ source=this;this.closed=false;this.close=()=>{this.closed=true;ws?.close();};
+ ready.then(connect).catch(()=>this.onerror?.());
+};
+function command(payload){
+ const targetRun=snap?.runId;
+ const run=queue.then(async()=>{await ready;if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
+  if((location.pathname?.endsWith("/free-simulation.html")||["criticalPatch","algorithmPatch","algorithmQcpr","rosc"].includes(payload.type))&&snap.runId!==targetRun)throw err("Training hat gewechselt – Änderung nicht gespeichert",409);
+  try{const s=await api("action",{...payload,version:snap.version});accept(s);emit();return legacy();}
+  catch(e){if(e.status===409){const runId=snap.runId;accept(await api("state"));emit();
+   if(snap.runId===runId&&["criticalPatch","algorithmPatch"].includes(payload.type)&&["running","paused"].includes(snap.phase)){
+    accept(await api("action",{...payload,version:snap.version}));emit();return legacy();
+   }
+  }throw e;}
+ });queue=run.catch(()=>{});return run;
+}
+async function getCatalog(){if(!catalog)catalog=api("training-catalog").catch(e=>{catalog=null;throw e;});return catalog;}
+async function route(path,method,p,params){
+ await ready;
+ if(method==="GET"){
+  if(path==="/api/state")return legacy();
+  if(path==="/api/presets")return api("cases");
+  if(path==="/api/preset"){
+   const id=params.get("id"),r=await record(id);
+   return snap.caseId===id&&["running","paused"].includes(snap.phase)?snap.caseDefinition:r.preset;
+  }
+  if(path==="/api/measure-catalog")return (await getCatalog()).measures;
+  if(path==="/api/assessment-catalog")return (await getCatalog()).assessments;
+  if(path==="/api/algorithms")return (await getCatalog()).algorithms;
+  if(path==="/api/debriefing/session")return session();
+  if(path==="/api/recording/analysis")return timeline();
+ }
+ if(method==="POST"){
+  const freePage=location.pathname?.endsWith("/free-simulation.html");
+  if(freePage&&path!=="/api/free-simulation/start"&&(!snap.freeMode||!["running","paused"].includes(snap.phase)))throw err("Keine freie Simulation aktiv",409);
+  const ok=async c=>({ok:true,state:await command(c)});
+  if(path==="/api/free-simulation/start"){
+   if(snap.freeMode&&["running","paused"].includes(snap.phase))return {ok:true,resumed:true,state:legacy()};
+   if(!p.initialValues)throw err("Startwerte fehlen");
+   return ok({type:"freeStart",values:{...p.initialValues,etco2:p.initialValues.etco2/7.50062}});
+  }
+  if(path==="/api/free-simulation/documentation"){const state=await command({type:"freeDocumentation",enabled:p.enabled});return {ok:true,enabled:state.freeDocumentationEnabled,state};}
+  if(path==="/api/free-simulation/pause"){const state=await command({type:snap.phase==="paused"?"resume":"pause"});return {ok:true,paused:state.paused,state};}
+  if(path==="/api/free-simulation/end")return ok({type:"stop"});
+  if(path==="/api/preset/apply"){await record(p.id);return command({type:"load",caseId:p.id,variantIndex:p.variantIndex});}
+  if(path==="/api/debriefing/session/save"){
+   if(!["running","paused"].includes(snap.phase)&&Array.isArray(p.trainees))await command({type:"setup",purpose:p.exercisePurpose,participants:p.trainees.map((name,i)=>({name,role:p.traineeRoles?.[i]}))});
+   // Live assessment is saved via individual patches, never a full overwrite.
+   return {ok:true,session:session()};
+  }
+  if(path==="/api/debriefing/assessment/patch"){
+   if(!["critical","algorithm"].includes(p.kind))throw err("Unbekannte Bewertung");
+   await command({type:p.kind==="critical"?"criticalPatch":"algorithmPatch",id:p.id,role:p.role||"PO",patch:p.patch});
+   return {ok:true,session:session()};
+  }
+  if(path==="/api/cpr/rosc")return ok({type:"rosc"});
+  if(path==="/api/algorithm/qcpr")return ok({type:"algorithmQcpr",enabled:p.enabled});
+  if(path==="/api/recording/start")return ok({type:"start"});
+  if(path==="/api/training/pause")return ok({type:snap.phase==="paused"?"resume":"pause"});
+  if(path==="/api/training/end")return ok({type:"stop"});
+  if(path==="/api/manual-vital")return ok({type:"manual",values:p.key==="bp"?{systolic:p.primary,diastolic:p.secondary}:{[p.key]:p.primary},seconds:p.seconds});
+  if(path==="/api/transition")return ok({type:"transition",key:p.key,target:p.target,seconds:p.seconds});
+  if(path==="/api/state"){
+   if(p.monitorModules){
+    const map={hr:["hr"],spo2:["spo2"],resp:["rr"],nibp:["systolic","diastolic"],temp:["temp"],etco2:["etco2"],glucose:["glucose"]},values={};
+    for(const [k,v] of Object.entries(p.monitorModules))for(const key of map[k]||[])values[key]=v;
+    if(!Object.keys(values).length)throw err("EKG-Monitor nicht Teil dieser Migration",501);
+    return command({type:"visibility",values});
+   }
+   const keys=["hr","spo2","rr","systolic","diastolic","temp","etco2","glucose"],values=Object.fromEntries(Object.entries(p).filter(([k])=>keys.includes(k)));
+   if(Object.keys(values).length)return command({type:"set",values});
+  }
+  if(path==="/api/rhythm")return command({type:"rhythm",rhythm:p.rhythm});
+  if(path==="/api/development/trigger")return ok({type:"development",kind:p.kind});
+  if(path==="/api/trainer/event-card")return ok({type:"event",index:p.index});
+  if(path==="/api/transition/cancel")return ok({type:"cancelTransition"});
+  if(path==="/api/documentation/event")return ok({type:"note",text:p.label});
+  if(path==="/api/checklist/assessment"){
+   const m=(await getCatalog()).measures.measures.find(x=>x.label===p.label);if(!m)throw err("Maßnahme nicht im Katalog");
+   return ok({type:"measure",id:m.id,comment:p.comment,roles:p.roles,editLatest:p.append===false});
+  }
+ }
+ throw err("Diese Pi-Funktion ist noch nicht migriert: "+path,501);
+}
+window.fetch=async (input,opts={})=>{
+ const u=new URL(typeof input==="string"?input:input.url||String(input),location.href);
+ if(u.origin!==location.origin||!u.pathname.startsWith("/api/")||u.pathname.startsWith("/api/room/"))return nativeFetch(input,opts);
+ try{return json(await route(u.pathname,(opts.method||"GET").toUpperCase(),opts.body?JSON.parse(opts.body):{},u.searchParams));}
+ catch(e){return json({ok:false,error:e.message},e.status||500);}
+};
+window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,goLibrary:()=>location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href="/?room="+room+"&resume=control"};
+// Timer and interpolation remain in the browser, never a polling request.
+setInterval(()=>{if(!snap||!connected||typeof window.replaceRemoteState!=="function")return;
+ const s=legacy(),wasRunning=window.VitaSimRemote?.state?.server?.get()?.running;window.replaceRemoteState(s);if(wasRunning!==s.running&&typeof window.render==="function")window.render();
+ if(typeof window.renderRemoteVitalDisplays==="function")window.renderRemoteVitalDisplays();
+ if(typeof window.renderRemoteProcessStatus==="function")window.renderRemoteProcessStatus();
+ const timer=document.getElementById("timer");if(timer)timer.textContent=String(Math.floor(s.elapsed/60)).padStart(2,"0")+":"+String(Math.floor(s.elapsed%60)).padStart(2,"0");
+},250);
+})();

@@ -1,0 +1,8 @@
+pilot-secrets.local.json
+.dev.vars
+.venv/
+.wrangler/
+node_modules/
+__pycache__/
+
+public/training/

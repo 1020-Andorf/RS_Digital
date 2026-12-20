@@ -28,3 +28,9 @@ Die Versionen bleiben technisch eigenständig. Das Portal ist noch kein SSO und
 kein sicherer Gateway. Keine produktive Cloud-Konfiguration oder DB-Dumps
 enthalten. Bestehende Daten vor jeder Migration separat sichern. Rechte,
 Datenschutz, Hardware, synchrone Trainingsräume und Deployments sind noch zu prüfen.
+
+## Phase 8 – gemeinsame Plattform
+
+Die Access-geschützte gemeinsame Oberfläche und Routing-Schicht liegt in
+`apps/platform/`. Installation, vorhandene D1-/VitaSim-/Wissen-Anbindung und
+Benutzerfreigaben siehe [Phase-8-Anleitung](apps/platform/README.md).
