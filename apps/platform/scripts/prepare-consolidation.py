@@ -5,6 +5,9 @@ NAMES=['articles','abcde','differential','skills','news','algorithms','changes',
 PUBLIC_FILES=['index.html','wissen.html','praxisanleiter.html','lehrmeinung.html','administration.html','portal.js','portal.css','portal-data.js','academy.js','academy.css','knowledge-seed.js','diagnostic-theory.js']
 def sql(s): return "'" + str(s).replace("'", "''") + "'"
 def main():
+ raise SystemExit("Historische Importhilfe: Migration abgeschlossen. Nicht erneut importieren oder alte Worker konfigurieren.")
+
+def historical_main():
  p=argparse.ArgumentParser()
  p.add_argument('--source',required=True,type=pathlib.Path,help='Fresh local clone of literatur-1020')
  p.add_argument('--wissen-id',required=True,help='UUID of new separate knowledge D1')

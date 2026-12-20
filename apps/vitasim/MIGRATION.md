@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../platform/README.md).
+
 # VitaSim – Migrationsstand 1 (interne Vorschau)
 Basis: VitaSim V3.20.44. Separates Paket, ursprüngliche Pi-Installation unverändert.
 Nur für Trainingssimulation, nicht für echte Patientendaten oder medizinische Geräte.
