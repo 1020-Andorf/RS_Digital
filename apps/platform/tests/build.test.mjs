@@ -51,6 +51,15 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  assert.match(portal,/id="praxisanleiter" href="\/praxisanleiter\/"/);
  assert.equal(existsSync(join(base,"wissen/praxisanleiter.html")),false);
  const academy=readFileSync(join(base,"wissen/academy.js"),"utf8");assert.doesNotMatch(academy,/OST 1020 - Wissenssammlung/);
+ assert.match(academy,/row\.append\(back,title\)/);
+ assert.match(academy,/ac-recent-section/);
+ const knowledgeTheme=readFileSync(join(base,"wissen/platform-theme.css"),"utf8");
+ assert.match(knowledgeTheme,/\.ac-practice-tiles\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+ assert.match(knowledgeTheme,/\.ac-title-row\{display:flex/);
+ assert.doesNotMatch(knowledgeTheme,/\.ac-skill-item:nth-child\(even\) summary/);
+ const portalTheme=readFileSync(join(base,"style.css"),"utf8");
+ assert.match(portalTheme,/\.module h2\{max-width:100%;font-size:clamp\(16px,8cqi,34px\)/);
+ assert.doesNotMatch(portalTheme,/\.module(?:\.sim|#praxisanleiter) h2/);
  assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Simulationssoftware/);assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
  const editor=readFileSync(join(base,"training/editor.html"),"utf8");for(const id of ["backToLibrary","packageOpen","jsonOpen","saveCloudCase"])assert.equal((editor.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);assert.match(editor,/class="editor-file-menu"/);
  assert.match(remote,/training\/notes.html/);
