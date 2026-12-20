@@ -1,0 +1,100 @@
+"use strict";
+const vc=window.VitaCloud,params=new URLSearchParams(location.search);
+const metaFields={cloudCategory:"category",cloudKeywords:"keywordsText",cloudScene:"scene",cloudSafety:"safety",cloudSituation:"situation",cloudGoal:"trainingGoal",cloudInstructor:"instructorText"};
+function fillMeta(p){for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):p[key]||"";}
+function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);return meta;}
+let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
+let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
+function readMediaMeta(){return {
+ imageTitles:Object.fromEntries(images.map(x=>[x.name,mediaMeta.imageTitles[x.name]||''])),
+ soundTitles:Object.fromEntries(sounds.map(x=>[x.name,mediaMeta.soundTitles[x.name]||''])),
+ introImages:images.filter(x=>mediaMeta.introImages.includes(x.name)).map(x=>x.name),
+ monitorImages:images.filter(x=>mediaMeta.monitorImages.includes(x.name)).map(x=>x.name)
+};}
+function mediaTitle(name,kind){
+ const input=document.createElement('input');input.type='text';input.maxLength=120;input.placeholder='Anzeigetitel';input.value=mediaMeta[kind][name]||'';input.setAttribute('aria-label','Anzeigetitel '+name);
+ input.oninput=()=>{mediaMeta[kind][name]=input.value;};return input;
+}
+function phaseCheck(name,key,title){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=mediaMeta[key].includes(name);c.onchange=()=>{mediaMeta[key]=mediaMeta[key].filter(x=>x!==name);if(c.checked)mediaMeta[key].push(name);};l.append(c,' '+title);return l;}
+const baseRenderImages=renderImages;renderImages=function(){
+ // New uploads default to visible in preview; explicit deselection is retained.
+ for(const x of images)if(!Object.hasOwn(mediaMeta.imageTitles,x.name)){mediaMeta.imageTitles[x.name]='';mediaMeta.introImages.push(x.name);mediaMeta.monitorImages.push(x.name);}
+ baseRenderImages();
+ const rows=$('images').querySelectorAll('.thumb');rows.forEach((row,i)=>{const x=images[i],box=document.createElement('div');box.className='image-phase-row';box.append(mediaTitle(x.name,'imageTitles'),phaseCheck(x.name,'introImages','Fallvorschau'),phaseCheck(x.name,'monitorImages','Original-Monitor (Export)'));row.append(box);});
+};
+const baseRenderSounds=renderSounds;renderSounds=function(){baseRenderSounds();$('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>row.append(mediaTitle(sounds[i].name,'soundTitles')));};
+function cloudEventOptions(selected=''){
+ const list=[...coreOrder.filter(k=>developments[k]).map(k=>[k,eventCards.find(c=>c.action===k)?.name||coreLabels[k]]),...customDevelopments.map((d,i)=>['custom:'+i,d.name||'Ereignis '+(i+1)])];
+ if(selected&&!list.some(([k])=>k===selected))list.push([selected,selected+' (Verknüpfung prüfen)']);
+ return list.map(([k,n])=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(n)+'</option>').join('');
+}
+function normalizedRule(r,i){const cs=structuredClone(r.conditions?.length?r.conditions:r.condition?[r.condition]:[defaultAutoCondition()]);for(const c of cs)if(c?.type==='measure'){const m=caseMeasureCatalog.measures.find(m=>m.id===c.measure);if(m)c.measure=m.label;}return {...r,id:r.id||'trigger-'+(i+1),name:r.name||'Trigger '+(i+1),logic:r.logic==='or'?'or':'and',conditions:cs,action:{event:r.action?.event||'',note:r.action?.note||''}};}
+function refreshRules(){if(typeof editorAutoTriggers!=='undefined')renderAutoTriggers();}
+const originalSelect=selectEventOptions;selectEventOptions=function(...args){const result=originalSelect(...args);refreshRules();return result;};
+// The current Pi version no longer executes old better/same/worse reaction rows.
+renderMeasureReactionsEditor=function(cfg={}){legacyReactions=structuredClone(cfg);};
+readMeasureReactionsEditor=()=>structuredClone(legacyReactions);
+function applyFallTemplate(){
+ const x=FALL_TEMPLATES[$('fallTemplateSelect').value]||FALL_TEMPLATES.blank;
+ if(($('presetName').value||$('presetId').value)&&!confirm('Aktuelle Editorwerte durch das Template ersetzen?'))return;
+ fillPreset({...x,id:'',name:'',caseMode:x.mode,developments:{},customDevelopments:[],eventCards:[],variants:[],autoTriggers:[]},[],[]);
+ setStatus('Template angewendet. Titel und ID ergänzen.');
+}
+// Prevent deletion from silently redirecting a trigger to another numbered event.
+function linked(ref){return editorAutoTriggers.some(t=>t.action?.event===ref||triggerConditions(t).some(c=>c.type==='event'&&c.event===ref))||Object.values(legacyReactions).some(row=>Object.values(row||{}).some(x=>x===ref||x?.event===ref||x?.action===ref));}
+function shiftRef(ref,i){const m=/^custom:(\d+)$/.exec(ref||'');return m&&Number(m[1])>i?'custom:'+(Number(m[1])-1):ref;}
+const originalDelete=deleteEvent;
+$('deleteEventBtn').removeEventListener('click',originalDelete);
+deleteEvent=function(){
+ if(!currentEventKey.startsWith('custom:')){originalDelete();return;}
+ const index=Number(currentEventKey.split(':')[1]),ref='custom:'+index;
+ if(linked(ref)){setStatus('Ereignis ist mit einer Regel verknüpft. Verknüpfung zuerst entfernen.');return;}
+ const length=customDevelopments.length;originalDelete();if(customDevelopments.length===length)return;
+ for(const t of editorAutoTriggers){t.action.event=shiftRef(t.action.event,index);for(const c of triggerConditions(t))if(c.type==='event')c.event=shiftRef(c.event,index);}
+ for(const row of Object.values(legacyReactions))for(const [k,v] of Object.entries(row||{})){if(typeof v==='string')row[k]=shiftRef(v,index);else if(v&&typeof v==='object'){if(v.event)v.event=shiftRef(v.event,index);if(v.action)v.action=shiftRef(v.action,index);}}
+ refreshRules();
+};
+$('deleteEventBtn').addEventListener('click',deleteEvent);
+
+const originalFill=fillPreset;
+fillPreset=function(p,img,snd){cloudSource=structuredClone(p);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);refreshRules();return out;};
+function mergeRows(oldRows,newRows){return (newRows||[]).map((v,i)=>({...((oldRows||[]).find(x=>v.name&&x.name===v.name)||{}),...v}));}
+function mergeOriginal(old,p){
+ if(!old)return p;
+ const out={...old,...p};
+ // Fields not exposed by the legacy offline-editor stay unchanged.
+ if(old.instructorText&&!p.instructorText)out.instructorText=old.instructorText;
+ if(old.soundTitles)out.soundTitles={...old.soundTitles,...p.soundTitles};
+ out.customDevelopments=mergeRows(old.customDevelopments,p.customDevelopments);
+ out.variants=mergeRows(old.variants,p.variants);
+ out.developments=Object.fromEntries(Object.entries(p.developments||{}).map(([k,v])=>[k,{...old.developments?.[k],...v}]));
+ return out;
+}
+const originalCollect=collectPreset;collectPreset=()=>{
+ if(!saveEventIfPossible(false))throw Error('Fallereignis bitte vollständig speichern.');
+ const p={...mergeOriginal(cloudSource,originalCollect()),...currentMeta(),...readMediaMeta(),autoTriggers:readAutoTriggers(),measureReactions:structuredClone(legacyReactions)};
+ for(const t of p.autoTriggers){if(t.enabled===false)continue;const refs=new Set([...Object.keys(p.developments||{}),...(p.customDevelopments||[]).map((_,i)=>'custom:'+i)]);if(!refs.has(t.action?.event))throw Error('Trigger „'+t.name+'“: gültiges Zielereignis auswählen.');for(const c of t.conditions||[])if(c.type==='event'&&!refs.has(c.event))throw Error('Trigger „'+t.name+'“: Bedingungsereignis auswählen.');}
+ // Keep genuine old reaction data, but do not execute it as the original Pi no longer does.
+ return p;
+};
+document.getElementById("backToLibrary").onclick=()=>vc.go("library.html");
+document.getElementById("saveCloudCase").onclick=async()=>{
+ const b=document.getElementById("saveCloudCase");b.disabled=true;
+ try{
+  const p=collectPreset();const current=p.id===cloudId?cloudRevision:null;
+  const result=await vc.api("case-save",{preset:p,images,sounds,expectedRevision:current});
+  cloudId=result.id;cloudRevision=result.revision;cloudSource=result.preset;
+  setStatus("Fall in Cloud gespeichert · Revision "+result.revision);
+ }catch(e){setStatus("Cloud-Speichern fehlgeschlagen: "+e.message);}finally{b.disabled=false;}
+};
+(async()=>{try{
+ await vc.authorize();const trainingCatalog=await vc.api("training-catalog");
+ caseMeasureCatalog=trainingCatalog.measures||{measures:[]};const m=caseMeasureCatalog.measures||[];offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,x.label]));MEASURE_REACTION_LABELS.splice(0,MEASURE_REACTION_LABELS.length,...m.map(x=>x.label));
+ const alg=document.getElementById("presetAlgorithmId");if(alg){alg.replaceChildren(new Option("Bitte auswählen",""),...(trainingCatalog.algorithms?.paths||[]).map(x=>new Option(x.title,x.id)));}
+ const id=params.get("id");
+ if(!id){renderOfflineMeasureVisibility([]);renderMeasureReactionsEditor({});refreshRules();}
+ if(id){const rec=await vc.api("case?id="+encodeURIComponent(id));loadingCloud=true;fillPreset(rec.preset,rec.images,rec.sounds);loadingCloud=false;cloudId=id;cloudRevision=rec.revision;}
+ document.getElementById("offlinePinGate").style.display="none";
+ if(params.get("variant")==="1")document.getElementById("offlineVariantsCard")?.scrollIntoView();
+ if(params.get("import")==="1")setStatus("Wähle oben „Fall öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
+ }catch(e){document.getElementById("offlinePinStatus").textContent=e.message;}})();

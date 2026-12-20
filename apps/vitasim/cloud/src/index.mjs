@@ -1,0 +1,171 @@
+import {updateArchive} from "./archive.mjs";
+import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
+import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
+import {Catalogue, MAX_BODY, measures, assessments, algorithms} from "./catalog.mjs";
+const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
+const err=(message,status)=>json({ok:false,error:message},status);
+const sameOrigin=(req,url)=>req.headers.get("Origin")===url.origin;
+const parse=async (req,limit=8192)=>{
+  if(Number(req.headers.get("Content-Length")||0)>limit||!req.body)throw Error("Zu groß oder leer");
+  const reader=req.body.getReader(),decoder=new TextDecoder();let size=0,s="";
+  try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error("Zu groß");}s+=decoder.decode(value,{stream:true});}return JSON.parse(s+decoder.decode());}
+  finally{reader.releaseLock();}
+};
+export default {
+  async fetch(req,env){
+    const u=new URL(req.url);
+    if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
+    if(!ready(env))return err("Pilot noch nicht eingerichtet",503);
+    if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
+    if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
+    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save)$/);
+    if(!match)return err("Nicht gefunden",404);
+    const [,room,action]=match;
+    if(action==="login"&&req.method==="POST"){
+      let b;try{b=await parse(req);}catch{return err("Ungültige Anfrage",400);}
+      if(!await codeOK(env,room,b?.role,b?.code))return err("Anmeldung fehlgeschlagen",401);
+      const token=await issue(env,room,b.role);
+      return json({ok:true,role:b.role},200,{"Set-Cookie":cookieName(room)+"="+token+"; Path=/api/room/"+room+"/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict"});
+    }
+    if(action==="logout"&&req.method==="POST")return json({ok:true},200,{"Set-Cookie":cookieName(room)+"=; Path=/api/room/"+room+"/; Max-Age=0; Secure; HttpOnly; SameSite=Strict"});
+    const p=await verify(env,getToken(req,room),room);
+    if(!p)return err("Anmeldung erforderlich",401);
+    const catalogActions=["cases","case","case-save","case-delete","training-catalog"];
+    if(catalogActions.includes(action)){
+      if(p.role!=="control")return err("Keine Berechtigung",403);
+      const isWrite=["case-save","case-delete"].includes(action);
+      if(req.method!==(isWrite?"POST":"GET"))return err("Methode nicht erlaubt",405);
+      if(action==="training-catalog")return json({measures,assessments,algorithms});
+      let body;if(isWrite){try{body=JSON.stringify(await parse(req,action==="case-save"?MAX_BODY:8192));}catch{return err("Ungültige Anfrage oder Fallpaket zu groß (maximal 1 MiB)",413);}}
+      const stub=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
+      return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
+    }
+    if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
+    if(action==="archive-save"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
+    if(action==="action"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
+    if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
+    if(!["state","socket","action","archives","archive","archive-save"].includes(action))return err("Nicht gefunden",404);
+    if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
+    const h=new Headers(req.headers);
+    h.delete("Authorization");h.delete("Cookie");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
+    let body; if(req.method==="POST"){try{
+      const data=await parse(req);
+      // Fall-Definition comes only from the authorized shared catalogue.
+      delete data.preset;
+      if(data.type==="load"){
+        const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
+        const result=await c.fetch(new Request("https://room.internal/catalog/case?id="+encodeURIComponent(data.caseId),{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));
+        if(!result.ok)return result;
+        const rec=await result.json();data.preset=rec.preset;
+      }
+      body=JSON.stringify(data);
+    }catch{return err("Ungültige Anfrage",400);}}
+    h.delete("Content-Length");
+    const stub=env.ROOMS.get(env.ROOMS.idFromName("room-"+room));
+    return stub.fetch(new Request("https://room.internal/"+action+u.search,{method:req.method,headers:h,body}));
+  }
+};
+export class TrainingRoom {
+  constructor(ctx,env){this.ctx=ctx;this.env=env;this.tail=Promise.resolve();}
+  async stored(){let state=await this.ctx.storage.get("snapshot");if(!state){state=initial();await this.ctx.storage.put("snapshot",state);}return state;}
+  serial(fn){const run=this.tail.then(fn);this.tail=run.catch(()=>{});return run;}
+  async fetch(req){
+    const role=req.headers.get("X-VS-Role"),exp=Number(req.headers.get("X-VS-Expiry")),path=new URL(req.url).pathname;
+    if(!ROLES.includes(role)||!Number.isFinite(exp)||exp<=Date.now())return err("Keine Berechtigung",403);
+    return this.serial(async()=>{
+      if(path.startsWith("/catalog/")){
+        if(role!=="control")return err("Keine Berechtigung",403);
+        const catalog=new Catalogue(this.ctx.storage);
+        try{
+          if(path==="/catalog/cases"&&req.method==="GET")return json(await catalog.list());
+          if(path==="/catalog/case"&&req.method==="GET"){const rec=await catalog.record(new URL(req.url).searchParams.get("id"));return rec?json(rec):err("Fall nicht gefunden",404);}
+          if(path==="/catalog/case-save"&&req.method==="POST")return json(await catalog.save(await parse(req,MAX_BODY)));
+          if(path==="/catalog/case-delete"&&req.method==="POST")return json(await catalog.remove(await parse(req)));
+          return err("Nicht gefunden",404);
+        }catch(e){return err(e.status?e.message:"Fall konnte nicht verarbeitet werden",e.status||500);}
+      }
+      if(path==="/archives"&&role==="control"){
+        const rows=await this.ctx.storage.list({prefix:"archive-meta:"});
+        return json([...rows.values()].sort((a,b)=>b.archivedAt-a.archivedAt));
+      }
+      if(path==="/archive"&&role==="control"){
+        const id=new URL(req.url).searchParams.get("id");if(!/^[a-f0-9-]{36}$/.test(id||""))return err("Ungültige Archiv-ID",400);
+        const row=await this.ctx.storage.get("archive:"+id);return row?json(row):err("Nicht gefunden",404);
+      }
+      if(path==="/archive-save"&&role==="control"&&req.method==="POST"){
+        try{
+          const cmd=await parse(req);
+          if(!/^[a-f0-9-]{36}$/.test(cmd.id||""))return err("Ungültige Archiv-ID",400);
+          const key="archive:"+cmd.id,old=await this.ctx.storage.get(key);
+          if(!old)return err("Nicht gefunden",404);
+          const next=updateArchive(old,{...cmd, id:cmd.criterion},Date.now());
+          await this.ctx.storage.put(key,next);return json(next);
+        }catch(e){return err(e.status?e.message:"Archivänderung fehlgeschlagen",e.status||400);}
+      }
+      let state=await this.stored();
+      const settled=await this.settle(state);
+      state=settled;
+      if(path==="/state"&&req.method==="GET")return json(view(state,role));
+      if(path==="/action"&&req.method==="POST"&&role==="control"){
+        try{
+          const cmd=await parse(req,MAX_BODY),old=advance(state);
+          state=apply(state,cmd,Date.now(),cmd.type==="load"?cmd.preset:undefined);
+          const completed=cmd.type==="stop"?state:cmd.type==="load"&&old.phase==="stopped"?old:null;
+          if(completed&&completed.startedAt!==null){
+            const key="archive:"+completed.runId;
+            const existing=await this.ctx.storage.get(key);
+            if(!existing){
+              const archive={...completed,archivedAt:Date.now()};
+              const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt};
+              await this.ctx.storage.put({"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
+            }else await this.ctx.storage.put("snapshot",state);
+          }else await this.ctx.storage.put("snapshot",state);
+          await this.schedule(state);this.broadcast(state);return json(view(state,role));
+        }catch(e){if(e.status)return err(e.message,e.status);return err("Befehl konnte nicht gespeichert werden",400);}
+      }
+      if(path==="/socket"&&req.headers.get("Upgrade")?.toLowerCase()==="websocket"){
+        if(this.ctx.getWebSockets().length>=16)return err("Zu viele verbundene Geräte",429);
+        const pair=new WebSocketPair(),client=pair[0],server=pair[1];
+        this.ctx.acceptWebSocket(server);server.serializeAttachment({role,exp});
+        server.send(JSON.stringify({type:"state",data:view(state,role)}));
+        return new Response(null,{status:101,webSocket:client});
+      }
+      return err("Nicht gefunden",404);
+    });
+  }
+  async schedule(state){
+    // No periodic wakeups: next deadline, delayed action, or threshold crossing only.
+    if(typeof this.ctx.storage.setAlarm!=="function")return;
+    const at=alarmAt(state),old=await this.ctx.storage.getAlarm();
+    if(at===null){if(old!==null)await this.ctx.storage.deleteAlarm();}
+    else if(old!==at)await this.ctx.storage.setAlarm(at);
+  }
+  async settle(old){
+    const {state,changed}=settleAutomation(old);
+    if(!changed)return old;
+    if(state.phase==="stopped"&&old.phase!=="stopped"&&state.startedAt!==null){
+      const archive={...state,archivedAt:Date.now()};
+      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt};
+      await this.ctx.storage.put({snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
+    }else await this.ctx.storage.put("snapshot",state);
+    await this.schedule(state);this.broadcast(state);return state;
+  }
+  async alarm(){return this.serial(async()=>{
+    const old=await this.stored(),s=await this.settle(old);
+    // If a threshold was crossed without firing a rule, advance the scheduling cursor
+    // without saving every intermediate value. Persist only when another boundary is needed.
+    if(s===old){const advanced=advance(old);await this.schedule(advanced);}
+  });}
+  broadcast(state){
+    for(const ws of this.ctx.getWebSockets()){
+      try{
+        const {role,exp}=ws.deserializeAttachment()||{};
+        if(!ROLES.includes(role)||exp<=Date.now()){ws.close(1008,"Anmeldung abgelaufen");continue;}
+        ws.send(JSON.stringify({type:"state",data:view(state,role)}));
+      }catch{try{ws.close(1011,"Verbindung verloren")}catch{}}
+    }
+  }
+  webSocketMessage(ws){ws.close(1008,"Nur lesender Live-Kanal");}
+  webSocketClose(){}
+  webSocketError(ws){try{ws.close(1011,"Fehler")}catch{}}
+}

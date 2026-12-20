@@ -1,0 +1,13 @@
+(()=>{"use strict";
+ const room=new URLSearchParams(location.search).get("room");
+ const valid=["1","2"].includes(room);
+ async function api(endpoint,data){
+  if(!valid)throw Error("Trainingsraum fehlt. Bitte zuerst als Ausbilder anmelden.");
+  const r=await fetch("/api/room/"+room+"/"+endpoint,{method:data===undefined?"GET":"POST",headers:data===undefined?{}:{"Content-Type":"application/json"},body:data===undefined?undefined:JSON.stringify(data),cache:"no-store"});
+  const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||"HTTP "+r.status),{status:r.status});return result;
+ }
+ function go(path,params={}){location.href="/training/"+path+"?"+new URLSearchParams({room,...params});}
+ const home=()=>location.href="/?room="+encodeURIComponent(room)+"&resume=control";
+ async function authorize(){await api("cases");return true;}
+ window.VitaCloud={room,api,go,home,authorize};
+})();
