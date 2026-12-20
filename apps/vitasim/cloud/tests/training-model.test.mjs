@@ -27,7 +27,7 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  const editor=readFileSync(new URL("../public/training/editor.html",import.meta.url),"utf8");
  assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
  assert.doesNotMatch(editor,/id="measureReactionConfigRows"/);
- assert.match(editor,/Szenarientrainings · Falleditor/);
+ assert.match(editor,/<h1>Falleditor<\/h1>/);
  const library=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
  assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);

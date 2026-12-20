@@ -29,7 +29,7 @@ Testimport separat durchführen. Die ZIP enthält nur den mitgelieferten Datenst
 Auf dem Windows-BLE-PC in einer Eingabeaufforderung:
   set VITASIM_SERVER=https://<interne-test-domain>
   set VITASIM_CONNECTOR_TOKEN=<derselbe Token>
-  START-CONNECTOR-WINDOWS.bat
+  START-CONNECTOR-LOKAL-WINDOWS.bat  # nur alter lokaler Pi-Server
 
 Der Connector akzeptiert ausschließlich HTTPS bzw. HTTP auf localhost.
 Für einen Test auf demselben PC VITASIM_SERVER=http://127.0.0.1:3000 setzen.

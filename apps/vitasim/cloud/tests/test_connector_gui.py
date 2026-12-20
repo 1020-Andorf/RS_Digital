@@ -9,6 +9,7 @@ import types
 import unittest
 
 stub = types.ModuleType("connect")
+stub.DEFAULT_URL = "https://rs-digital-platform.simon-halas-sh.workers.dev"
 stub.PREFIXES = {"pulseox": ("VITASIM-POX",)}
 stub.FIELDS = {"pulseox": ["hr", "spo2"]}
 stub.origin_from = lambda x: x

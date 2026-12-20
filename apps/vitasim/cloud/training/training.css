@@ -74,3 +74,20 @@
 
 .free-setup{margin:12px auto 24px;width:100%}.free-setup-heading{text-align:center}
 .workspace-active-actions{display:flex;flex-wrap:wrap;gap:8px}
+
+/* One compact editor command bar, with file actions grouped by intent. */
+.offline-shell .offline-head{flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:12px 0!important;background:transparent!important;box-shadow:none;border:0;border-bottom:1px solid #d5e2e9;border-radius:0}
+.offline-shell .offline-head .editor-heading{display:flex;align-items:center;gap:12px}
+.offline-shell .offline-head .editor-heading h1{font-size:23px!important;letter-spacing:-.03em}
+.offline-shell .offline-head #backToLibrary{min-width:42px;width:42px;height:42px;border-radius:11px;background:#fff;color:#163955;font-size:23px;padding:0;border:1px solid #cbdce5}
+.offline-shell .offline-head .cloud-editor-toolbar{width:auto;flex:0 1 auto;padding:0!important;border:0!important}
+.offline-shell .offline-head .editor-tool-group{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.offline-shell .editor-file-menu{position:relative;flex:0 0 auto}
+.offline-shell .editor-file-menu summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:10px 14px;border:1px solid #cbdce5;border-radius:9px;background:#fff;color:#163955;font-size:14px;font-weight:700;cursor:pointer}
+.offline-shell .editor-file-menu summary::-webkit-details-marker{display:none}
+.offline-shell .editor-file-menu summary::after{content:'⌄';font-size:14px}
+.offline-shell .editor-file-menu[open] summary{background:#e8f1f6}
+.offline-shell .editor-menu-items{position:absolute;top:calc(100% + 6px);right:0;min-width:205px;z-index:30;padding:6px;display:grid;gap:3px;background:white;border:1px solid #d1dfe8;border-radius:12px;box-shadow:0 8px 24px #16395526}
+.offline-shell .editor-menu-items button{width:100%;text-align:left;background:white;border:0!important;color:#163955;padding:11px;border-radius:6px;white-space:nowrap}
+.offline-shell .editor-menu-items button:hover{background:#e8f1f6}
+@media(max-width:620px){.offline-shell .offline-head .cloud-editor-toolbar,.offline-shell .offline-head .editor-tool-group{width:100%;justify-content:flex-start}.offline-shell .editor-menu-items{right:auto;left:0;min-width:180px}.offline-shell .editor-tool-group>button{flex:1 1 auto}}

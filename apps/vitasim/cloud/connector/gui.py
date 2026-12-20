@@ -9,9 +9,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from connect import (origin_from, login, values_at, PREFIXES, FIELDS,
-                     BleakScanner, BleakClient, connect, protocol)
+                     BleakScanner, BleakClient, connect, protocol, DEFAULT_URL)
 
-DEFAULT_URL = "https://rs-digital-vitasim-pilot.simon-halas-sh.workers.dev/"
 
 def select_devices(found, indices):
     selected = [found[i] for i in indices]
@@ -170,9 +169,9 @@ class Panel:
     def start(self):
         try:
             origin = origin_from(self.url.get())
-            room, code = self.room.get(), self.code.get()
-            if room not in ("1", "2") or not code:
-                raise ValueError("Trainingsraum und BLE-Zugangscode eingeben.")
+            room, code = self.room.get(), self.code.get().strip()
+            if room not in ("1", "2") or not 32 <= len(code) <= 256:
+                raise ValueError("Raum und langen BLE-Zugangscode (32–256 Zeichen) eingeben, nicht den Trainings-PIN.")
             selected = select_devices(self.found, self.listbox.curselection())
         except Exception as exc:
             self.emit("log", str(exc))
