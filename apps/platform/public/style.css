@@ -17,3 +17,10 @@
 
 /* Card typography follows actual tile width, not viewport width. */
 .module{container-type:inline-size}.module h2{max-width:100%;font-size:clamp(16px,8cqi,42px);overflow-wrap:normal;word-break:normal;hyphens:none}.module.sim h2{white-space:nowrap;font-size:clamp(12px,7.7cqi,40px)}
+
+/* Four equal modules on wide screens; public visitors see three. */
+.portal-shell{max-width:1640px}
+.module#praxisanleiter{background:linear-gradient(145deg,#7868b0,#4e4186)}
+.module#praxisanleiter h2{white-space:nowrap;font-size:clamp(14px,10cqi,40px)}
+@media(min-width:1200px){.modules{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.module{padding:clamp(22px,2.1vw,36px)}}
+@media(min-width:681px) and (max-width:1199px){.modules{grid-template-columns:repeat(2,minmax(0,1fr))}.module{min-height:270px}}

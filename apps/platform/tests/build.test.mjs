@@ -7,11 +7,11 @@ import {join} from "node:path";
 const base=fileURLToPath(new URL("../dist/",import.meta.url));
 test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=>{
  execFileSync(process.execPath,[fileURLToPath(new URL("../prepare.mjs",import.meta.url))]);
- for(const file of ["index.html","vitasim/index.html","vitasim/tools.html","training/library.html","training/editor.html","training/remote.html","training/free-simulation.html","training/debriefing.html","wissen/index.html","pruefung/index.html"]){
+ for(const file of ["index.html","vitasim/index.html","vitasim/tools.html","training/library.html","training/editor.html","training/remote.html","training/free-simulation.html","training/debriefing.html","training/notes.html","wissen/index.html","praxisanleiter/index.html","pruefung/index.html"]){
   const html=readFileSync(join(base,file),"utf8");
   assert.match(html,/rs-platform-nav/);
   for(const [,path] of html.matchAll(/(?:src|href)="\/([^"?]+)(?:\?[^"]*)?"/g)){
-   if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","logout","login"].includes(path))continue;
+   if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","praxisanleiter/","logout","login"].includes(path))continue;
    assert.ok(existsSync(join(base,path)),file+": "+path);
   }
  }
@@ -20,7 +20,7 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  assert.match(home,/Trainingsraum betreten/);
  assert.doesNotMatch(home,/masterMenu|scenarioLink|freeLink/);
  const library=readFileSync(join(base,"training/library.html"),"utf8");
- for(const id of ["scenarioTab","examTab","freeSimulation","newCase","archiveToggle","resumeTraining","cloudLogout"])assert.match(library,new RegExp('id="'+id+'"'));
+ for(const id of ["scenarioTab","examTab","freeSimulation","newCase","archiveToggle","resumeTraining","openNotes","cloudLogout"])assert.match(library,new RegExp('id="'+id+'"'));
  assert.match(readFileSync(join(base,"training/editor.html"),"utf8"),/id="cloudExamExample"/);
  assert.match(readFileSync(join(base,"vitasim/home.js"),"utf8"),/location.replace\("\/training\/library.html\?"/);
  const remote=readFileSync(join(base,"training/remote.html"),"utf8");
@@ -39,12 +39,23 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  const exam=readFileSync(join(base,"pruefung/index.html"),"utf8");assert.match(exam,/data-rs-exam-page/);assert.match(exam,/exam-legacy-header/);assert.match(exam,/pruefung\/platform-theme.css/);
  assert.match(library,/id="freeSetup"/);for(const field of ["hr","spo2","rr","systolic","diastolic","temp","etco2","glucose","rhythm"])assert.match(library,new RegExp('name="'+field+'"'));
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/view=free/);
- for(const name of ["index.html","praxisanleiter.html","wissen.html","lehrmeinung.html","administration.html"]){
+ for(const name of ["index.html","wissen.html","lehrmeinung.html","administration.html"]){
   const html=readFileSync(join(base,"wissen",name),"utf8");
   assert.match(html,/rs-knowledge-subnav/);assert.match(html,/href="\/wissen\/platform-theme.css"/);
   assert.match(html,new RegExp('href="/wissen/'+name.replace(".","\\.")+'" aria-current="page"'));
  }
  assert.match(readFileSync(join(base,"wissen/academy.js"),"utf8"),/if\(!\$\('\.rs-knowledge-subnav'\)\)root.before/);
+ const practice=readFileSync(join(base,"praxisanleiter/index.html"),"utf8");
+ assert.match(practice,/data-rs-practice/);assert.match(practice,/<base href="\/wissen\/">/);
+ assert.match(practice,/href="\/praxisanleiter\/" aria-current="page"/);assert.match(practice,/tab=skills/);
+ assert.match(portal,/id="praxisanleiter" href="\/praxisanleiter\/"/);
+ assert.equal(existsSync(join(base,"wissen/praxisanleiter.html")),false);
+ const academy=readFileSync(join(base,"wissen/academy.js"),"utf8");assert.doesNotMatch(academy,/OST 1020 - Wissenssammlung/);
+ assert.match(academy,/Skilltraining in der Ausbildung/);assert.match(academy,/Literatur zur Ausbildung & Simulation/);
+ assert.match(remote,/training\/notes.html/);
+ assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/training\/notes.html/);
+ assert.match(readFileSync(join(base,"training/notes.html"),"utf8"),/Gemeinsamer Verlauf/);
+
  assert.match(readFileSync(join(base,"training/training.css"),"utf8"),/case-tile-grid\{grid-template-columns:repeat\(auto-fill/);
 
  assert.doesNotMatch(readdirSync(base).join(" "),/\.dev.vars|pilot-secrets|wrangler/);

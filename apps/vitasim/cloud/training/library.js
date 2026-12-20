@@ -4,20 +4,22 @@ const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=doc
 
 const el=id=>document.getElementById(id);
 let libraryMode=["exam","free"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
-let roomState;
+let roomState,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 function status(t){statusEl.textContent=t;}
 function setLibraryMode(mode){
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
  el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));
  const free=mode==="free";el("freeSetup").hidden=!free;for(const node of [document.querySelector(".case-library-tools"),count,grid,el("importCase")])node.hidden=free;
+ el("libraryHeading").classList.toggle("free-setup-heading",free);
  el("libraryHeading").textContent=free?"Startparameter · Freies Training":mode==="exam"?"RS-Prüfungsbeispiele":"Fallbibliothek";
  const url=new URL(location.href);if(mode!=="scenario")url.searchParams.set("view",mode);else url.searchParams.delete("view");history.replaceState(null,"",url);
  render();
 }
 function updateRoom(s){
+ if(roomState&&(s.version<roomState.version||s.version===roomState.version&&s.at<roomState.at))return;
  roomState=s;try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent="Raum "+cloud.room;const active=["running","paused"].includes(s.phase);
  el("activeTraining").hidden=!active;
- el("freeSetupStart").disabled=active;
+ el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
 async function reload(){try{const [rows,s]=await Promise.all([cloud.api("cases"),cloud.api("state")]);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
@@ -25,17 +27,18 @@ for(const el of [q,cat,diff])el.addEventListener("input",render);
 el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
 el("freeSetupForm").onsubmit=async e=>{
- e.preventDefault();const button=el("freeSetupStart"),error=el("freeSetupError");button.disabled=true;error.textContent="";
+ e.preventDefault();if(startPending)return;startPending=true;const button=el("freeSetupStart"),error=el("freeSetupError");button.disabled=true;error.textContent="";
  try{
   const s=await cloud.api("state");updateRoom(s);if(["running","paused"].includes(s.phase))throw Error("Ein Training läuft bereits. Bitte zuerst beenden.");
   button.disabled=true;const {rhythm,...raw}=Object.fromEntries(new FormData(e.target));const values=Object.fromEntries(Object.entries(raw).map(([k,v])=>[k,Number(v)]));
   if(values.diastolic>=values.systolic)throw Error("Der diastolische Druck muss unter dem systolischen liegen.");
   values.etco2/=7.50062;
   await cloud.api("action",{type:"freeStart",version:s.version,rhythm,values});cloud.go("free-simulation.html");
- }catch(e){error.textContent=e.message;button.disabled=["running","paused"].includes(roomState?.phase);}
+ }catch(e){startPending=false;error.textContent=e.message;button.disabled=["running","paused"].includes(roomState?.phase);}
 };
 el("newCase").onclick=()=>cloud.go("editor.html",{view:libraryMode});
 el("importCase").onclick=()=>cloud.go("editor.html",{import:"1",view:libraryMode});
+el("openNotes").onclick=()=>cloud.go("notes.html");
 el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");
 el("cloudLogout").onclick=async()=>{try{await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
 el("archiveToggle").onclick=async()=>{const panel=el("archivePanel");panel.hidden=!panel.hidden;el("archiveToggle").setAttribute("aria-expanded",String(!panel.hidden));if(panel.hidden)return;const list=el("archiveList");list.textContent="Lade Trainings …";try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);updateRoom(s);list.replaceChildren();if(!rows.length)list.textContent="Keine abgeschlossenen Trainings.";for(const a of rows){const row=document.createElement("li"),label=document.createElement("span"),report=document.createElement("a");label.textContent=new Date(a.archivedAt).toLocaleString("de-AT")+" · "+a.caseName;report.textContent="Dokumentation öffnen";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
@@ -52,4 +55,12 @@ async function openDelete(id){
  const p=cases.find(x=>x.id===id);if(!p||!confirm("Fall "+p.name+" aus der gemeinsamen Cloud-Bibliothek löschen?"))return;
  try{await cloud.api("case-delete",{id,expectedRevision:p.revision});await reload();}catch(e){status(e.message);}
 }
-reload();
+function watchRoom(){
+ if(libraryClosed||!["1","2"].includes(cloud.room))return;
+ const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
+ librarySocket=new WebSocket(url);librarySocket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"&&m.data.audience==="control"){libraryRetry=0;updateRoom(m.data);}}catch{}};
+ librarySocket.onclose=()=>{if(!libraryClosed)reconnectTimer=setTimeout(watchRoom,Math.min(15000,1000*2**libraryRetry++));};
+}
+addEventListener("pagehide",()=>{libraryClosed=true;clearTimeout(reconnectTimer);librarySocket?.close();});
+addEventListener("pageshow",e=>{if(e.persisted){libraryClosed=false;reload();watchRoom();}});
+reload().then(()=>{if(roomState)watchRoom();});

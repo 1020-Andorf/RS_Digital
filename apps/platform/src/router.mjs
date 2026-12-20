@@ -131,6 +131,8 @@ export function createRouter({identity,exam,knowledge}){
    if(p==="/"&&u.searchParams.get("resume")==="control"&&validRoom(u.searchParams.get("room")))return redirect("/vitasim/"+u.search);
    if(p==="/vitasim")return redirect("/vitasim/");
    if(p==="/wissen")return redirect("/wissen/");
+   if(p==="/praxisanleiter"||p==="/wissen/praxisanleiter.html")return redirect("/praxisanleiter/"+u.search);
+   if(p==="/praxisanleiter/"||p==="/praxisanleiter/index.html")return secureAsset(await env.ASSETS.fetch(pathRequest(req,"/praxisanleiter/index.html")));
    if(p==="/pruefung")return redirect("/pruefung/");
    const r=p.match(/^\/api\/room\/([12])\/([a-z-]+)$/);
    if(r){

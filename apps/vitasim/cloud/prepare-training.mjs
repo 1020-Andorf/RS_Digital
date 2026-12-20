@@ -4,7 +4,7 @@ import {join,dirname} from "node:path";
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
-for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css"])copyFileSync(join(root,"training",f),join(out,f));
+for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js"])copyFileSync(join(root,"training",f),join(out,f));
 let lib=readFileSync(join(source,"library.html"),"utf8");
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
@@ -21,7 +21,7 @@ lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">
 <button type="button" id="examTab" class="workspace-tile exam" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 8 2 2 5-5m-6 8h6"/></svg></span><span>RS-Prüfungsbeispiele</span></button>
 <button type="button" id="freeSimulation" class="workspace-tile free" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span>Freies Training</span></button>
 <button type="button" id="newCase" class="workspace-tile editor"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h14v-7m-9 3 2-5 7-7 3 3-7 7-5 2z"/></svg></span><span>Falleditor</span></button>
-</nav><div id="activeTraining" class="workspace-active" hidden><span id="activeTrainingLabel"></span><button id="resumeTraining" type="button">Fortsetzen →</button></div>
+</nav><div id="activeTraining" class="workspace-active" hidden><span id="activeTrainingLabel"></span><div class="workspace-active-actions"><button id="openNotes" type="button">Notizansicht</button><button id="resumeTraining" type="button">Fortsetzen →</button></div></div>
 <p id="cloudLibraryStatus" role="status"></p><h2 id="libraryHeading" class="workspace-heading">Fallbibliothek</h2><div class="case-library-tools">`);
 lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.css|typography-unified\.css|trainer-preview\.css|js\/vitasim-notice\.js)/g,'$1="/training/$2');
 // Free training is configured in the library, before entering the live control page.
@@ -137,6 +137,7 @@ body.algorithm-case .training-ui .live-evaluation{display:none!important}
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
 remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigateRemoteAway\(event,'\/'\)">[\s\S]*?<\/a>/,'<button class="cockpit-link" type="button" id="cloudReopenReview" hidden>Debriefing öffnen</button>').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
+remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
 writeFileSync(join(out,"remote.html"),remote);
 let page=readFileSync(join(source,"js/pages/remote.js"),"utf8").replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
@@ -299,6 +300,7 @@ setInterval(()=>{if(!VitaRemoteCloud.connected())return;try{const s=VitaRemoteCl
 let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||freeSubModalActionId)return;const s=VitaRemoteCloud.session(),sig=JSON.stringify(s.criticalAssessments);if(sig!==freeAssessmentSig){freeAssessmentSig=sig;assessmentSession=s;renderAssessments();renderDocSummary();}},700);
 </script></body>`);
 if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
+free=free.replace('<span>Fallbibliothek</span></button>',`<span>Fallbibliothek</span></button><button class="cockpit-link" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
 writeFileSync(join(out,"free-simulation.html"),free);
 let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");

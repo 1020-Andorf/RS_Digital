@@ -71,3 +71,6 @@
 .free-setup-field div{display:flex;align-items:center;gap:8px}.free-setup-field input,.free-setup-field select{min-width:0;width:100%;min-height:44px;background:white;border:1px solid #b9ccd8;border-radius:9px;padding:8px;font:inherit;color:#173955}
 .free-setup-field div span{font-size:12px;color:#577589;white-space:nowrap}.free-setup-field input{font-size:22px;font-variant-numeric:tabular-nums}
 .free-setup-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:22px}.free-setup-actions p{margin:0;color:#a52c3b}.free-setup-actions button{background:#087e73;color:white;padding:13px 22px;border-radius:10px;border:0;font:inherit;font-weight:800;cursor:pointer}.free-setup-actions button:disabled{opacity:.5;cursor:not-allowed}
+
+.free-setup{margin:12px auto 24px;width:100%}.free-setup-heading{text-align:center}
+.workspace-active-actions{display:flex;flex-wrap:wrap;gap:8px}
