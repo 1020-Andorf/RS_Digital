@@ -17,5 +17,17 @@ class PlatformSchema(unittest.TestCase):
             db.execute("INSERT INTO platform_members(email,active) VALUES('bad@example.org',2)")
         self.assertEqual(db.execute("SELECT COUNT(*) FROM platform_audit").fetchone()[0],0)
 
+    def test_bounded_pin_budget(self):
+        db = sqlite3.connect(":memory:")
+        root = Path(__file__).resolve().parents[2] / "pruefung" / "migrations"
+        db.executescript((root / "0017_platform_pin_attempts.sql").read_text(encoding="utf-8"))
+        sql = "INSERT INTO platform_pin_attempts(room,window,attempts) VALUES(?,?,1) ON CONFLICT(room) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN MIN(attempts+1,13) ELSE 1 END,window=excluded.window WHERE window<>excluded.window OR attempts<13 RETURNING attempts"
+        for attempt in range(1,14):
+            self.assertEqual(db.execute(sql, ("1",1)).fetchone(),(attempt,))
+        self.assertIsNone(db.execute(sql,("1",1)).fetchone())
+        self.assertEqual(db.execute(sql,("1",2)).fetchone(),(1,))
+        self.assertEqual(db.execute(sql,("2",2)).fetchone(),(1,))
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM platform_pin_attempts").fetchone(),(2,))
+
 if __name__ == "__main__":
     unittest.main()

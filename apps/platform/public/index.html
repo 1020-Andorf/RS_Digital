@@ -1,23 +1,14 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RS Digital – Ausbildungsplattform</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
 <body>
-<header class="top"><div class="branding"><span class="mark" aria-hidden="true">✚</span><div><strong>RS Digital</strong><small>Ausbildungsplattform</small></div></div><div class="account"><span id="account">Konto wird geladen …</span><a href="/logout">Abmelden</a></div></header>
+<header class="top"><div class="branding"><span class="mark" aria-hidden="true">✚</span><div><strong>RS Digital</strong><small>Ausbildungsplattform</small></div></div><div class="account"><span id="account"></span><a id="loginLink" href="/login">Anmelden</a><a id="logoutLink" href="/logout" hidden>Abmelden</a></div></header>
 <main>
 <section class="intro"><h1>Dein Ausbildungsportal</h1><p id="welcome">Wissen vertiefen, praktische Fälle trainieren und Prüfungen organisieren.</p></section>
 <p id="status" role="status" hidden></p>
 <section class="modules" aria-label="Anwendungen">
-<article class="module sim" id="sim" hidden><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="2" y="2" width="60" height="44" rx="8"/><path d="M7 25h10l4-7 6 19 6-29 6 22 5-5h13"/></svg></div><div><small>Simulation</small><h2>VitaSim</h2><p>Fallbibliothek, Fernbedienung, freie Simulation und Debriefing.</p><div class="room-actions"><button data-room="1">Trainingsraum 1</button><button data-room="2">Trainingsraum 2</button></div><p id="roomStatus" role="status"></p></div></article>
-<a class="module" id="wissen" href="/wissen/" hidden><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><path d="M32 10Q18 2 5 7v33q13-5 27 3 14-8 27-3V7Q46 2 32 10v33"/></svg></div><div><small>Wissen &amp; Lernen</small><h2>Wissenssammlung 1020</h2><p>Fachwissen, Praxisanleitung, Literatur und Lehrmeinung.</p><span id="wissenMode"></span></div><span class="arrow">→</span></a>
+<a class="module sim" id="sim" href="/vitasim/"><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="2" y="2" width="60" height="44" rx="8"/><path d="M7 25h10l4-7 6 19 6-29 6 22 5-5h13"/></svg></div><div><small>Simulation</small><h2>VitaSim</h2><p>Fallbibliothek, Fernbedienung, freie Simulation und Debriefing.</p><span class="access-note">Zugang mit Zahlencode</span></div><span class="arrow">→</span></a>
+<a class="module" id="wissen" href="/wissen/"><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><path d="M32 10Q18 2 5 7v33q13-5 27 3 14-8 27-3V7Q46 2 32 10v33"/></svg></div><div><small>Wissen &amp; Lernen</small><h2>Wissenssammlung 1020</h2><p>Fachwissen, Praxisanleitung, Literatur und Lehrmeinung.</p></div><span class="arrow">→</span></a>
 <a class="module" id="pruefung" href="/pruefung/" hidden><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="15" y="4" width="34" height="40" rx="4"/><path d="m22 17 4 4 8-8m3 8h5m-20 8 4 4 8-8m3 8h5"/></svg></div><div><small>Prüfungsorganisation</small><h2>RS Digital Prüfung</h2><p>Prüfungstermine, Stationen, Bewertungen und Protokolle.</p></div><span class="arrow">→</span></a>
 </section>
-<section class="admin" id="admin" hidden>
-<div class="admin-heading"><div><h2>Benutzerverwaltung</h2><p>Modulfreigaben sind unabhängig von den Prüfungsrollen.</p></div><button id="newMember" class="secondary">Konto hinzufügen</button></div>
-<div class="table-wrap"><table><thead><tr><th>Benutzer</th><th>Freigaben</th><th>Status</th><th></th></tr></thead><tbody id="members"></tbody></table></div>
-<form id="memberForm" hidden>
-<div class="form-grid"><label>E-Mail<input id="email" type="email" required maxlength="254"></label><label>Name<input id="name" maxlength="100"></label></div>
-<fieldset><legend>Berechtigungen</legend><label><input id="active" type="checkbox" checked> Aktiv</label><label><input id="wissenFlag" type="checkbox"> Wissen</label><label><input id="redaktion" type="checkbox"> Redaktion (Wissen)</label><label><input id="vitasim" type="checkbox"> VitaSim-Ausbilder</label><label><input id="pruefungFlag" type="checkbox"> Prüfung</label><label><input id="adminFlag" type="checkbox"> Plattformverwaltung</label></fieldset>
-<div class="room-actions"><button type="submit">Speichern</button><button id="cancelMember" type="button" class="secondary">Abbrechen</button></div><p role="status" id="adminStatus"></p>
-</form>
-</section>
-</main><footer>RS Digital · Interne Ausbildungsplattform</footer>
+</main><footer>RS Digital · Ausbildungsplattform</footer>
 </body></html>

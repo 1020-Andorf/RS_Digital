@@ -11,10 +11,12 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
   const html=readFileSync(join(base,file),"utf8");
   if(file!=="index.html")assert.match(html,/rs-platform-nav/);
   for(const [,path] of html.matchAll(/(?:src|href)="\/([^"?]+)(?:\?[^"]*)?"/g)){
-   if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","logout"].includes(path))continue;
+   if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","logout","login"].includes(path))continue;
    assert.ok(existsSync(join(base,path)),file+": "+path);
   }
  }
+ assert.match(readFileSync(join(base,"vitasim/index.html"),"utf8"),/inputmode="numeric"/);
+ assert.match(readFileSync(join(base,"index.html"),"utf8"),/id="pruefung"[^>]+hidden/);
  assert.match(readFileSync(join(base,"wissen/config.js"),"utf8"),/\/api\/wissen/);
  assert.doesNotMatch(readdirSync(base).join(" "),/\.dev.vars|pilot-secrets|wrangler/);
  assert.equal(existsSync(join(base,"wissen/worker")),false);

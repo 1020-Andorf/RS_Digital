@@ -8,14 +8,14 @@ execFileSync(process.execPath,[join(apps,"vitasim/cloud/prepare-training.mjs")],
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
 cpSync(join(root,"public"),out,{recursive:true});
 const copy=(from,to)=>{mkdirSync(dirname(to),{recursive:true});cpSync(from,to,{recursive:true});};
-const nav=current=>'<nav class="rs-platform-nav" aria-label="RS Digital Plattform"><a href="/">RS Digital</a><a href="/vitasim/"'+(current==="vitasim"?' aria-current="page"':'')+'>VitaSim</a><a href="/wissen/"'+(current==="wissen"?' aria-current="page"':'')+'>Wissen</a><a href="/pruefung/"'+(current==="pruefung"?' aria-current="page"':'')+'>Prüfung</a><a href="/logout">Abmelden</a></nav>';
+const nav=current=>'<nav class="rs-platform-nav" aria-label="RS Digital Plattform"><a href="/">RS Digital</a><a href="/vitasim/"'+(current==="vitasim"?' aria-current="page"':'')+'>VitaSim</a><a href="/wissen/"'+(current==="wissen"?' aria-current="page"':'')+'>Wissen</a><a href="/pruefung/" data-rs-exam hidden'+(current==="pruefung"?' aria-current="page"':'')+'>Prüfung</a><a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></nav>';
 function withNav(file,current,change=x=>x){
- let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current));writeFileSync(file,s);
+ let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current));writeFileSync(file,s);
 }
 const vs=join(apps,"vitasim/cloud/public");
 for(const name of ["index.html","app.js","style.css","training-panel.js"])copy(join(vs,name),join(out,"vitasim",name));
 copy(join(vs,"training"),join(out,"training"));
-withNav(join(out,"vitasim/index.html"),"vitasim",s=>s.replace('href="/style.css"','href="/vitasim/style.css"').replace('src="/app.js"','src="/vitasim/app.js"').replace('<label>Rolle<select id="role">','<label hidden>Rolle<select id="role">').replace('<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>','<input id="code" type="hidden">').replace('Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.','Du bist über RS Digital angemeldet. Wähle einen Trainingsraum.').replace("VitaSim Cloud – Pilot","VitaSim | RS Digital"));
+withNav(join(out,"vitasim/index.html"),"vitasim",s=>s.replace('href="/style.css"','href="/vitasim/style.css"').replace('src="/app.js"','src="/vitasim/app.js"').replace('<label>Rolle<select id="role">','<label hidden>Rolle<select id="role">').replace('<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>','<label>Zahlencode<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required autocomplete="off"></label>').replace('Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.','Wähle einen Trainingsraum und gib den Zahlencode ein.').replace("VitaSim Cloud – Pilot","VitaSim | RS Digital"));
 for(const name of readdirSync(join(out,"training")).filter(x=>x.endsWith(".html")))withNav(join(out,"training",name),"vitasim",s=>s.replace('href="/library.html"','href="/vitasim/"'));
 const w=join(apps,"wissen");
 for(const name of readdirSync(w))if(/\.(html|css|js)$/.test(name)||["assets","data"].includes(name))copy(join(w,name),join(out,"wissen",name));

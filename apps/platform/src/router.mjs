@@ -1,9 +1,7 @@
-// Common authenticated entry point. The module services are injectable for testing.
-const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
+// Public portal; independent Access identity and VitaSim room PIN. Services are injectable.
+const json=(data,status=200,headers={})=>{const h=new Headers(headers);h.set("Content-Type","application/json; charset=utf-8");h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");return new Response(JSON.stringify(data),{status,headers:h});};
 const error=(message,status)=>json({error:message},status);
 const fail=(message,status)=>{throw Object.assign(Error(message),{status})};
-const flags=["active","wissen","redaktion","vitasim","pruefung","admin"];
-const can=(m,k)=>m[k]===1;
 const validRoom=r=>r==="1"||r==="2";
 const safeEmail=s=>typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const ownOrigin=req=>req.headers.get("Origin")===new URL(req.url).origin;
@@ -28,7 +26,7 @@ function knowledgeWrite(p,method){
  return true;
 }
 function knowledgeEnv(env){
- const out={...env,ALLOWED_ORIGIN:undefined};
+ const out={BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
  for(const k of ["GITHUB_OWNER","GITHUB_REPO","GITHUB_BRANCH","GITHUB_TOKEN","ADMIN_PIN_SHA256","FEEDBACK_SALT","PUBLIC_BASE_URL","CONTENT_PREFIX"])out[k]=env["WISSEN_"+k];
  return out;
 }
@@ -40,89 +38,131 @@ function roomCookieHeaders(req,room){
  if(cookie)h.set("Cookie",cookie);
  return h;
 }
+const loginCookie="__Host-rs_login";
+const ticketName=room=>"__Host-rs_vs"+room;
+function cookie(req,name){return (req.headers.get("Cookie")||"").split(";").map(s=>s.trim()).find(s=>s.startsWith(name+"="))?.slice(name.length+1);}
+const setCookie=(name,value,age)=>name+"="+value+"; Path=/; Max-Age="+age+"; Secure; HttpOnly; SameSite=Lax";
+const encoder=new TextEncoder();
+const hex=bytes=>Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,"0")).join("");
+const hmacKey=secret=>crypto.subtle.importKey("raw",encoder.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+async function matchPin(secret,pin){
+ const key=await hmacKey(secret);
+ return crypto.subtle.verify("HMAC",key,await crypto.subtle.sign("HMAC",key,encoder.encode(secret)),encoder.encode(pin));
+}
+async function makeTicket(secret,room){
+ const exp=Date.now()+14400000,msg="rs-vs-assets:"+room+":"+exp;
+ return exp+"."+hex(await crypto.subtle.sign("HMAC",await hmacKey(secret),encoder.encode(msg)));
+}
+async function validTicket(req,env,room){
+ const token=cookie(req,ticketName(room)),secret=env["ROOM"+room+"_CONTROL"];
+ if(!token||!secret||!/^\d{13}\.[a-f0-9]{64}$/.test(token))return false;
+ const [exp,sig]=token.split(".");
+ if(+exp<=Date.now()||+exp>Date.now()+14400000)return false;
+ return crypto.subtle.verify("HMAC",await hmacKey(secret),Uint8Array.from(sig.match(/../g),x=>parseInt(x,16)),encoder.encode("rs-vs-assets:"+room+":"+exp));
+}
+async function pinBudget(env,room){
+ // Atomic, globally bounded per room. No personal data or unbounded IP rows.
+ const window=Math.floor(Date.now()/600000);
+ const r=await env.DB.prepare("INSERT INTO platform_pin_attempts(room,window,attempts) VALUES(?,?,1) ON CONFLICT(room) DO UPDATE SET attempts=CASE WHEN window=excluded.window THEN MIN(attempts+1,13) ELSE 1 END,window=excluded.window WHERE window<>excluded.window OR attempts<13 RETURNING attempts").bind(room,window).first();
+ return r?.attempts<=12;
+}
 async function roomLogin(req,env,room){
  if(!validRoom(room))fail("Ungültiger Trainingsraum",400);
- const code=env["ROOM"+room+"_CONTROL"];
- if(typeof code!=="string"||code.length<32||!env.VITASIM)fail("VitaSim-Verbindung nicht eingerichtet",503);
+ const secret=env["ROOM"+room+"_CONTROL"],pin=env.VITASIM_PIN;
+ if(typeof secret!=="string"||secret.length<32||typeof pin!=="string"||!/^\d{6,8}$/.test(pin)||!env.VITASIM||!env.DB)fail("VitaSim-Zugang noch nicht eingerichtet",503);
+ const b=await body(req);
+ if(typeof b.code!=="string"||!/^\d{6,8}$/.test(b.code))return error("Bitte 6 bis 8 Ziffern eingeben",400);
+ if(!await pinBudget(env,room))return error("Zu viele Anmeldungen. Bitte in einigen Minuten erneut versuchen.",429);
+ if(!await matchPin(pin,b.code))return error("Zahlencode ungültig",401);
  const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
- const r=await env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"control",code})}));
+ const r=await env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"control",code:secret})}));
  if(!r.ok)return error("VitaSim-Zugang konnte nicht hergestellt werden (Raumcode/Worker prüfen)",502);
- const cookie=r.headers.get("Set-Cookie");
- if(!cookie||!cookie.startsWith("vs_cloud_room_"+room+"="))return error("VitaSim-Sitzung fehlt",502);
- return json({ok:true,room},200,{"Set-Cookie":cookie});
+ const roomCookie=r.headers.get("Set-Cookie");
+ if(!roomCookie||!roomCookie.startsWith("vs_cloud_room_"+room+"="))return error("VitaSim-Sitzung fehlt",502);
+ const headers=new Headers({"Set-Cookie":roomCookie});
+ headers.append("Set-Cookie",setCookie(ticketName(room),await makeTicket(secret,room),14400));
+ return json({ok:true,room,role:"control"},200,headers);
 }
-async function memberFor(req,env,identity){
+function sessionRequest(req){
+ const h=new Headers(req.headers);
+ h.delete("Cf-Access-Jwt-Assertion");
+ const token=cookie(req,loginCookie);
+ h.delete("Cookie");h.delete("Authorization");
+ if(token)h.set("Cf-Access-Jwt-Assertion",token);
+ return pathRequest(req,new URL(req.url).pathname,h);
+}
+async function account(req,env,identity,{login=false}={}){
  if(!env.DB)fail("Plattformdatenbank fehlt",503);
- const {email}=await identity(req,env);
+ const {email}=await identity(login?req:sessionRequest(new Request(req.url,{headers:req.headers})),env);
  if(!safeEmail(email))fail("Ungültige Access-Identität",403);
- const member=await env.DB.prepare("SELECT * FROM platform_members WHERE email=? COLLATE NOCASE AND active=1").bind(email).first();
- if(!member)fail("Dieses Konto ist nicht für RS Digital freigeschaltet",403);
- return member;
+ const user=await env.DB.prepare("SELECT id,email,display_name,role FROM app_users WHERE email=? AND active=1").bind(email).first();
+ // Retain existing editorial authorization only, never a second exam user list.
+ const editor=await env.DB.prepare("SELECT redaktion FROM platform_members WHERE email=? COLLATE NOCASE AND active=1 AND redaktion=1").bind(email).first();
+ if(!user&&!editor)fail("Dieses Konto ist nicht freigeschaltet",403);
+ return {email,name:user?.display_name||email,pruefung:!!user,redaktion:!!editor};
 }
-async function adminRoute(req,env,m){
- if(!can(m,"admin"))return error("Nur Plattformadministration",403);
- if(req.method==="GET")return json({members:(await env.DB.prepare("SELECT * FROM platform_members ORDER BY email").all()).results});
- if(req.method!=="POST")return error("Methode nicht erlaubt",405);
- ensureOrigin(req);const b=await body(req);
- if(!safeEmail(b.email)||typeof b.display_name!=="string"||b.display_name.length>100||flags.some(k=>typeof b[k]!=="boolean")||(b.redaktion&&!b.wissen))return error("Ungültige Kontodaten",400);
- if(b.email.toLowerCase()===m.email.toLowerCase()&&(!b.admin||!b.active))return error("Eigenes Administratorkonto darf nicht gesperrt werden",400);
- const values=[b.email.toLowerCase(),b.display_name.trim(),...flags.map(k=>+b[k])];
- const update=env.DB.prepare("INSERT INTO platform_members(email,display_name,active,wissen,redaktion,vitasim,pruefung,admin) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET display_name=excluded.display_name,active=excluded.active,wissen=excluded.wissen,redaktion=excluded.redaktion,vitasim=excluded.vitasim,pruefung=excluded.pruefung,admin=excluded.admin,updated_at=CURRENT_TIMESTAMP").bind(...values);
- const audit=env.DB.prepare("INSERT INTO platform_audit(actor_email,target_email,action,details) VALUES(?,?,?,?)").bind(m.email,b.email.toLowerCase(),"membership_saved",JSON.stringify(Object.fromEntries(flags.map(k=>[k,b[k]]))));
- await env.DB.batch([update,audit]);return json({ok:true});
+async function optionalAccount(req,env,identity){
+ if(!cookie(req,loginCookie))return null;
+ try{return await account(req,env,identity);}catch(e){if(e.status===401||e.status===403)return null;throw e;}
 }
 export function createRouter({identity,exam,knowledge}){
  return {async fetch(req,env,ctx){
   try{
    const u=new URL(req.url),p=u.pathname;
-   if(p==="/logout"&&req.method==="GET"){
-    const headers=new Headers({Location:"/cdn-cgi/access/logout","Cache-Control":"no-store"});
-    for(const room of ["1","2"])headers.append("Set-Cookie","vs_cloud_room_"+room+"=; Path=/api/room/"+room+"/; Max-Age=0; Secure; HttpOnly; SameSite=Strict");
-    return new Response(null,{status:302,headers});
-   }
-   const m=await memberFor(req,env,identity);
    ensureOrigin(req);
-   if(p==="/api/platform/me"&&req.method==="GET")return json({email:m.email,name:m.display_name||m.email,permissions:Object.fromEntries(flags.slice(1).map(k=>[k,can(m,k)])),wissenLive:!!(env.WISSEN_GITHUB_TOKEN&&env.WISSEN_GITHUB_OWNER&&env.WISSEN_GITHUB_REPO)});
-   if(p==="/api/platform/users")return await adminRoute(req,env,m);
-   if(p==="/api/platform/room"&&req.method==="POST"){if(!can(m,"vitasim"))return error("VitaSim nicht freigeschaltet",403);return await roomLogin(req,env,String((await body(req)).room||""));}
+   if(p==="/login"&&req.method==="GET"){
+    await account(req,env,identity,{login:true});
+    const token=req.headers.get("Cf-Access-Jwt-Assertion");
+    if(!token||token.length>3800)fail("Anmeldetoken fehlt oder ist zu groß",401);
+    return new Response(null,{status:302,headers:{Location:"/","Cache-Control":"no-store","Set-Cookie":setCookie(loginCookie,token,14400)}});
+   }
+   if(p==="/logout"&&req.method==="GET"){
+    return new Response(null,{status:302,headers:{Location:"/cdn-cgi/access/logout","Cache-Control":"no-store","Set-Cookie":setCookie(loginCookie,"",0)}});
+   }
+   if((p==="/account-status"||p==="/api/platform/me")&&req.method==="GET"){
+    const m=await optionalAccount(req,env,identity);
+    return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion},wissenLive:!!(env.WISSEN_GITHUB_TOKEN&&env.WISSEN_GITHUB_OWNER&&env.WISSEN_GITHUB_REPO)});
+   }
    if(p==="/"&&u.searchParams.get("resume")==="control"&&validRoom(u.searchParams.get("room")))return redirect("/vitasim/"+u.search);
    if(p==="/vitasim")return redirect("/vitasim/");
    if(p==="/wissen")return redirect("/wissen/");
    if(p==="/pruefung")return redirect("/pruefung/");
    const r=p.match(/^\/api\/room\/([12])\/([a-z-]+)$/);
    if(r){
-    if(!can(m,"vitasim"))return error("VitaSim nicht freigeschaltet",403);
     if(!env.VITASIM)return error("VitaSim-Worker fehlt",503);
     if(r[2]==="login"){if(req.method!=="POST")return error("Methode nicht erlaubt",405);return await roomLogin(req,env,r[1]);}
     // Forward only the room cookie, never the common Access credential or bearer token.
     if(r[2]==="socket"&&!ownOrigin(req))return error("Ursprung nicht erlaubt",403);
-    return await env.VITASIM.fetch(pathRequest(req,p,roomCookieHeaders(req,r[1])));
+    const response=await env.VITASIM.fetch(pathRequest(req,p,roomCookieHeaders(req,r[1])));
+    if(r[2]==="logout"&&response.ok){const h=new Headers(response.headers);h.append("Set-Cookie",setCookie(ticketName(r[1]),"",0));return new Response(response.body,{status:response.status,headers:h});}
+    return response;
    }
    if(p.startsWith("/vitasim/")||p.startsWith("/training/")){
-    if(!can(m,"vitasim"))return error("VitaSim nicht freigeschaltet",403);
+    const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js"];
+    if(!loginAssets.includes(p)&&!await validTicket(req,env,"1")&&!await validTicket(req,env,"2"))return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));
    }
    if(p.startsWith("/api/wissen/")){
-    if(!can(m,"wissen"))return error("Wissen nicht freigeschaltet",403);
     const sub=p.slice("/api/wissen".length);
-    if(knowledgeWrite(sub,req.method)&&!can(m,"redaktion"))return error("Redaktionsberechtigung erforderlich",403);
+    if(knowledgeWrite(sub,req.method)&&!(await optionalAccount(req,env,identity))?.redaktion)return error("Redaktionsberechtigung erforderlich",403);
     const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;
     if(!e.GITHUB_OWNER||!e.GITHUB_REPO||!e.GITHUB_TOKEN)return error("Wissens-Live-API fehlt",503);
-    return await knowledge.fetch(pathRequest(req,sub),e,ctx);
+    const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");
+    return await knowledge.fetch(pathRequest(req,sub,h),e,ctx);
    }
    if(p.startsWith("/wissen/")){
-    if(!can(m,"wissen"))return error("Wissen nicht freigeschaltet",403);
-    if(p.startsWith("/wissen/administration")&&!can(m,"redaktion"))return error("Redaktionsberechtigung erforderlich",403);
+    if(p.startsWith("/wissen/administration")&&!(await optionalAccount(req,env,identity))?.redaktion)return error("Redaktionsberechtigung erforderlich",403);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/wissen/"?"/wissen/index.html":p)));
    }
    if(p.startsWith("/pruefung/")||p.startsWith("/questions-media/")||p.startsWith("/api/")&&!p.startsWith("/api/platform/")&&!p.startsWith("/api/room/")&&!p.startsWith("/api/wissen/")){
-    if(!can(m,"pruefung"))return error("Prüfung nicht freigeschaltet",403);
+    const user=await optionalAccount(req,env,identity);
+    if(!user?.pruefung)return p==="/pruefung/"?redirect("/login"):error("Prüfungsanmeldung erforderlich",user?403:401);
     // Original backend receives its original paths, including media and print routes.
     const path=p.startsWith("/pruefung/")?p.slice("/pruefung".length):p;
     const scoped={...env,ASSETS:{fetch:request=>env.ASSETS.fetch(pathRequest(request,"/pruefung"+(new URL(request.url).pathname==="/"?"/index.html":new URL(request.url).pathname)))}};
-    return await exam.fetch(pathRequest(req,path),scoped,ctx);
+    return await exam.fetch(pathRequest(sessionRequest(req),path),scoped,ctx);
    }
-   if(["/","/index.html","/style.css","/app.js","/rs-nav.css"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
+   if(["/","/index.html","/style.css","/app.js","/rs-nav.css","/rs-nav.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
    return error("Nicht gefunden",404);
   }catch(e){return error(e.status?e.message:"Plattform nicht verfügbar",e.status||500);}
  },async scheduled(event,env,ctx){if(env.BACKUPS&&env.WISSEN_GITHUB_TOKEN)await knowledge.scheduled(event,knowledgeEnv(env),ctx);}};

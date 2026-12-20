@@ -4,76 +4,92 @@ import {createRouter} from "../src/router.mjs";
 import sim,{TrainingRoom} from "../../vitasim/cloud/src/index.mjs";
 import {verify} from "../../vitasim/cloud/src/auth.mjs";
 const host="https://platform.example";
-const members=new Map([
- ["admin@example.org",{email:"admin@example.org",display_name:"Admin",active:1,admin:1,wissen:1,redaktion:1,vitasim:1,pruefung:1}],
- ["trainer@example.org",{email:"trainer@example.org",display_name:"Trainer",active:1,admin:0,wissen:1,redaktion:0,vitasim:1,pruefung:0}],
- ["reader@example.org",{email:"reader@example.org",display_name:"Reader",active:1,admin:0,wissen:1,redaktion:0,vitasim:0,pruefung:0}],
- ["disabled@example.org",{email:"disabled@example.org",active:0,wissen:1}]
+const users=new Map([
+ ["admin@example.org",{id:"original-id",email:"admin@example.org",display_name:"Admin",active:1,role:"admin"}],
+ ["examiner@example.org",{id:"examiner-id",email:"examiner@example.org",display_name:"Prüfer",active:1,role:"examiner"}],
+ ["disabled@example.org",{id:"disabled-id",email:"disabled@example.org",active:0,role:"examiner"}]
 ]);
+const editors=new Set(["admin@example.org","editor@example.org"]);
+const attempts=new Map();
 const simEnv={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
  if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
-const env={ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,WISSEN_GITHUB_TOKEN:"test-only",WISSEN_GITHUB_OWNER:"test",WISSEN_GITHUB_REPO:"repo",
+const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,WISSEN_GITHUB_TOKEN:"test-only",WISSEN_GITHUB_OWNER:"test",WISSEN_GITHUB_REPO:"repo",
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
  DB:{
- prepare(sql){return {bind(...args){return {args,sql,first:async()=>{const m=members.get(args[0]);return m?.active?m:null;}};},all:async()=>({results:[...members.values()]})}},
- batch:async entries=>{const [email,display_name,active,wissen,redaktion,vitasim,pruefung,admin]=entries[0].args;members.set(email,{email,display_name,active,wissen,redaktion,vitasim,pruefung,admin});}
+ prepare(sql){return {bind(...args){return {first:async()=>{
+ if(sql.includes("platform_pin_attempts")){const [room,window]=args;const old=attempts.get(room);const n=old?.window===window?Math.min(old.attempts+1,13):1;attempts.set(room,{window,attempts:n});return {attempts:n};}
+ if(sql.includes("app_users")){const m=users.get(args[0]);return m?.active?m:null;}
+ if(sql.includes("platform_members"))return editors.has(args[0])?{redaktion:1}:null;
+ throw Error("Unexpected SQL "+sql);
+ }}}}}
  },
  VITASIM:{fetch:r=>{assert.equal(r.headers.get("Cf-Access-Jwt-Assertion"),null);return sim.fetch(r,simEnv);}}
 };
-const exam={fetch:async(req,e)=>{const p=new URL(req.url).pathname;return p.startsWith("/api/")?Response.json({exam:p}):e.ASSETS.fetch(req);}};
+const exam={fetch:async(req,e)=>{const p=new URL(req.url).pathname;return p.startsWith("/api/")?Response.json({exam:p,actor:users.get(req.headers.get("Cf-Access-Jwt-Assertion"))?.id,body:req.method==="POST"?await req.json():null}):e.ASSETS.fetch(req);}};
 const knowledge={fetch:async(req,e)=>Response.json({path:new URL(req.url).pathname,origin:e.ALLOWED_ORIGIN}),scheduled:async()=>{}};
 const identity=async(req)=>{const email=req.headers.get("Cf-Access-Jwt-Assertion");if(!email)throw Object.assign(Error("Anmeldung erforderlich"),{status:401});return {email};};
 const router=createRouter({identity,exam,knowledge});
 const request=(path,{email,body,cookie,origin=host,method=body===undefined?"GET":"POST",headers={}}={})=>router.fetch(new Request(host+path,{method,headers:{Origin:origin,...headers,...(email?{"Cf-Access-Jwt-Assertion":email}:{}),...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)}),env,{});
-test("Alle Module und statische Inhalte benötigen aktive Plattformmitgliedschaft",async()=>{
- for(const path of ["/","/wissen/data/articles.json","/pruefung/app.js","/questions-media/test.png","/training/remote.html","/api/room/1/state","/api/me","/api/platform/me"])assert.equal((await request(path)).status,401,path);
- assert.equal((await request("/",{email:"unknown@example.org"})).status,403);
- assert.equal((await request("/",{email:"disabled@example.org"})).status,403);
- const r=await request("/api/platform/me",{email:"reader@example.org"});assert.equal(r.status,200);assert.equal((await r.json()).permissions.vitasim,false);
- for(const path of ["/api/me","/pruefung/","/pruefung/questions-media/test.png","/training/remote.html","/vitasim/","/api/room/1/state"])assert.equal((await request(path,{email:"reader@example.org"})).status,403,path);
+const session=email=>"__Host-rs_login="+email;
+const cookies=r=>r.headers.getSetCookie().map(s=>s.split(";")[0]).join("; ");
+test("Öffentliche Startseite und Wissen; Prüfung verborgen und direkt geschützt",async()=>{
+ for(const path of ["/","/wissen/","/wissen/data/articles.json","/api/wissen/content/articles","/vitasim/","/vitasim/app.js","/rs-nav.js"])assert.equal((await request(path)).status,200,path);
+ for(const path of ["/pruefung/app.js","/questions-media/test.png","/api/me","/api/sessions","/api/attempts/test/print-view","/api/room/1/state","/training/training.css"])assert.equal((await request(path)).status,401,path);
+ assert.equal((await request("/training/remote.html")).headers.get("Location"),"/vitasim/");
+ assert.equal((await request("/pruefung/")).headers.get("Location"),"/login");
+ assert.equal((await (await request("/api/platform/me")).json()).permissions.pruefung,false);
+ assert.equal((await (await request("/api/platform/me",{email:"admin@example.org"})).json()).loggedIn,false);
 });
-test("Gemeinsamer Zugang nutzt echte VitaSim-Loginroute und raumgebundene Cookies",async()=>{
- const denied=await request("/api/platform/room",{email:"reader@example.org",body:{room:"1"}});assert.equal(denied.status,403);
- const r=await request("/api/platform/room",{email:"trainer@example.org",body:{room:"1"}});assert.equal(r.status,200);
- const cookie=r.headers.get("Set-Cookie").split(";")[0];assert.match(cookie,/^vs_cloud_room_1=/);
- assert.equal((await verify(simEnv,cookie.split("=")[1],"1")).role,"control");
- assert.equal((await request("/api/room/1/state",{email:"trainer@example.org",cookie:cookie+"; CF_Authorization=private"})).status,200);
- assert.equal((await request("/api/room/2/state",{email:"trainer@example.org",cookie})).status,401);
- assert.equal((await request("/api/room/1/state",{email:"reader@example.org",cookie})).status,403);
- assert.equal((await request("/api/room/1/action",{email:"trainer@example.org",cookie,origin:"https://bad.example",body:{type:"start",version:0}})).status,403);
- assert.equal((await request("/api/room/1/logout",{email:"trainer@example.org",cookie,body:{}})).status,200);
- const logout=await request("/logout",{email:"trainer@example.org"});assert.equal(logout.headers.get("Location"),"/cdn-cgi/access/logout");assert.match(logout.headers.get("Set-Cookie"),/vs_cloud_room_1=/);assert.match(logout.headers.get("Set-Cookie"),/vs_cloud_room_2=/);
+test("Login verwendet bestehende app_users ohne Plattform-Zweitkonto",async()=>{
+ assert.equal((await request("/login")).status,401);
+ for(const email of ["unknown@example.org","disabled@example.org"])assert.equal((await request("/login",{email})).status,403);
+ const r=await request("/login",{email:"examiner@example.org"});assert.equal(r.status,302);assert.equal(r.headers.get("Location"),"/");assert.match(r.headers.get("Set-Cookie"),/HttpOnly/);
+ const cookie=cookies(r);
+ assert.equal((await (await request("/api/platform/me",{cookie})).json()).permissions.pruefung,true);
+ assert.equal((await (await request("/api/me",{cookie})).json()).actor,"examiner-id");
+ assert.equal((await (await request("/api/sessions",{cookie,body:{title:"test"}})).json()).actor,"examiner-id");
+ assert.equal((await request("/api/sessions",{cookie,origin:"https://bad.example",body:{}})).status,403);
+ assert.equal((await request("/api/me",{cookie:session("disabled@example.org")})).status,401);
+ assert.equal((await request("/api/me",{cookie:session("editor@example.org")})).status,403);
+ assert.equal((await (await request("/api/platform/me",{cookie:session("editor@example.org")})).json()).permissions.pruefung,false);
+ const logout=await request("/logout",{cookie});assert.match(logout.headers.get("Set-Cookie"),/Max-Age=0/);
 });
-test("Wissen: Leserechte, Feedback und Redaktion getrennt; direkte API-Umgehung gesperrt",async()=>{
- const email="reader@example.org";
- assert.equal((await request("/wissen/",{email})).status,200);
- assert.equal((await request("/api/wissen/content/articles",{email})).status,200);
- assert.equal((await request("/api/wissen/feedback",{email,body:{title:"test"}})).status,200);
- assert.equal((await request("/api/wissen/content/articles",{email,method:"PUT",body:[]})).status,403);
- assert.equal((await request("/api/wissen/admin/history",{email})).status,403);
- assert.equal((await request("/wissen/administration.html",{email})).status,403);
- const admin="admin@example.org";
- assert.equal((await request("/api/wissen/content/articles",{email:admin,method:"PUT",body:[]})).status,200);
- assert.equal((await request("/api/wissen/feedback",{email,origin:"https://bad.example",body:{}})).status,403);
+test("PIN ist serverseitig, keine stillschweigende Raumfreigabe; echte VitaSim-API",async()=>{
+ assert.equal((await request("/api/platform/room",{body:{room:"1"}})).status,404);
+ assert.equal((await request("/api/room/1/login",{body:{role:"control",code:"111111"}})).status,401);
+ const r=await request("/api/room/1/login",{body:{role:"control",code:env.VITASIM_PIN}});assert.equal(r.status,200);
+ const cookie=cookies(r);const token=r.headers.getSetCookie()[0].split(";")[0].split("=")[1];
+ assert.equal((await verify(simEnv,token,"1")).role,"control");
+ assert.equal((await request("/api/room/1/state",{cookie})).status,200);
+ assert.equal((await request("/api/room/2/state",{cookie})).status,401);
+ assert.equal((await request("/training/remote.html",{cookie})).status,200);
+ assert.equal((await request("/training/training.css",{cookie:"__Host-rs_vs1=0000000000000."+"a".repeat(64)})).status,401);
+ assert.equal((await request("/api/room/1/action",{cookie,origin:"https://bad.example",body:{type:"start",version:0}})).status,403);
+ const leave=await request("/api/room/1/logout",{cookie,body:{}});assert.equal(leave.status,200);assert.ok(leave.headers.getSetCookie().some(c=>c.startsWith("__Host-rs_vs1=;")));
 });
-test("Prüfungsrouter behält Originalpfade, Medien und API getrennt",async()=>{
- const email="admin@example.org";
- assert.equal(await (await request("/pruefung/",{email})).text(),"/pruefung/index.html");
- assert.equal(await (await request("/pruefung/style.css",{email})).text(),"/pruefung/style.css");
- assert.equal(await (await request("/questions-media/test.png",{email})).text(),"/pruefung/questions-media/test.png");
- assert.equal((await (await request("/api/me",{email})).json()).exam,"/api/me");
- assert.equal((await request("/api/me",{email:"trainer@example.org"})).status,403);
- assert.equal((await request("/?room=1&resume=control",{email})).headers.get("Location"),"/vitasim/?room=1&resume=control");
+test("PIN-Versuche begrenzt, auch bei verteilten Anfragen",async()=>{
+ attempts.clear();
+ for(let i=0;i<12;i++)assert.equal((await request("/api/room/2/login",{body:{code:"111111"}})).status,401);
+ assert.equal((await request("/api/room/2/login",{body:{code:env.VITASIM_PIN}})).status,429);
+ assert.equal((await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}})).status,200);
 });
-test("Benutzerverwaltung: nur Admin, keine Selbstsperre, explizite Freigaben",async()=>{
- const b={email:"new@example.org",display_name:"Neu",active:true,wissen:true,redaktion:false,vitasim:false,pruefung:false,admin:false};
- assert.equal((await request("/api/platform/users",{email:"trainer@example.org"})).status,403);
- assert.equal((await request("/api/platform/users",{email:"trainer@example.org",body:b})).status,403);
- assert.equal((await request("/api/platform/users",{email:"admin@example.org",body:{...b,email:"admin@example.org"}})).status,400);
- assert.equal((await request("/api/platform/users",{email:"admin@example.org",body:b})).status,200);
- assert.equal((await request("/wissen/",{email:"new@example.org"})).status,200);
- assert.equal((await request("/pruefung/",{email:"new@example.org"})).status,403);
+test("Wissen bleibt öffentlich, Redaktion benötigt Anmeldung und eigene Freigabe",async()=>{
+ assert.equal((await request("/api/wissen/feedback",{body:{title:"test"}})).status,200);
+ assert.equal((await request("/api/wissen/content/articles",{method:"PUT",body:[]})).status,403);
+ assert.equal((await request("/api/wissen/admin/history",{cookie:session("examiner@example.org")})).status,403);
+ assert.equal((await request("/wissen/administration.html")).status,403);
+ assert.equal((await request("/api/wissen/content/articles",{cookie:session("editor@example.org"),method:"PUT",body:[]})).status,200);
+ assert.equal((await request("/api/wissen/feedback",{origin:"https://bad.example",body:{}})).status,403);
+});
+test("Originale Prüfungsmedien und API-Pfade bleiben unverändert",async()=>{
+ const cookie=session("admin@example.org");
+ assert.equal(await (await request("/pruefung/",{cookie})).text(),"/pruefung/index.html");
+ assert.equal(await (await request("/pruefung/style.css",{cookie})).text(),"/pruefung/style.css");
+ assert.equal(await (await request("/questions-media/test.png",{cookie})).text(),"/pruefung/questions-media/test.png");
+ assert.equal((await (await request("/api/me",{cookie})).json()).exam,"/api/me");
+ assert.equal((await request("/?room=1&resume=control")).headers.get("Location"),"/vitasim/?room=1&resume=control");
+ assert.equal((await request("/api/platform/users",{cookie})).status,404);
 });
