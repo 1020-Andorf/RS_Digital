@@ -50,6 +50,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - run: npm ci --prefix apps/pruefung
+      - run: npm run build --prefix apps/pruefung
       - run: node --test apps/platform/tests/*.test.mjs
       - run: python3 apps/platform/tests/test_platform_schema.py
       - run: node --test apps/vitasim/cloud/tests/*.test.mjs

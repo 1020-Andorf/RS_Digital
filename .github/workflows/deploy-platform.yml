@@ -1,0 +1,43 @@
+name: RS Digital – zentraler Worker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rs-digital-platform-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.RS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/pruefung/package-lock.json
+      - run: npm ci --prefix apps/pruefung
+      - run: npm run check --prefix apps/pruefung
+      - run: npm run build --prefix apps/pruefung
+      - run: node --test apps/platform/tests/*.test.mjs
+      - run: node --test apps/vitasim/cloud/tests/*.test.mjs
+      - run: python3 apps/platform/tests/test_platform_schema.py
+      - name: Zentrale Konfiguration prüfen
+        working-directory: apps/platform
+        env:
+          PLATFORM_CONFIG: ${{ secrets.PLATFORM_WRANGLER_CONFIG }}
+        run: |
+          umask 077
+          printf '%s' "$PLATFORM_CONFIG" > wrangler.platform.local.jsonc
+          node scripts/check-deploy-config.mjs
+      - name: Zentralen Worker veröffentlichen
+        working-directory: apps/platform
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ../pruefung/node_modules/.bin/wrangler deploy --config wrangler.platform.local.jsonc --dry-run
+          ../pruefung/node_modules/.bin/wrangler deploy --config wrangler.platform.local.jsonc

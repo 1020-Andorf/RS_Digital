@@ -4,17 +4,52 @@
   "compatibility_date": "2026-12-19",
   "workers_dev": true,
   "preview_urls": false,
-  "build": {"command":"node prepare.mjs"},
-  "assets": {"directory":"./dist","binding":"ASSETS","run_worker_first":true,"html_handling":"none","not_found_handling":"none"},
-  "services": [{"binding":"VITASIM","service":"rs-digital-vitasim-pilot"}],
-  "d1_databases": [{"binding":"DB","database_name":"rs-digital-test","database_id":"BITTE-BESTEHENDE-D1-ID-EINTRAGEN","migrations_dir":"../pruefung/migrations"}],
+  "build": {
+    "command": "node prepare.mjs"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rs-digital-test",
+      "database_id": "BITTE-BESTEHENDE-D1-ID-EINTRAGEN",
+      "migrations_dir": "../pruefung/migrations"
+    },
+    {
+      "binding": "WISSEN_DB",
+      "database_name": "rs-digital-wissen",
+      "database_id": "BITTE-WISSEN-D1-ID-EINTRAGEN",
+      "migrations_dir": "../wissen/migrations"
+    }
+  ],
   "vars": {
-    "TEAM_DOMAIN":"https://BITTE-TEAM-NAME.cloudflareaccess.com",
-    "POLICY_AUD":"BITTE-NEUE-PLATTFORM-ACCESS-AUD-EINTRAGEN",
-    "WISSEN_GITHUB_OWNER":"1020-Andorf",
-    "WISSEN_GITHUB_REPO":"literatur-1020",
-    "WISSEN_GITHUB_BRANCH":"main",
-    "WISSEN_PUBLIC_BASE_URL":"https://1020-andorf.github.io/literatur-1020/",
-    "WISSEN_CONTENT_PREFIX":""
-  }
+    "TEAM_DOMAIN": "https://BITTE-TEAM-NAME.cloudflareaccess.com",
+    "POLICY_AUD": "BITTE-NEUE-PLATTFORM-ACCESS-AUD-EINTRAGEN"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "ROOMS",
+        "class_name": "TrainingRoom"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "vitasim-transfer-1",
+      "transferred_classes": [
+        {
+          "from": "TrainingRoom",
+          "from_script": "rs-digital-vitasim-pilot",
+          "to": "TrainingRoom"
+        }
+      ]
+    }
+  ]
 }

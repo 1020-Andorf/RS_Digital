@@ -28,7 +28,7 @@ function knowledgeWrite(p,method){
 }
 function knowledgeEnv(env){
  const out={CONTENT_DB:env.WISSEN_DB,BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
- for(const k of ["GITHUB_OWNER","GITHUB_REPO","GITHUB_BRANCH","GITHUB_TOKEN","ADMIN_PIN_SHA256","FEEDBACK_SALT","PUBLIC_BASE_URL","CONTENT_PREFIX"])out[k]=env["WISSEN_"+k];
+ for(const k of ["ADMIN_PIN_SHA256","FEEDBACK_SALT"])out[k]=env["WISSEN_"+k];
  return out;
 }
 function roomCookieHeaders(req,room){
@@ -134,7 +134,7 @@ export function createRouter({identity,exam,knowledge}){
    if(p==="/pruefung")return redirect("/pruefung/");
    const r=p.match(/^\/api\/room\/([12])\/([a-z-]+)$/);
    if(r){
-    if(!env.VITASIM)return error("VitaSim-Worker fehlt",503);
+    if(!env.VITASIM)return error("VitaSim-Raumspeicher fehlt",503);
     if(r[2]==="login"){if(req.method!=="POST")return error("Methode nicht erlaubt",405);return await roomLogin(req,env,r[1]);}
     // Forward only the room cookie, never the common Access credential or bearer token.
     if(r[2]==="socket"&&!ownOrigin(req))return error("Ursprung nicht erlaubt",403);

@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../../platform/README.md).
+
 # VitaSim Cloud – Phase 2 Training (ohne NFS-Monitor)
 
 Dieses Update baut direkt auf Phase 1 auf. Das frühere Monitor-Update 2A wird nicht benötigt.

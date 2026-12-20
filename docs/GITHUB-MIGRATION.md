@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../apps/platform/README.md).
+
 # GitHub, Architektur und nächste Schritte
 
 ## Empfehlung

@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../platform/README.md).
+
 # Wissenssammlung 1020 – Version 7.5
 
 Vollständiger bereinigter Repository-Stand auf Basis des bereitgestellten 7.4-Archivs. GitHub Pages: Hauptverzeichnis, Branch main. Kein neues Worker-Deployment erforderlich.

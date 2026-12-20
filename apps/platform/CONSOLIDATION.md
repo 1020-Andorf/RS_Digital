@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](README.md).
+
 # Phase 10 – ein Repository, ein Cloudflare Worker
 
 Ziel: **1020-Andorf/RS_Digital**, **rs-digital-platform**, bisherige zentrale URL, eine persönliche Anmeldung und VitaSim-PIN wie bisher. Der Worker enthält Portal, Prüfungs-API, Wissens-API und die VitaSim-Durable-Object-Klasse. Zwei logisch getrennte D1-Datenbanken (vorhandene Prüfung, neue Wissensdaten) und das bestehende VitaSim-DO sind Ressourcen desselben Workers, keine weiteren Worker oder Server.

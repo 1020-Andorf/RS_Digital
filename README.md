@@ -1,40 +1,34 @@
-# RS Digital Plattform – Integrationsvorschau
+# RS Digital
 
-Privates Monorepo für die drei bestehenden Module mit unabhängigen Laufzeiten. 
-Kein produktives Deployment. Nur mit fiktiven Prüfungs- und Trainingsdaten testen.
+Gemeinsame Ausbildungsplattform: Portal, VitaSim, Wissen und Prüfung. Ein aktives Repository (`1020-Andorf/RS_Digital`), ein zentraler Cloudflare Worker (`rs-digital-platform`). Nur fiktive Simulationsdaten verwenden.
 
-| Modul | Stand | Laufzeit |
-|---|---|---|
-| apps/pruefung | RS Digital V2.1.1 | Cloudflare Workers + D1 + Access |
-| apps/wissen | Wissenssammlung 1020 V7.5 | statisches Frontend + Worker |
-| apps/vitasim | VitaSim V3.20.44 Migrationsvorschau | Node.js + optional Windows BLE-Connector |
-| hardware/esp32 | 4 originale Sketches | Arduino ESP32-C3 |
-| apps/portal | neuer gemeinsamer Einstieg | statisch |
+## Entwicklung: Wo ändere ich was?
 
-## Lokale Vorschau
-Node.js installieren, im Repository-Hauptordner `node preview.js` ausführen und
-http://localhost:8080 öffnen. Die Vorschau bindet nur an localhost und erlaubt
-keine Änderungen am produktiven Wissens-Repository. VitaSim startet separat
-auf http://localhost:3000 mit Datenkopie in einem ignorierten Laufzeitordner.
-Prüfungsmodul verweist in der Vorschau auf die vorhandene geschützte Testseite;
-es wird nicht lokal gegen D1 ausgeführt. Es erfolgt kein Datenaustausch.
+| Bereich | Aktive Quelldateien |
+|---|---|
+| Hauptportal und Navigation | `apps/platform/public/` |
+| VitaSim Einstieg | `apps/vitasim/cloud/public/` (außer generiertem training/) |
+| VitaSim Original-UI (Bibliothek, Editor, Fernbedienung) | `apps/vitasim/app/public/` plus Cloud-Adapter `apps/vitasim/cloud/training/` und Generator `apps/vitasim/cloud/prepare-training.mjs` |
+| VitaSim Backend | `apps/vitasim/cloud/src/` |
+| BLE Windows | `apps/vitasim/cloud/connector/` und START-CONNECTOR-*.bat |
+| Wissen UI | `apps/wissen/` (HTML, portal.js/css, academy.js/css, assets) |
+| Wissen Backend | `apps/wissen/worker/`, SQL in `apps/wissen/migrations/` |
+| Prüfung UI | `apps/pruefung/client/app.js`, `apps/pruefung/public/index.html`, `apps/pruefung/public/style.css` |
+| Prüfung Backend | `apps/pruefung/src/`, SQL in `apps/pruefung/migrations/` |
+| Plattform-Routing und Build | `apps/platform/src/`, `apps/platform/prepare.mjs` |
+| Hardware-Firmware | `hardware/esp32/` |
 
-## GitHub
-Neues **privates** Repository anlegen, keine vorhandenen Repositories überschreiben.
-Details siehe [GitHub und Migration](docs/GITHUB-MIGRATION.md).
+Nicht direkt bearbeiten: `apps/platform/dist/`, `apps/vitasim/cloud/public/training/`, `apps/pruefung/public/app.js` (generiert).
 
-## Wichtige Grenzen
-Die Versionen bleiben technisch eigenständig. Das Portal ist noch kein SSO und
-kein sicherer Gateway. Keine produktive Cloud-Konfiguration oder DB-Dumps
-enthalten. Bestehende Daten vor jeder Migration separat sichern. Rechte,
-Datenschutz, Hardware, synchrone Trainingsräume und Deployments sind noch zu prüfen.
+## Betrieb
 
-## Phase 8 – gemeinsame Plattform
+[Zentrale Plattform: Build, Test, Deployment, Altbestand](apps/platform/README.md).
 
-Das öffentliche Portal mit getrennten VitaSim- und Prüfungszugängen liegt in
-`apps/platform/`. Installation, vorhandene D1-/VitaSim-/Wissen-Anbindung und
-Benutzerfreigaben siehe [Plattform-Anleitung](apps/platform/README.md).
+- Öffentlich: Hauptportal und Wissen. Redaktion geschützt.
+- VitaSim: Zahlencode, zwei getrennte Räume, lokale BLE-Anbindung.
+- Prüfung: persönlicher Access-Login, vorhandene Benutzer und Zuteilungen.
+- Live-Daten in D1 `rs-digital-test`, D1 `rs-digital-wissen` und dem migrierten Durable Object `TrainingRoom`. Keine Datenbanken löschen, wenn alte Worker entfernt werden.
+- HTML/CSS/JS und vorhandene Wissensmedien liegen in Git; neue redaktionelle Live-Inhalte, Revisionen und Uploads in D1.
+- `apps/portal`, `preview.js`, alte Pi-Laufzeit und ältere Dokumente sind historische Referenzen, kein produktiver Deployment-Pfad. Teile der Pi-UI werden weiterhin im Cloud-Build benötigt.
 
-## Zielarchitektur: genau ein Cloudflare Worker
-
-Die Konsolidierung mit Datenübernahme und expliziter VitaSim-DO-Transfermigration ist in [apps/platform/CONSOLIDATION.md](apps/platform/CONSOLIDATION.md) beschrieben. Alte Deployments nicht löschen, bevor die Live-Abnahme abgeschlossen ist.
+Historische Migration: [CONSOLIDATION.md](apps/platform/CONSOLIDATION.md). Nicht erneut ausführen.

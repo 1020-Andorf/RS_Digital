@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../platform/README.md).
+
 # RS Digital V2.1.1
 
 **Neue Installationsanleitung:** `INSTALLATION_V211.md` (enthält notwendige D1-Migration).

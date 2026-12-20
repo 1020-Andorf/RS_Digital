@@ -1,3 +1,5 @@
+> **Historische Modul-/Migrationsanleitung:** Produktives Deployment nur noch über `apps/platform/wrangler.platform.local.jsonc`. Alte Deployment- und Importbefehle nicht erneut ausführen. Aktueller Ablauf: [Plattform-Anleitung](../../platform/README.md).
+
 # VitaSim Cloud – Phase 1 (Pilot)
 
 Separater Cloudflare Worker mit statischem Testfrontend und zwei SQLite Durable Objects.

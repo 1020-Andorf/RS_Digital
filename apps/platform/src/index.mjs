@@ -5,9 +5,8 @@ import knowledge from "../../wissen/worker/worker.js";
 import simulation,{TrainingRoom} from "../../vitasim/cloud/src/index.mjs";
 export {TrainingRoom};
 const platform=createRouter({identity:accessIdentity,exam,knowledge});
-// Before the explicit namespace transfer, use the existing service binding.
-// After transfer, all HTTP, WebSocket and DO calls run inside this single Worker.
+// Internal adapter: no external VitaSim Worker or service binding.
 function environment(env){
- return env.ROOMS?{...env,VITASIM:{fetch:r=>simulation.fetch(r,env)}}:env;
+ return {...env,VITASIM:env.ROOMS?{fetch:r=>simulation.fetch(r,env)}:undefined};
 }
 export default {fetch:(req,env,ctx)=>platform.fetch(req,environment(env),ctx),scheduled:(event,env,ctx)=>platform.scheduled(event,environment(env),ctx)};
