@@ -16,7 +16,7 @@ const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
  if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
-const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,WISSEN_GITHUB_TOKEN:"test-only",WISSEN_GITHUB_OWNER:"test",WISSEN_GITHUB_REPO:"repo",
+const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,WISSEN_DB:{},
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
  DB:{
  prepare(sql){return {bind(...args){return {first:async()=>{
@@ -92,4 +92,12 @@ test("Originale Prüfungsmedien und API-Pfade bleiben unverändert",async()=>{
  assert.equal((await (await request("/api/me",{cookie})).json()).exam,"/api/me");
  assert.equal((await request("/?room=1&resume=control")).headers.get("Location"),"/vitasim/?room=1&resume=control");
  assert.equal((await request("/api/platform/users",{cookie})).status,404);
+});
+
+test("BLE meldet sich an der zentralen Adresse mit bestehendem langen Code an",async()=>{
+ const denied=await request("/api/room/1/login",{body:{role:"ble",code:env.VITASIM_PIN}});assert.equal(denied.status,401);
+ const r=await request("/api/room/1/login",{body:{role:"ble",code:simEnv.ROOM1_BLE}});assert.equal(r.status,200);assert.equal((await r.json()).role,"ble");
+ const c=cookies(r);const s=await request("/api/room/1/state",{cookie:c});assert.equal(s.status,200);assert.equal((await s.json()).audience,"ble");
+ assert.equal((await request("/api/room/1/cases",{cookie:c})).status,403);
+ assert.equal((await request("/training/training.css",{cookie:c})).status,401);
 });

@@ -31,6 +31,10 @@ Datenschutz, Hardware, synchrone Trainingsräume und Deployments sind noch zu pr
 
 ## Phase 8 – gemeinsame Plattform
 
-Die Access-geschützte gemeinsame Oberfläche und Routing-Schicht liegt in
+Das öffentliche Portal mit getrennten VitaSim- und Prüfungszugängen liegt in
 `apps/platform/`. Installation, vorhandene D1-/VitaSim-/Wissen-Anbindung und
-Benutzerfreigaben siehe [Phase-8-Anleitung](apps/platform/README.md).
+Benutzerfreigaben siehe [Plattform-Anleitung](apps/platform/README.md).
+
+## Zielarchitektur: genau ein Cloudflare Worker
+
+Die Konsolidierung mit Datenübernahme und expliziter VitaSim-DO-Transfermigration ist in [apps/platform/CONSOLIDATION.md](apps/platform/CONSOLIDATION.md) beschrieben. Alte Deployments nicht löschen, bevor die Live-Abnahme abgeschlossen ist.
