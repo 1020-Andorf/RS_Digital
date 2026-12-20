@@ -27,3 +27,5 @@ apps/vitasim/data/device-hub.json
 
 apps/platform/dist/
 apps/platform/wrangler.platform.local.jsonc
+apps/platform/wrangler.consolidated.local.jsonc
+apps/platform/wrangler.single-worker.local.jsonc

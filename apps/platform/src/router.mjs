@@ -21,12 +21,13 @@ function pathRequest(req,path,headers=req.headers){
 function secureAsset(res){const h=new Headers(res.headers);h.set("Cache-Control","private, no-store");h.set("X-Content-Type-Options","nosniff");return new Response(res.body,{status:res.status,statusText:res.statusText,headers:h});}
 function knowledgeWrite(p,method){
  // Two ordinary-member workflows, plus explicitly enumerated read routes.
+ if(["GET","HEAD"].includes(method)&&/^\/media\/[a-f0-9]{40}$/.test(p))return false;
  if(method==="GET"&&(/^\/content\/[a-zA-Z]+$/.test(p)||p==="/articles"))return false;
  if(method==="POST"&&(p==="/feedback"||/^\/events\/rsvp\/[^/]+$/.test(p)))return false;
  return true;
 }
 function knowledgeEnv(env){
- const out={BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
+ const out={CONTENT_DB:env.WISSEN_DB,BACKUPS:env.BACKUPS,FEEDBACK_KV:env.FEEDBACK_KV};
  for(const k of ["GITHUB_OWNER","GITHUB_REPO","GITHUB_BRANCH","GITHUB_TOKEN","ADMIN_PIN_SHA256","FEEDBACK_SALT","PUBLIC_BASE_URL","CONTENT_PREFIX"])out[k]=env["WISSEN_"+k];
  return out;
 }
@@ -68,9 +69,13 @@ async function pinBudget(env,room){
 }
 async function roomLogin(req,env,room){
  if(!validRoom(room))fail("Ungültiger Trainingsraum",400);
+ const b=await body(req);
+ // BLE continues with its original long credential, never with the browser PIN.
+ if(b.role==="ble"){if(typeof b.code!=="string"||b.code.length<32||b.code.length>256)return error("BLE-Zugangscode ungültig",401);
+  const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
+  return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"ble",code:b.code})}));}
  const secret=env["ROOM"+room+"_CONTROL"],pin=env.VITASIM_PIN;
  if(typeof secret!=="string"||secret.length<32||typeof pin!=="string"||!/^\d{6,8}$/.test(pin)||!env.VITASIM||!env.DB)fail("VitaSim-Zugang noch nicht eingerichtet",503);
- const b=await body(req);
  if(typeof b.code!=="string"||!/^\d{6,8}$/.test(b.code))return error("Bitte 6 bis 8 Ziffern eingeben",400);
  if(!await pinBudget(env,room))return error("Zu viele Anmeldungen. Bitte in einigen Minuten erneut versuchen.",429);
  if(!await matchPin(pin,b.code))return error("Zahlencode ungültig",401);
@@ -121,7 +126,7 @@ export function createRouter({identity,exam,knowledge}){
    }
    if((p==="/account-status"||p==="/api/platform/me")&&req.method==="GET"){
     const m=await optionalAccount(req,env,identity);
-    return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion},wissenLive:!!(env.WISSEN_GITHUB_TOKEN&&env.WISSEN_GITHUB_OWNER&&env.WISSEN_GITHUB_REPO)});
+    return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion},wissenLive:!!env.WISSEN_DB});
    }
    if(p==="/"&&u.searchParams.get("resume")==="control"&&validRoom(u.searchParams.get("room")))return redirect("/vitasim/"+u.search);
    if(p==="/vitasim")return redirect("/vitasim/");
@@ -144,9 +149,10 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/api/wissen/")){
     const sub=p.slice("/api/wissen".length);
-    if(knowledgeWrite(sub,req.method)&&!(await optionalAccount(req,env,identity))?.redaktion)return error("Redaktionsberechtigung erforderlich",403);
-    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;
-    if(!e.GITHUB_OWNER||!e.GITHUB_REPO||!e.GITHUB_TOKEN)return error("Wissens-Live-API fehlt",503);
+    let editor;
+    if(knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
+    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;
+    if(!e.CONTENT_DB)return error("Wissensdatenbank fehlt",503);
     const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");
     return await knowledge.fetch(pathRequest(req,sub,h),e,ctx);
    }
@@ -165,5 +171,5 @@ export function createRouter({identity,exam,knowledge}){
    if(["/","/index.html","/style.css","/app.js","/rs-nav.css","/rs-nav.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
    return error("Nicht gefunden",404);
   }catch(e){return error(e.status?e.message:"Plattform nicht verfügbar",e.status||500);}
- },async scheduled(event,env,ctx){if(env.BACKUPS&&env.WISSEN_GITHUB_TOKEN)await knowledge.scheduled(event,knowledgeEnv(env),ctx);}};
+ },async scheduled(event,env,ctx){if(env.WISSEN_DB)await knowledge.scheduled(event,knowledgeEnv(env),ctx);}};
 }

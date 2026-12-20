@@ -1,3 +1,5 @@
+> **Aktuelle Konsolidierung:** Für den Wechsel auf genau einen Worker und die zentrale Wissens-D1 gilt [CONSOLIDATION.md](CONSOLIDATION.md). Die folgende Phase-9A-Anleitung beschreibt den vorherigen Zwischenstand. Nicht nach dem DO-Transfer erneut mit alten Configs deployen.
+
 # RS Digital – öffentliches Portal mit getrennten Zugängen (Phase 9A)
 
 ## Zugangskonzept
