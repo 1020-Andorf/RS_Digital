@@ -1,0 +1,7 @@
+.rs-platform-nav{display:flex!important;position:relative!important;z-index:20;align-items:center;gap:16px;flex-wrap:wrap;padding:9px 16px;background:#15364d;color:#fff;font:600 13px/1.5 system-ui,sans-serif;box-sizing:border-box}
+.rs-platform-nav a{color:#e6f4fb!important;text-decoration:none!important;white-space:nowrap;font:inherit!important}
+.rs-platform-nav a:first-child{font-weight:850!important;margin-right:auto}
+.rs-platform-nav a:hover,.rs-platform-nav a:focus-visible{text-decoration:underline!important}
+.rs-platform-nav [aria-current=page]{color:#8ce4d8!important}
+@media print{.rs-platform-nav{display:none!important}}
+#loginForm label[hidden]{display:none!important}

@@ -24,3 +24,6 @@ apps/vitasim/data/session-autosave.json
 apps/vitasim/data/debriefing-session.json
 apps/vitasim/data/device-hub.json
 .runtime/
+
+apps/platform/dist/
+apps/platform/wrangler.platform.local.jsonc

@@ -7,7 +7,7 @@ import * as v09 from './v09.js';
 import * as v07 from './v07.js';
 import * as v06 from './v06.js';
 import { importPeople, issueQr, resolveQr, pinStatus, setupPin, checkPin, createTeam } from './v05.js';
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { accessIdentity } from './access.js';
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type':'application/json; charset=utf-8', 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer' }
@@ -16,19 +16,8 @@ const error = (message, status = 400) => json({ error: message }, status);
 const uuid = () => crypto.randomUUID();
 const actorRoles = { read:['admin','examiner','commission','reader'], practice:['admin','examiner'], commission:['admin','commission'], admin:['admin'] };
 const allow = (user, action) => actorRoles[action]?.includes(user.role);
-const domainCache = new Map();
-
 async function authenticate(request, env) {
-  if (!env.POLICY_AUD || env.POLICY_AUD.startsWith('BITTE-') || !env.TEAM_DOMAIN || env.TEAM_DOMAIN.includes('BITTE-')) throw Object.assign(new Error('Access-Konfiguration fehlt'),{status:503});
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-  if (!token) throw Object.assign(new Error('Anmeldung über Cloudflare Access erforderlich'),{status:401});
-  const issuer = env.TEAM_DOMAIN.replace(/\/$/,'');
-  if (!domainCache.has(issuer)) domainCache.set(issuer,createRemoteJWKSet(new URL(`${issuer}/cdn-cgi/access/certs`)));
-  let payload;
-  try { ({payload} = await jwtVerify(token,domainCache.get(issuer),{issuer,audience:env.POLICY_AUD,algorithms:['RS256']})); }
-  catch { throw Object.assign(new Error('Ungültige oder abgelaufene Anmeldung'),{status:401}); }
-  const email = typeof payload.email === 'string' ? payload.email : '';
-  if (!email) throw Object.assign(new Error('Access-Konto ohne E-Mail'),{status:403});
+  const {email}=await accessIdentity(request,env);
   const user = await env.DB.prepare('SELECT id,email,display_name,initials,role FROM app_users WHERE email=? AND active=1').bind(email).first();
   if (!user) throw Object.assign(new Error('Dieses Konto ist nicht als Prüfer/Benutzer freigeschaltet'),{status:403});
   const grants=await env.DB.prepare('SELECT permission FROM user_grants WHERE user_id=?').bind(user.id).all();

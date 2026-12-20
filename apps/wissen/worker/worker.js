@@ -58,7 +58,7 @@ export default {
    if(url.pathname==='/admin/history'&&request.method==='GET'){
     if(!(await validPin(request.headers.get('X-Admin-Pin')||'',env.ADMIN_PIN_SHA256)))return json({error:'Unauthorized'},401,cors);
     const name=url.searchParams.get('name');if(!allowedContent(name))return json({error:'Ungültiger Bereich'},400,cors);
-    const file=`data/${name}.json`,path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/commits?path=${encodeURIComponent(file)}&per_page=30`;
+    const file=`data/${name}.json`,path=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/commits?path=${encodeURIComponent(contentPath(env,file))}&per_page=30`;
     const commits=await(await gh(env,path)).json();return json({items:commits.map(x=>({sha:x.sha,date:x.commit?.committer?.date||'',message:x.commit?.message||''}))},200,cors);
    }
    if(url.pathname==='/admin/restore'&&request.method==='POST'){
@@ -89,7 +89,7 @@ export default {
     const body=await request.json();const rawName=String(body.name||"datei").replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100);const data=String(body.data||"");
     if(!data)return json({error:"Datei fehlt"},400,cors);if(data.length>28_000_000)return json({error:"Datei zu groß (max. ca. 20 MB)"},413,cors);
     const file=`assets/uploads/${Date.now()}-${rawName}`;await putBase64(env,file,data,`Upload: ${rawName}`);
-    const branch=env.GITHUB_BRANCH||"main";const rawUrl=`https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/${branch}/${file}`;const pagesBase=String(env.PUBLIC_BASE_URL||"").replace(/\/$/,"");const publicUrl=pagesBase?`${pagesBase}/${file}`:rawUrl;
+    const branch=env.GITHUB_BRANCH||"main";const rawUrl=`https://raw.githubusercontent.com/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/${branch}/${contentPath(env,file)}`;const pagesBase=String(env.PUBLIC_BASE_URL||"").replace(/\/$/,"");const publicUrl=pagesBase?`${pagesBase}/${file}`:rawUrl;
     return json({ok:true,url:publicUrl,rawUrl,path:file},200,cors);
    }
    if(url.pathname==="/articles"&&(request.method==="POST"||request.method==="PUT")){
@@ -115,17 +115,18 @@ export default {
 function json(data,status,headers){return new Response(JSON.stringify(data),{status,headers:{...headers,"Content-Type":"application/json; charset=utf-8"}})}
 async function validPin(pin,expected){if(!expected)return false;const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(pin));const h=[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join("");return h===expected}
 async function gh(env,path,init={}){const r=await fetch(`https://api.github.com${path}`,{...init,headers:{"Authorization":`Bearer ${env.GITHUB_TOKEN}`,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28","User-Agent":"ost-1020-wissenssammlung",...(init.headers||{})}});if(!r.ok)throw new Error(`GitHub API ${r.status}: ${await r.text()}`);return r}
-async function getJson(env,file,withSha=false){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${file}?ref=${env.GITHUB_BRANCH||"main"}`;const d=await(await gh(env,p)).json();const text=decodeURIComponent(escape(atob(d.content.replace(/\n/g,""))));const items=JSON.parse(text);return withSha?{items,sha:d.sha}:items}
-async function putJson(env,file,obj,sha,message){const text=JSON.stringify(obj,null,2);const b64=btoa(unescape(encodeURIComponent(text)));const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${file}`;await gh(env,p,{method:"PUT",body:JSON.stringify({message,content:b64,sha,branch:env.GITHUB_BRANCH||"main"})})}
+function contentPath(env,file){const prefix=String(env.CONTENT_PREFIX||"").replace(/^\/+|\/+$/g,"");if(prefix&&!/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(prefix))throw Error("Ungültiger Inhaltspfad");return prefix?prefix+"/"+file:file;}
+async function getJson(env,file,withSha=false){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${contentPath(env,file)}?ref=${env.GITHUB_BRANCH||"main"}`;const d=await(await gh(env,p)).json();const text=decodeURIComponent(escape(atob(d.content.replace(/\n/g,""))));const items=JSON.parse(text);return withSha?{items,sha:d.sha}:items}
+async function putJson(env,file,obj,sha,message){const text=JSON.stringify(obj,null,2);const b64=btoa(unescape(encodeURIComponent(text)));const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${contentPath(env,file)}`;await gh(env,p,{method:"PUT",body:JSON.stringify({message,content:b64,sha,branch:env.GITHUB_BRANCH||"main"})})}
 
-async function putBase64(env,file,b64,message){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${file}`;await gh(env,p,{method:"PUT",body:JSON.stringify({message,content:b64,branch:env.GITHUB_BRANCH||"main"})})}
+async function putBase64(env,file,b64,message){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${contentPath(env,file)}`;await gh(env,p,{method:"PUT",body:JSON.stringify({message,content:b64,branch:env.GITHUB_BRANCH||"main"})})}
 
 const CONTENT_NAMES=['articles','abcde','differential','skills','news','algorithms','changes','events','guide','materials','meetings','knowledgeModules','organSystems','literatureCategories'];
 function allowedContent(n){return CONTENT_NAMES.includes(n)}
 function normalizedAttendees(a){return (Array.isArray(a)?a:[]).map(v=>typeof v==='string'?{clientId:v,name:'',registeredAt:''}:v).filter(v=>v&&v.clientId)}
 function eventEnded(ev){const date=String(ev.date||''),time=/^([01]\d|2[0-3]):[0-5]\d$/.test(ev.time||'')?ev.time:'23:59';if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return true;const timezone=String(ev.timezone||'Europe/Vienna');let fmt;try{fmt=new Intl.DateTimeFormat('en-CA',{timeZone:timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}catch{fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}const parts=Object.fromEntries(fmt.formatToParts(new Date()).filter(x=>x.type!=='literal').map(x=>[x.type,x.value]));const local=`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}`;return local>`${date}T${time}`}
 async function sha256(str){const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str));return [...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-async function getJsonAt(env,file,sha){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${file}?ref=${sha}`;const data=await(await gh(env,p)).json();return JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g,'')))))}
+async function getJsonAt(env,file,sha){const p=`/repos/${env.GITHUB_OWNER}/${env.GITHUB_REPO}/contents/${contentPath(env,file)}?ref=${sha}`;const data=await(await gh(env,p)).json();return JSON.parse(decodeURIComponent(escape(atob(data.content.replace(/\n/g,'')))))}
 async function backupNow(env){if(!env.BACKUPS)throw new Error('R2-Binding BACKUPS fehlt');const records={};for(const name of CONTENT_NAMES){records[name]=await getJson(env,`data/${name}.json`)}const snapshot={format:'ost1020-backup-v1',date:new Date().toISOString(),records};const key=`ost1020/${snapshot.date.slice(0,10)}/${snapshot.date.replace(/[:.]/g,'-')}.json`;await env.BACKUPS.put(key,JSON.stringify(snapshot),{httpMetadata:{contentType:'application/json'},customMetadata:{format:'ost1020-backup-v1'}});return {key,createdAt:snapshot.date,collections:CONTENT_NAMES.length}}
 
 
