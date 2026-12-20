@@ -41,17 +41,18 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/view=free/);
  for(const name of ["index.html","wissen.html","lehrmeinung.html","administration.html"]){
   const html=readFileSync(join(base,"wissen",name),"utf8");
-  assert.match(html,/rs-knowledge-subnav/);assert.match(html,/href="\/wissen\/platform-theme.css"/);
-  assert.match(html,new RegExp('href="/wissen/'+name.replace(".","\\.")+'" aria-current="page"'));
+  assert.doesNotMatch(html,/class="rs-knowledge-subnav"/);assert.match(html,/href="\/wissen\/platform-theme.css"/);
+  assert.match(html,/href="\/wissen\/" aria-current="page"/);
  }
- assert.match(readFileSync(join(base,"wissen/academy.js"),"utf8"),/if\(!\$\('\.rs-knowledge-subnav'\)\)root.before/);
+ assert.match(readFileSync(join(base,"wissen/academy.js"),"utf8"),/if\(!\$\('\.rs-platform-nav'\)\)root.before/);
  const practice=readFileSync(join(base,"praxisanleiter/index.html"),"utf8");
  assert.match(practice,/data-rs-practice/);assert.match(practice,/<base href="\/wissen\/">/);
- assert.match(practice,/href="\/praxisanleiter\/" aria-current="page"/);assert.match(practice,/tab=skills/);
+ assert.match(practice,/href="\/praxisanleiter\/" aria-current="page"/);assert.doesNotMatch(practice,/class="rs-knowledge-subnav"/);
  assert.match(portal,/id="praxisanleiter" href="\/praxisanleiter\/"/);
  assert.equal(existsSync(join(base,"wissen/praxisanleiter.html")),false);
  const academy=readFileSync(join(base,"wissen/academy.js"),"utf8");assert.doesNotMatch(academy,/OST 1020 - Wissenssammlung/);
- assert.match(academy,/Skilltraining in der Ausbildung/);assert.match(academy,/Literatur zur Ausbildung & Simulation/);
+ assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Simulationssoftware/);assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
+ const editor=readFileSync(join(base,"training/editor.html"),"utf8");for(const id of ["backToLibrary","packageOpen","jsonOpen","saveCloudCase"])assert.equal((editor.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);assert.match(editor,/class="editor-file-menu"/);
  assert.match(remote,/training\/notes.html/);
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/training\/notes.html/);
  assert.match(readFileSync(join(base,"training/notes.html"),"utf8"),/Gemeinsamer Verlauf/);

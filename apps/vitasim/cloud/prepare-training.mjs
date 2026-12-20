@@ -56,7 +56,7 @@ editor=editor.replace(/function unlockOfflineEditor\(\)\{[^\n]+\}/,'function unl
 editor=editor.replace(/if\(sessionStorage\.getItem\('vitasimOfflineEditorUnlocked'\)[^\n]+\n/,'');
 editor=editor.replace(/if\('serviceWorker' in navigator[^\n]+\n/,'');
 editor=editor.replace('<script src="/js/core/device-client.js"></script>','<script src="/training/shared.js"></script><script src="/training/editor.js"></script>');
-editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><h1>Szenarientrainings · Falleditor</h1></div></header>');
+editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><button type="button" id="backToLibrary" aria-label="Zurück zur Fallbibliothek" title="Fallbibliothek">←</button><h1>Falleditor</h1></div></header>');
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
 <div class="field"><label>Kategorie</label><select id="cloudCategory"><option value="">Automatisch</option>${["Internistisch","Trauma","Pädiatrisch","Neurologie","Atemweg","Kreislauf","Reanimation","Gynäkologie","Toxikologie","Sonstiges"].map(c=>'<option>'+c+'</option>').join("")}</select></div>
@@ -66,8 +66,8 @@ editor=editor.replace('<div id="status" class="offline-status" aria-live="polite
 <div class="field full"><label>Ausbilderhinweis</label><textarea id="cloudInstructor"></textarea></div>
 </div></section>`);
 editor=editor.replace(/<div class="offline-toolbar">[\s\S]*?(?=<div id="status")/, `<div class="offline-toolbar cloud-editor-toolbar">
-<div class="editor-tool-group"><button type="button" id="backToLibrary">← Fallbibliothek</button><button type="button" onclick="newCase()">+ Neuer Fall</button><label>Fallpaket öffnen<input id="packageOpen" type="file" hidden></label><label>JSON öffnen<input id="jsonOpen" type="file" accept="application/json,.json" hidden></label></div>
-<div class="editor-tool-group"><button type="button" onclick="exportPackage()">Fallpaket exportieren</button><button type="button" onclick="downloadJson()">JSON exportieren</button><button type="button" id="saveCloudCase" class="export-action">Fall speichern</button></div>
+<div class="editor-tool-group"><button type="button" onclick="newCase()">+ Neuer Fall</button><details class="editor-file-menu"><summary>Öffnen</summary><div class="editor-menu-items"><button type="button" onclick="document.getElementById('packageOpen').click()">Fallpaket öffnen</button><button type="button" onclick="document.getElementById('jsonOpen').click()">JSON öffnen</button></div></details><input id="packageOpen" type="file" hidden><input id="jsonOpen" type="file" accept="application/json,.json" hidden>
+<details class="editor-file-menu"><summary>Exportieren</summary><div class="editor-menu-items"><button type="button" onclick="exportPackage()">Fallpaket exportieren</button><button type="button" onclick="downloadJson()">JSON exportieren</button></div></details><button type="button" id="saveCloudCase" class="export-action">Fall speichern</button></div>
 </div>`);
 editor=editor.replace(/<\/header>\s*(<div class="offline-toolbar cloud-editor-toolbar">[\s\S]*?)(?=<div id="status")/,'$1</header>');
 editor=editor.replace(/<div class="offline-toolbar"><button[^>]+onclick="exportPackage\(\)"[^>]*>[^<]*<\/button><\/div>/,"");

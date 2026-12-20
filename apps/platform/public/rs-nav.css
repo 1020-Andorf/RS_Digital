@@ -18,8 +18,4 @@
 @media(max-width:420px){.rs-platform-nav .rs-nav-brand b{font-size:20px}.rs-platform-nav .rs-nav-account span{display:none}.rs-platform-nav .rs-nav-links a{font-size:13px!important;padding:8px}}
 @media print{.rs-platform-nav{display:none!important}}
 
-.rs-platform-nav .rs-knowledge-subnav{display:flex;align-items:center;justify-content:flex-start;gap:7px;flex-wrap:wrap;padding:0 clamp(16px,2vw,30px) 10px clamp(16px,2vw,30px)}
-.rs-platform-nav .rs-knowledge-subnav a{padding:9px 14px;border:1px solid transparent;border-radius:9px;font-size:13px!important}
-.rs-platform-nav .rs-knowledge-subnav a:hover,.rs-platform-nav .rs-knowledge-subnav a[aria-current=page]{background:#e0edf5;border-color:#c4dbe8;color:#175c80!important}
-@media(min-width:851px){.rs-platform-nav .rs-knowledge-subnav{padding-left:calc(clamp(16px,2vw,30px) + 188px)}}
-@media(max-width:480px){.rs-platform-nav .rs-nav-links{gap:4px}.rs-platform-nav .rs-nav-links a{padding:8px 9px}.rs-platform-nav .rs-knowledge-subnav{gap:3px}.rs-platform-nav .rs-knowledge-subnav a{padding:7px 9px}}
+@media(max-width:480px){.rs-platform-nav .rs-nav-links{gap:4px}.rs-platform-nav .rs-nav-links a{padding:8px 9px}}

@@ -1,8 +1,4 @@
 @echo off
-cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
-  py -3 -m venv .venv || (pause & exit /b 1)
-)
-".venv\Scripts\python.exe" -m pip install bleak || (pause & exit /b 1)
-".venv\Scripts\python.exe" connector\connect.py
-pause
+setlocal
+call "%~dp0cloud\START-CONNECTOR-WINDOWS.bat"
+exit /b %errorlevel%
