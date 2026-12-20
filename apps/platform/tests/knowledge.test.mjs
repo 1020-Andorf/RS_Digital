@@ -43,3 +43,15 @@ test("D1 Feedback bleibt privat",async()=>{
  assert.equal((await req(e,"/admin/feedback")).status,401);
  const r=await req(e,"/admin/feedback","GET",undefined,true);assert.equal((await r.json()).items.length,1);
 });
+test("Zentrale Redaktion: geprüfte Identität ersetzt PIN; alte PIN ist kein Ersatz",async()=>{
+ const e=await createEnv();e.PLATFORM_MODE=true;delete e.ADMIN_PIN_SHA256;
+ assert.equal((await req(e,"/auth","POST",{})).status,200);
+ assert.equal((await req(e,"/content/articles","PUT",[{title:"Plattform"}])).status,200);
+ const history=await (await req(e,"/admin/history?name=articles")).json();
+ assert.ok(history.items.some(x=>x.actor==="editor@example.invalid"));
+ delete e.EDITOR_EMAIL;e.ADMIN_PIN_SHA256=hash;
+ assert.equal((await req(e,"/auth","POST",{pin},true)).status,401);
+ assert.equal((await req(e,"/content/articles","PUT",[],true)).status,401);
+ assert.equal((await req(e,"/admin/history?name=articles","GET",undefined,true)).status,401);
+ assert.equal((await req(e,"/content/articles")).status,200);
+});

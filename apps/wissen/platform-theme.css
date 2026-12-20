@@ -1,0 +1,31 @@
+/* Shared RS-Ausbildung appearance. Content, medical chapter colors, editor and APIs are unchanged. */
+html:has(body[data-rs-knowledge]){background:#eef4f7!important}
+html body[data-rs-knowledge].app-shell,html body[data-rs-knowledge].app-shell.ost-academy{
+ --bg:#eef4f7;--text:#12324a;--line:#d5e2e9;--muted:#597287;--navy:#12324a;--blue:#226d97;
+ --ac-bg:#eef4f7;--ac-surface:#fff;--ac-text:#12324a;--ac-muted:#597287;--ac-line:#d5e2e9;--ac-navy:#12324a;
+ --ac-red:#226d97;--ac-red-deep:#155475;--ac-red-light:#e4eff6;--ac-radius:15px;--ac-width:1350px;
+ background:#eef4f7!important;color:#12324a!important;font-family:system-ui,-apple-system,Segoe UI,sans-serif!important;
+}
+/* The platform now supplies all four existing area links, including on administration. */
+html body[data-rs-knowledge] .topbar,html body[data-rs-knowledge] .ac-header{display:none!important}
+html body[data-rs-knowledge].ost-academy main.main{padding-top:22px!important}
+body[data-rs-knowledge].ost-academy .ac-footer{background:transparent;border-color:#d5e2e9}
+body[data-rs-knowledge].ost-academy .ac-footer-inner{max-width:calc(var(--ac-width) - 68px)}
+body[data-rs-knowledge].ost-academy #ac-content :is(h1,h2,h3,h4){color:#12324a;font-weight:760;letter-spacing:-.025em}
+body[data-rs-knowledge].ost-academy .ac-search{border-color:#cadce7;border-radius:12px;box-shadow:0 3px 12px #16395507}
+body[data-rs-knowledge].ost-academy .ac-search:focus-within{border-color:#226d97;box-shadow:0 0 0 2px #226d9719}
+body[data-rs-knowledge].ost-academy :is(.ac-panel,.ac-tile,.ac-update,.ac-record,.ac-results,.ac-change-card,.ac-extra-tile){border-color:#d5e2e9;box-shadow:0 4px 12px #16395508}
+body[data-rs-knowledge].ost-academy .ac-tile{border-radius:16px;background:white}
+body[data-rs-knowledge].ost-academy .ac-tile:hover{border-color:#9bbbd0;box-shadow:0 8px 20px #16395512}
+body[data-rs-knowledge].ost-academy .ac-tile-icon{background:#e4eff6;color:#226d97}
+body[data-rs-knowledge].ost-academy .ac-button-outline{border-color:#b9d1e1!important}
+body[data-rs-knowledge].ost-academy .ac-button-small:hover{border-color:#9bbbd0!important}
+body[data-rs-knowledge].ost-academy .ac-tab:hover{background:#e4eff660}
+body[data-rs-knowledge].ost-academy :is(.ac-subtabs .ac-tab.is-active,.ac-chip.is-active){border-color:#b9d1e1!important}
+body[data-rs-knowledge].ost-academy #ac-content .ac-lit-tile[aria-pressed=true]{background:#e4eff6;border-color:#226d97;color:#155475}
+body[data-rs-knowledge].ost-academy #ac-content .ac-lit-tile[aria-pressed=true] .ac-filter-symbol{background:#226d97;color:#fff}
+body[data-rs-knowledge].ost-academy #ac-content .ac-lit-tile:hover{border-color:#226d97}
+body[data-rs-knowledge].ost-academy :is(#ac-content,.ac-footer) :is(a,button,input,select,summary):focus-visible{outline-color:#226d97!important}
+body[data-rs-knowledge].ost-academy .ost576-modal-backdrop{--ac-red:#226d97;--ac-line:#d5e2e9;--ac-text:#12324a;--ac-muted:#597287}
+body[data-rs-knowledge].ost-academy .ac-editor-dialog .ost573-toolbar button:hover{background:#e4eff6!important;color:#226d97!important}
+@media(max-width:650px){html body[data-rs-knowledge].ost-academy main.main{padding-top:12px!important}}

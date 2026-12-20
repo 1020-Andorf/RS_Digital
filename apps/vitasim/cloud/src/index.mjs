@@ -52,7 +52,7 @@ export default {
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
       delete data.preset;
-      if(data.type==="load"){
+      if(["load","startCase"].includes(data.type)){
         const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
         const result=await c.fetch(new Request("https://room.internal/catalog/case?id="+encodeURIComponent(data.caseId),{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));
         if(!result.ok)return result;
@@ -109,8 +109,8 @@ export class TrainingRoom {
       if(path==="/action"&&req.method==="POST"&&role==="control"){
         try{
           const cmd=await parse(req,MAX_BODY),old=advance(state);
-          state=apply(state,cmd,Date.now(),cmd.type==="load"?cmd.preset:undefined);
-          const completed=cmd.type==="stop"?state:cmd.type==="load"&&old.phase==="stopped"?old:null;
+          state=apply(state,cmd,Date.now(),["load","startCase"].includes(cmd.type)?cmd.preset:undefined);
+          const completed=cmd.type==="stop"?state:["load","startCase"].includes(cmd.type)&&old.phase==="stopped"?old:null;
           if(completed&&completed.startedAt!==null){
             const key="archive:"+completed.runId;
             const existing=await this.ctx.storage.get(key);

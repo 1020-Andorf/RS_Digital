@@ -7,17 +7,46 @@ import {join} from "node:path";
 const base=fileURLToPath(new URL("../dist/",import.meta.url));
 test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=>{
  execFileSync(process.execPath,[fileURLToPath(new URL("../prepare.mjs",import.meta.url))]);
- for(const file of ["index.html","vitasim/index.html","training/remote.html","training/free-simulation.html","training/debriefing.html","wissen/index.html","pruefung/index.html"]){
+ for(const file of ["index.html","vitasim/index.html","vitasim/tools.html","training/library.html","training/editor.html","training/remote.html","training/free-simulation.html","training/debriefing.html","wissen/index.html","pruefung/index.html"]){
   const html=readFileSync(join(base,file),"utf8");
-  if(file!=="index.html")assert.match(html,/rs-platform-nav/);
+  assert.match(html,/rs-platform-nav/);
   for(const [,path] of html.matchAll(/(?:src|href)="\/([^"?]+)(?:\?[^"]*)?"/g)){
    if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","logout","login"].includes(path))continue;
    assert.ok(existsSync(join(base,path)),file+": "+path);
   }
  }
- assert.match(readFileSync(join(base,"vitasim/index.html"),"utf8"),/inputmode="numeric"/);
+ const home=readFileSync(join(base,"vitasim/index.html"),"utf8");
+ assert.match(home,/inputmode="numeric"/);
+ assert.match(home,/Trainingsraum betreten/);
+ assert.doesNotMatch(home,/masterMenu|scenarioLink|freeLink/);
+ const library=readFileSync(join(base,"training/library.html"),"utf8");
+ for(const id of ["scenarioTab","examTab","freeSimulation","newCase","archiveToggle","resumeTraining","cloudLogout"])assert.match(library,new RegExp('id="'+id+'"'));
+ assert.match(readFileSync(join(base,"training/editor.html"),"utf8"),/id="cloudExamExample"/);
+ assert.match(readFileSync(join(base,"vitasim/home.js"),"utf8"),/location.replace\("\/training\/library.html\?"/);
+ const remote=readFileSync(join(base,"training/remote.html"),"utf8");
+ assert.match(remote,/id="cloudReopenReview"/);
+ assert.doesNotMatch(remote,/class="cloud-remote-links"|>Startseite<|rs-nav-mark/);
+ const portal=readFileSync(join(base,"index.html"),"utf8");
+ assert.doesNotMatch(portal,/Dein Ausbildungsportal|Zugang mit Zahlencode|rs-nav-mark|<h2>VitaSim<\/h2><p>/);assert.match(portal,/RS-Ausbildung/);assert.match(portal,/<h2>Szenarientrainings<\/h2>/);assert.doesNotMatch(portal,/class="arrow"/);assert.match(portal,/rs-nav-links/);assert.match(portal,/aria-current="page">Übersicht/);
+ assert.match(portal,/id="pruefung"[^>]+data-rs-exam hidden/);
+
+ assert.doesNotMatch(home,/class="card monitor"|id="bleQuickOverlay"|\/verwaltung/);
+ assert.match(readFileSync(join(base,"training/remote.html"),"utf8"),/id="debriefBackdrop"/);
+ assert.match(readFileSync(join(base,"training/js/pages/remote.js"),"utf8"),/await VitaRemoteCloud.beginReview\(VitaRemoteCloud.lastStoppedRun\(\)\);await openDebriefOverlay/);
  assert.match(readFileSync(join(base,"index.html"),"utf8"),/id="pruefung"[^>]+hidden/);
  assert.match(readFileSync(join(base,"wissen/config.js"),"utf8"),/\/api\/wissen/);
+ assert.match(readFileSync(join(base,"wissen/config.js"),"utf8"),/WISSEN_PLATFORM_AUTH = true/);
+ const exam=readFileSync(join(base,"pruefung/index.html"),"utf8");assert.match(exam,/data-rs-exam-page/);assert.match(exam,/exam-legacy-header/);assert.match(exam,/pruefung\/platform-theme.css/);
+ assert.match(library,/id="freeSetup"/);for(const field of ["hr","spo2","rr","systolic","diastolic","temp","etco2","glucose","rhythm"])assert.match(library,new RegExp('name="'+field+'"'));
+ assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/view=free/);
+ for(const name of ["index.html","praxisanleiter.html","wissen.html","lehrmeinung.html","administration.html"]){
+  const html=readFileSync(join(base,"wissen",name),"utf8");
+  assert.match(html,/rs-knowledge-subnav/);assert.match(html,/href="\/wissen\/platform-theme.css"/);
+  assert.match(html,new RegExp('href="/wissen/'+name.replace(".","\\.")+'" aria-current="page"'));
+ }
+ assert.match(readFileSync(join(base,"wissen/academy.js"),"utf8"),/if\(!\$\('\.rs-knowledge-subnav'\)\)root.before/);
+ assert.match(readFileSync(join(base,"training/training.css"),"utf8"),/case-tile-grid\{grid-template-columns:repeat\(auto-fill/);
+
  assert.doesNotMatch(readdirSync(base).join(" "),/\.dev.vars|pilot-secrets|wrangler/);
  assert.equal(existsSync(join(base,"wissen/worker")),false);
 });

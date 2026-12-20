@@ -9,6 +9,7 @@ export {VALUE_KEYS};
 export const LIMIT_MS=4*60*60*1000;
 const clone=x=>structuredClone(x);
 export const RANGES={hr:[0,300],spo2:[0,100],rr:[0,100],systolic:[0,300],diastolic:[0,200],temp:[20,45],etco2:[0,20],glucose:[0,800]};
+const rhythms=["sinus","svt","vt","vf","asystole","stemi","bigeminy","torsades","av1","av2mobitz1","av2mobitz2","av3"];
 const keys=Object.keys(RANGES), curves=["linear","smooth","fast","delayed"];
 const fail=m=>{throw Object.assign(Error(m),{status:400})};
 const conflicts=m=>{throw Object.assign(Error(m),{status:409})};
@@ -55,10 +56,17 @@ export function apply(old,cmd,now=Date.now(),preset){
       if(!values||typeof values!=="object"||Object.keys(values).length!==keys.length)fail("Alle Startwerte erforderlich");
       for(const k of keys)check(k,values[k]);
       if(values.diastolic>=values.systolic)fail("Ungültiger Startblutdruck");
-      const next=initial(now,"free-simulation",{name:"Freie Simulation",values,caseMode:"scenario",rhythm:"sinus",autoTriggers:[],measureVisibility:[]});
+      const rhythm=cmd.rhythm??"sinus";if(!rhythms.includes(rhythm))fail("Ungültiger Rhythmus");
+      const next=initial(now,"free-simulation",{name:"Freie Simulation",values,caseMode:"scenario",rhythm,autoTriggers:[],measureVisibility:[]});
       next.freeMode=true;next.freeDocumentationEnabled=true;next.trainingMeta={purpose:"Freies Üben",participants:[]};next.phase="running";next.startedAt=now;next.version=s.version+1;recordHistory(next);return next;
     }
     case "freeDocumentation":needLive();if(!s.freeMode||typeof cmd.enabled!=="boolean")fail("Freie Simulation nicht aktiv");s.freeDocumentationEnabled=cmd.enabled;break;
+    case "startCase":{
+      // Single transaction: prepare, save participants, and start without a second preview.
+      const loaded=apply(old,{...cmd,type:"load"},now,preset);
+      const configured=apply(loaded,{...cmd,type:"setup",version:loaded.version},now);
+      return apply(configured,{type:"start",version:configured.version},now);
+    }
     case "load":{
       if(live)conflicts("Training zuerst beenden");
       const next=initial(now,String(cmd.caseId||""),preset,cmd.variantIndex??null);
@@ -94,7 +102,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       break;
     }
     case "rhythm":{
-      needLive();if(!["sinus","svt","vt","vf","asystole","stemi","bigeminy","torsades","av1","av2mobitz1","av2mobitz2","av3"].includes(cmd.rhythm))fail("Ungültiger Rhythmus");
+      needLive();if(!rhythms.includes(cmd.rhythm))fail("Ungültiger Rhythmus");
       s.rhythm=cmd.rhythm;break;
     }
     case "development":{

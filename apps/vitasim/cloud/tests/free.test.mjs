@@ -29,5 +29,13 @@ test("Originale freie Oberfläche und Debriefing: Skriptsyntax und sämtliche lo
   assert.doesNotMatch(html,/src="\/training\/js\/core\/device-client/);
  }
  const free=readFileSync(base+"free-simulation.html","utf8");
- assert.match(free,/freeStartForm/);assert.match(free,/VitaRemoteCloud.goDebrief/);assert.match(free,/id="cloudFreeNote"/);
+ assert.doesNotMatch(free,/id="freeStartForm"/);assert.match(free,/view=free/);assert.match(free,/if\(state.freeSimulationActive\)\{await startFree\(\);return;\}/);assert.match(free,/const o=result\|\|await post/);assert.match(free,/window.freeGuidedReview.open/);assert.match(free,/js\/free-guided-review\.js/);assert.match(free,/id="cloudFreeNote"/);
+});
+
+
+test("Freistart akzeptiert den Rhythmus getrennt und prüft weiter alle acht Vitalwerte",()=>{
+ const base=initial(100);
+ const s=step(base,"freeStart",{values:startValues,rhythm:"vf"});assert.equal(s.rhythm,"vf");assert.equal(s.caseDefinition.rhythm,"vf");
+ assert.throws(()=>step(base,"freeStart",{values:startValues,rhythm:"invalid"}),/Ungültiger Rhythmus/);
+ assert.throws(()=>step(base,"freeStart",{values:{...startValues,rhythm:"sinus"}}),/Alle Startwerte/);
 });

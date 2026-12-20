@@ -1,8 +1,8 @@
 "use strict";
 const vc=window.VitaCloud,params=new URLSearchParams(location.search);
 const metaFields={cloudCategory:"category",cloudKeywords:"keywordsText",cloudScene:"scene",cloudSafety:"safety",cloudSituation:"situation",cloudGoal:"trainingGoal",cloudInstructor:"instructorText"};
-function fillMeta(p){for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):p[key]||"";}
-function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);return meta;}
+function fillMeta(p){for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;}
+function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);meta.rsExamExample=document.getElementById("cloudExamExample").checked===true;return meta;}
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
 function readMediaMeta(){return {
@@ -77,7 +77,7 @@ const originalCollect=collectPreset;collectPreset=()=>{
  // Keep genuine old reaction data, but do not execute it as the original Pi no longer does.
  return p;
 };
-document.getElementById("backToLibrary").onclick=()=>vc.go("library.html");
+document.getElementById("backToLibrary").onclick=()=>vc.go("library.html",params.get("view")==="exam"?{view:"exam"}:{});
 document.getElementById("saveCloudCase").onclick=async()=>{
  const b=document.getElementById("saveCloudCase");b.disabled=true;
  try{
@@ -96,5 +96,5 @@ document.getElementById("saveCloudCase").onclick=async()=>{
  if(id){const rec=await vc.api("case?id="+encodeURIComponent(id));loadingCloud=true;fillPreset(rec.preset,rec.images,rec.sounds);loadingCloud=false;cloudId=id;cloudRevision=rec.revision;}
  document.getElementById("offlinePinGate").style.display="none";
  if(params.get("variant")==="1")document.getElementById("offlineVariantsCard")?.scrollIntoView();
- if(params.get("import")==="1")setStatus("Wähle oben „Fall öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
+ if(params.get("import")==="1")setStatus("Wähle oben „Fallpaket öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
  }catch(e){document.getElementById("offlinePinStatus").textContent=e.message;}})();

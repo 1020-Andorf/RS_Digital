@@ -155,13 +155,13 @@
       const links=[['home','Start','home'],['practice','Praxisanleiter','clipboard'],['wissen','Wissen & Lernen','book'],['changes','Lehrmeinung','refresh']];
       const head=document.createElement('header');head.className='ac-header';
       head.innerHTML=`<div class="ac-header-inner"><a class="ac-brand" href="index.html"><span class="ac-brand-mark">${icon('book')}</span><span><strong>Wissenssammlung 1020</strong></span></a><nav class="ac-nav" aria-label="Hauptnavigation">${links.map(([id,label,ico])=>`<a href="${routes[id]}"${id===active?' class="is-active" aria-current="page"':''}>${icon(ico)}<span>${label}</span></a>`).join('')}</nav></div>`;
-      root.before(head);
+      if(!$('.rs-knowledge-subnav'))root.before(head);
       const foot=document.createElement('footer');foot.className='ac-footer';
       foot.innerHTML=`<div class="ac-footer-inner"><div><strong>OST 1020 - Wissenssammlung</strong></div><div class="ac-footer-actions"><button class="ac-text-button" id="ac-feedback" type="button">Fehler melden</button><button class="ac-text-button" id="ac-toggle" type="button" aria-pressed="${isEditing()}">${icon('edit')} ${isEditing()?'Bearbeitung beenden':'Bearbeitung freigeben'}</button><a class="ac-text-button ac-edit-only" href="administration.html">${icon('gear')} Verwaltung</a></div></div>`;
       root.after(foot);
       $('#ac-feedback').onclick=showFeedback;
       $('#ac-toggle').onclick=async()=>{const was=isEditing();await ost576ToggleEdit();if(was!==isEditing())reload();};
-      document.title=`Wissenssammlung 1020 – ${links.find(x=>x[0]===active)?.[1]||'Ausbildungsportal'}`;
+      document.title=`RS-Ausbildung – ${links.find(x=>x[0]===active)?.[1]||'Ausbildungsportal'}`;
       root.innerHTML='<div id="ac-source" class="ac-source" role="status" hidden></div><div id="ac-content"><p class="ac-loading" role="status">Inhalte werden geladen …</p></div>';
       root.onclick=async e=>{const b=e.target.closest('[data-ac-action]');if(!b)return;e.preventDefault();e.stopPropagation();if(!isEditing())return;try{await handleAction(b.dataset.acAction,b.dataset.acId,b);}catch(err){alert(err.message||'Aktion fehlgeschlagen.');}};
     }

@@ -8,6 +8,7 @@ const nativeEventSource=window.EventSource;
 const url=path=>"/api/room/"+room+"/"+path;
 let snap=null,received=0,catalog=null,connected=false,ws=null,retry=0,source=null,queue=Promise.resolve();
 const records=new Map(),assets=new Map();
+let review=null,lastStoppedRun=null,reviewQueue=Promise.resolve();
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 const err=(message,status=400)=>Object.assign(new Error(message),{status});
 async function api(path,body){
@@ -53,7 +54,7 @@ function media(name){return assets.get(name)||"";}
 function showGate(message){const gate=document.getElementById("cloudRemoteGate");if(gate){gate.hidden=false;gate.querySelector("p").textContent=message;}document.body.classList.add("cloud-remote-locked");}
 const ready=api("state").then(s=>{accept(s);document.body.classList.remove("cloud-remote-locked");document.getElementById("cloudRemoteGate").hidden=true;return s;}).catch(e=>{showGate(e.message);throw e;});
 ready.catch(()=>{});
-function emit(){if(!source||!snap)return;try{source.onmessage?.({data:JSON.stringify({type:"state",state:legacy()})});}catch(e){console.error("VitaSim render",e);}}
+function emit(){if(review||!source||!snap)return;try{source.onmessage?.({data:JSON.stringify({type:"state",state:legacy()})});}catch(e){console.error("VitaSim render",e);}}
 function connect(){
  const u=new URL(url("socket"),location.href);u.protocol=location.protocol==="https:"?"wss:":"ws:";
  ws=new NativeSocket(u);
@@ -68,9 +69,9 @@ window.EventSource=function(path,...args){
 };
 function command(payload){
  const targetRun=snap?.runId;
- const run=queue.then(async()=>{await ready;if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
+ const run=queue.then(async()=>{await ready;if(review)throw err("Debriefing aktiv – Live-Befehl nicht gesendet",409);if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
   if((location.pathname?.endsWith("/free-simulation.html")||["criticalPatch","algorithmPatch","algorithmQcpr","rosc"].includes(payload.type))&&snap.runId!==targetRun)throw err("Training hat gewechselt – Änderung nicht gespeichert",409);
-  try{const s=await api("action",{...payload,version:snap.version});accept(s);emit();return legacy();}
+  try{const s=await api("action",{...payload,version:snap.version});if(payload.type==="stop")lastStoppedRun=s.runId;accept(s);emit();return legacy();}
   catch(e){if(e.status===409){const runId=snap.runId;accept(await api("state"));emit();
    if(snap.runId===runId&&["criticalPatch","algorithmPatch"].includes(payload.type)&&["running","paused"].includes(snap.phase)){
     accept(await api("action",{...payload,version:snap.version}));emit();return legacy();
@@ -79,8 +80,50 @@ function command(payload){
  });queue=run.catch(()=>{});return run;
 }
 async function getCatalog(){if(!catalog)catalog=api("training-catalog").catch(e=>{catalog=null;throw e;});return catalog;}
+async function beginReview(id=snap?.runId){
+ await ready;
+ if(!/^[a-f0-9-]{36}$/.test(id||""))throw err("Archiv-ID fehlt");
+ // Request a fixed archived run, never the current room's mutable state.
+ review=await api("archive?id="+encodeURIComponent(id));
+ if(review.runId!==id)throw err("Falsches Archiv",409);
+ return review;
+}
+function reviewSave(payload){
+ const selected=review?.runId;
+ const run=reviewQueue.then(async()=>{
+  if(!review||review.runId!==selected)throw err("Debriefing hat gewechselt",409);
+  const updated=await api("archive-save",{id:selected,revision:review.reviewRevision??0,...payload});
+  if(updated.runId!==selected)throw err("Falsches Archiv",409);
+  review=updated;return {ok:true,session:VitaReviewModel.sessionOf(review)};
+ });
+ reviewQueue=run.catch(()=>{});return run;
+}
+async function reviewRoute(path,method,p){
+ if(method==="GET"){
+  if(path==="/api/debriefing/session")return VitaReviewModel.sessionOf(review);
+  if(path==="/api/recording/analysis")return VitaReviewModel.analysisOf(review);
+  if(path==="/api/preset")return review.caseDefinition||{};
+ }
+ if(method==="POST"&&path==="/api/debriefing/session/save"){
+  // Only the diagnosis is edited via a full session save in the original guided UI.
+  // Never overwrite other archived assessments with a stale snapshot.
+  const g=p.guided||{},current=review.guided||{};
+  if(g.diagnosisLevel!==undefined&&(g.diagnosisLevel!==current.diagnosisLevel||String(g.diagnosisComment||"")!==String(current.diagnosisComment||"")))
+   return reviewSave({type:"diagnosis",level:g.diagnosisLevel,comment:String(g.diagnosisComment||"")});
+  const fresh=await api("archive?id="+encodeURIComponent(review.runId));
+  if((fresh.reviewRevision??0)!==(review.reviewRevision??0))throw err("Archiv wurde inzwischen geändert. Debriefing erneut öffnen.",409);
+  return {ok:true,session:VitaReviewModel.sessionOf(review)};
+ }
+ if(method==="POST"&&path==="/api/debriefing/assessment/patch"){
+  if(!["critical","algorithm"].includes(p.kind))throw err("Unbekannte Bewertung");
+  const fields=p.kind==="critical"?["level","points","comment","subpoints"]:["poLevel","poPoints","poComment","goLevel","goPoints","goComment","level","points","comment"];
+  const patch=Object.fromEntries(Object.entries(p.patch||{}).filter(([k])=>fields.includes(k)));
+  return reviewSave({type:p.kind==="critical"?"criticalPatch":"algorithmPatch",criterion:p.id,role:p.role||"PO",patch});
+ }
+}
 async function route(path,method,p,params){
  await ready;
+ if(review){const result=await reviewRoute(path,method,p);if(result!==undefined)return result;}
  if(method==="GET"){
   if(path==="/api/state")return legacy();
   if(path==="/api/presets")return api("cases");
@@ -100,8 +143,10 @@ async function route(path,method,p,params){
   const ok=async c=>({ok:true,state:await command(c)});
   if(path==="/api/free-simulation/start"){
    if(snap.freeMode&&["running","paused"].includes(snap.phase))return {ok:true,resumed:true,state:legacy()};
-   if(!p.initialValues)throw err("Startwerte fehlen");
-   return ok({type:"freeStart",values:{...p.initialValues,etco2:p.initialValues.etco2/7.50062}});
+   if(!p.initialValues||typeof p.initialValues!=="object"||Array.isArray(p.initialValues))throw err("Startwerte fehlen");
+   // Original Pi form submits rhythm alongside eight numeric vital values.
+   const {rhythm="sinus",...values}=p.initialValues;
+   return ok({type:"freeStart",rhythm,values:{...values,etco2:typeof values.etco2==="number"?values.etco2/7.50062:values.etco2}});
   }
   if(path==="/api/free-simulation/documentation"){const state=await command({type:"freeDocumentation",enabled:p.enabled});return {ok:true,enabled:state.freeDocumentationEnabled,state};}
   if(path==="/api/free-simulation/pause"){const state=await command({type:snap.phase==="paused"?"resume":"pause"});return {ok:true,paused:state.paused,state};}
@@ -152,9 +197,9 @@ window.fetch=async (input,opts={})=>{
  try{return json(await route(u.pathname,(opts.method||"GET").toUpperCase(),opts.body?JSON.parse(opts.body):{},u.searchParams));}
  catch(e){return json({ok:false,error:e.message},e.status||500);}
 };
-window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,goLibrary:()=>location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href="/?room="+room+"&resume=control"};
+window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},goLibrary:()=>location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href="/vitasim/?room="+room+"&resume=control"};
 // Timer and interpolation remain in the browser, never a polling request.
-setInterval(()=>{if(!snap||!connected||typeof window.replaceRemoteState!=="function")return;
+setInterval(()=>{if(review||!snap||!connected||typeof window.replaceRemoteState!=="function")return;
  const s=legacy(),wasRunning=window.VitaSimRemote?.state?.server?.get()?.running;window.replaceRemoteState(s);if(wasRunning!==s.running&&typeof window.render==="function")window.render();
  if(typeof window.renderRemoteVitalDisplays==="function")window.renderRemoteVitalDisplays();
  if(typeof window.renderRemoteProcessStatus==="function")window.renderRemoteProcessStatus();

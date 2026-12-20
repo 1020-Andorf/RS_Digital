@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createContext,runInContext} from "node:vm";
 import {readFileSync} from "node:fs";
 import {initial,apply,view} from "../src/state.mjs";
+import {updateArchive} from "../src/archive.mjs";
 import {builtin,measures,assessments,algorithms} from "../src/catalog.mjs";
 const code=readFileSync(new URL("../training/remote-cloud.js",import.meta.url),"utf8");
 const step=(s,type,extra={},now=s.at)=>apply(s,{type,version:s.version,...extra},now);
@@ -24,20 +25,22 @@ test("Original-Dokumentation: Editieren statt doppelt protokollieren",()=>{
  assert.equal(s.documentation.length,2);
 });
 test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein Erfolg für fehlende Funktionen",async()=>{
- let s=initial(Date.now()),socket,requests=[],last;
+ let s=initial(Date.now()),socket,requests=[],last;const archives=new Map();
  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,querySelector:()=>({textContent:""})});return elements.get(id);};
  const location={href:"https://pilot.example/training/remote.html?room=2",origin:"https://pilot.example",search:"?room=2",protocol:"https:"};
  class FakeSocket{constructor(u){assert.equal(u.pathname,"/api/room/2/socket");socket=this;}}
  const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(){},console,
  fetch:async(path,opts)=>{requests.push(path);assert.match(path,/^\/api\/room\/2\//);const endpoint=path.split("/").at(-1);try{
  if(endpoint==="state")return Response.json(view(s,"control"));
- if(endpoint==="action"){const p=JSON.parse(opts.body);s=apply(s,p,Date.now(),p.type==="load"?builtin(p.caseId).preset:undefined);return Response.json(view(s,"control"));}
+ if(endpoint==="action"){const p=JSON.parse(opts.body);s=apply(s,p,Date.now(),p.type==="load"?builtin(p.caseId).preset:undefined);if(s.phase==="stopped")archives.set(s.runId,structuredClone(s));return Response.json(view(s,"control"));}
+ if(endpoint.startsWith("archive?"))return Response.json(archives.get(new URL(path,location.href).searchParams.get("id")));
+ if(endpoint==="archive-save"){const p=JSON.parse(opts.body),a=updateArchive(archives.get(p.id),{...p,id:p.criterion});archives.set(p.id,a);return Response.json(a);}
  if(endpoint==="training-catalog")return Response.json({measures,assessments,algorithms});
  if(endpoint.startsWith("case?"))return Response.json(builtin(new URL(path,location.href).searchParams.get("id")));
  throw Error(endpoint);
  }catch(e){return Response.json({error:e.message},{status:e.status||500});}}
  };
- ctx.window=ctx;createContext(ctx);runInContext(code,ctx);
+ ctx.window=ctx;createContext(ctx);runInContext(readFileSync(new URL("../training/review-model.js",import.meta.url),"utf8"),ctx);runInContext(code,ctx);
  await ctx.VitaRemoteCloud.ready;
  const es=new ctx.EventSource("/events");es.onmessage=e=>{last=JSON.parse(e.data).state;};
  await Promise.resolve();socket.onmessage({data:JSON.stringify({type:"state",data:view(s,"control")})});assert.equal(last.running,false);
@@ -58,6 +61,20 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  await post("/api/training/pause");assert.equal(s.phase,"paused");
  await post("/api/training/pause");assert.equal(s.phase,"running");
  await post("/api/training/end");assert.equal(s.phase,"stopped");
+ const id=s.runId;await ctx.VitaRemoteCloud.beginReview(ctx.VitaRemoteCloud.lastStoppedRun());assert.equal(ctx.VitaRemoteCloud.review().runId,id);
+ const analysis=await (await ctx.fetch("/api/recording/analysis")).json();assert.ok(analysis.vitals.length);assert.equal(analysis.events.length,2);
+ const session=await (await ctx.fetch("/api/debriefing/session")).json();assert.equal(session.exercisePurpose,"Übungsabend");
+ await post("/api/debriefing/session/save",{...session,guided:{diagnosisLevel:"full",diagnosisComment:"Test"}});
+ assert.equal(archives.get(id).guided.diagnosisComment,"Test");
+ const reviewed=await post("/api/debriefing/assessment/patch",{kind:"critical",id:"tra-safety",role:"PO",patch:{level:"full",points:0,comment:"Archivtest",at:123}});
+ assert.equal(reviewed.session.criticalAssessments["tra-safety"].comment,"Archivtest");
+ assert.equal(s.criticalAssessments["tra-safety"],undefined);
+ const bad=await ctx.fetch("/api/recording/start",{method:"POST",body:"{}"});assert.equal(bad.status,409);
+ // second instructor changes archive: stale browser cannot overwrite
+ archives.set(id,{...archives.get(id),reviewRevision:archives.get(id).reviewRevision+1});
+ const conflict=await ctx.fetch("/api/debriefing/assessment/patch",{method:"POST",body:JSON.stringify({kind:"critical",id:"tra-safety",role:"PO",patch:{level:"none"}})});
+ assert.equal(conflict.status,409);
+ ctx.VitaRemoteCloud.endReview();
  await post("/api/preset/apply",{id:"cpr-rosc-test"});
  await post("/api/debriefing/session/save",{trainees:["A","B"],traineeRoles:["PO","GO"],exercisePurpose:"RS-Prüfung"});
  await post("/api/recording/start");
@@ -69,7 +86,14 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  await post("/api/state",{monitorModules:{hr:true}});
  assert.equal(view(s,"ble").visible.hr,true);
  await post("/api/training/end");
- const free=await post("/api/free-simulation/start",{initialValues:{hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35,glucose:100}});
+ const formValues={hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35,glucose:100,rhythm:"svt"};
+ const invalid=await ctx.fetch("/api/free-simulation/start",{method:"POST",body:JSON.stringify({initialValues:{...formValues,rhythm:"invalid"}})});
+ assert.equal(invalid.status,400);assert.equal(s.phase,"stopped");
+ const missing=await ctx.fetch("/api/free-simulation/start",{method:"POST",body:JSON.stringify({initialValues:{...formValues,hr:undefined}})});
+ assert.equal(missing.status,400);assert.equal(s.phase,"stopped");
+ const free=await post("/api/free-simulation/start",{initialValues:formValues});
+ assert.equal(s.rhythm,"svt");assert.equal(Object.keys(s.values).length,8);assert.equal(s.values.etco2,35/7.50062);
+ const runId=s.runId;await post("/api/free-simulation/start");assert.equal(s.runId,runId);
  assert.equal(free.state.freeSimulationActive,true);assert.ok(s.values.etco2>4&&s.values.etco2<5);
  await post("/api/free-simulation/documentation",{enabled:false});assert.equal(last.freeDocumentationEnabled,false);
  await post("/api/free-simulation/documentation",{enabled:true});

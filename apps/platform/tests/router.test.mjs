@@ -29,14 +29,14 @@ const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL
  VITASIM:{fetch:r=>{assert.equal(r.headers.get("Cf-Access-Jwt-Assertion"),null);return sim.fetch(r,simEnv);}}
 };
 const exam={fetch:async(req,e)=>{const p=new URL(req.url).pathname;return p.startsWith("/api/")?Response.json({exam:p,actor:users.get(req.headers.get("Cf-Access-Jwt-Assertion"))?.id,body:req.method==="POST"?await req.json():null}):e.ASSETS.fetch(req);}};
-const knowledge={fetch:async(req,e)=>Response.json({path:new URL(req.url).pathname,origin:e.ALLOWED_ORIGIN}),scheduled:async()=>{}};
+const knowledge={fetch:async(req,e)=>Response.json({path:new URL(req.url).pathname,origin:e.ALLOWED_ORIGIN,platform:e.PLATFORM_MODE,editor:e.EDITOR_EMAIL||null,pin:req.headers.get("X-Admin-Pin")}),scheduled:async()=>{}};
 const identity=async(req)=>{const email=req.headers.get("Cf-Access-Jwt-Assertion");if(!email)throw Object.assign(Error("Anmeldung erforderlich"),{status:401});return {email};};
 const router=createRouter({identity,exam,knowledge});
 const request=(path,{email,body,cookie,origin=host,method=body===undefined?"GET":"POST",headers={}}={})=>router.fetch(new Request(host+path,{method,headers:{Origin:origin,...headers,...(email?{"Cf-Access-Jwt-Assertion":email}:{}),...(cookie?{Cookie:cookie}:{}),...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)}),env,{});
 const session=email=>"__Host-rs_login="+email;
 const cookies=r=>r.headers.getSetCookie().map(s=>s.split(";")[0]).join("; ");
 test("Öffentliche Startseite und Wissen; Prüfung verborgen und direkt geschützt",async()=>{
- for(const path of ["/","/wissen/","/wissen/data/articles.json","/api/wissen/content/articles","/vitasim/","/vitasim/app.js","/rs-nav.js"])assert.equal((await request(path)).status,200,path);
+ for(const path of ["/","/wissen/","/wissen/data/articles.json","/api/wissen/content/articles","/vitasim/","/vitasim/app.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css","/rs-nav.js"])assert.equal((await request(path)).status,200,path);
  for(const path of ["/pruefung/app.js","/questions-media/test.png","/api/me","/api/sessions","/api/attempts/test/print-view","/api/room/1/state","/training/training.css"])assert.equal((await request(path)).status,401,path);
  assert.equal((await request("/training/remote.html")).headers.get("Location"),"/vitasim/");
  assert.equal((await request("/pruefung/")).headers.get("Location"),"/login");
@@ -81,7 +81,9 @@ test("Wissen bleibt öffentlich, Redaktion benötigt Anmeldung und eigene Freiga
  assert.equal((await request("/api/wissen/content/articles",{method:"PUT",body:[]})).status,403);
  assert.equal((await request("/api/wissen/admin/history",{cookie:session("examiner@example.org")})).status,403);
  assert.equal((await request("/wissen/administration.html")).status,403);
- assert.equal((await request("/api/wissen/content/articles",{cookie:session("editor@example.org"),method:"PUT",body:[]})).status,200);
+ const edit=await request("/api/wissen/content/articles",{cookie:session("editor@example.org"),method:"PUT",body:[],headers:{"X-Admin-Pin":"untrusted"}});assert.equal(edit.status,200);
+ assert.deepEqual(await edit.json(),{path:"/content/articles",origin:host,platform:true,editor:"editor@example.org",pin:null});
+ assert.equal((await request("/api/wissen/auth",{body:{pin:"untrusted"}})).status,403);
  assert.equal((await request("/api/wissen/feedback",{origin:"https://bad.example",body:{}})).status,403);
 });
 test("Originale Prüfungsmedien und API-Pfade bleiben unverändert",async()=>{
@@ -100,4 +102,18 @@ test("BLE meldet sich an der zentralen Adresse mit bestehendem langen Code an",a
  const c=cookies(r);const s=await request("/api/room/1/state",{cookie:c});assert.equal(s.status,200);assert.equal((await s.json()).audience,"ble");
  assert.equal((await request("/api/room/1/cases",{cookie:c})).status,403);
  assert.equal((await request("/training/training.css",{cookie:c})).status,401);
+});
+test("Freies Training: Startmaske liest Zustand, nur Startbefehl erzeugt Training, Ende archiviert",async()=>{
+ attempts.clear();
+ const login=await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}});const cookie=cookies(login);
+ const state=async()=>await (await request("/api/room/1/state",{cookie})).json();
+ const initial=await state();assert.ok(!["running","paused"].includes(initial.phase));
+ const values={hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35/7.50062,glucose:100};
+ assert.equal((await request("/api/room/1/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values:{...values,hr:undefined}}})).status,400);
+ assert.equal((await state()).phase,initial.phase);
+ const start=await request("/api/room/1/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values}});assert.equal(start.status,200);
+ const s=await start.json();assert.equal(s.phase,"running");assert.equal(s.freeMode,true);
+ const stop=await request("/api/room/1/action",{cookie,body:{type:"stop",version:s.version}});assert.equal(stop.status,200);
+ const archived=await (await request("/api/room/1/archives",{cookie})).json();assert.ok(archived.some(a=>a.id===s.runId));
+ assert.equal((await state()).phase,"stopped");
 });

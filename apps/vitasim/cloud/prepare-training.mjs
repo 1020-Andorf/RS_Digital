@@ -4,24 +4,49 @@ import {join,dirname} from "node:path";
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
-for(const f of ["library.js","editor.js","shared.js","training.css"])copyFileSync(join(root,"training",f),join(out,f));
+for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css"])copyFileSync(join(root,"training",f),join(out,f));
 let lib=readFileSync(join(source,"library.html"),"utf8");
 const lim=lib.indexOf('<div id="autosaveBanner"');
-if(lim<0)throw Error("Originalbibliothek geändert");
+const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
+if(lim<0||!preview)throw Error("Originalbibliothek geändert");
 lib=lib.slice(0,lim)+`
-<div class="library-bottom-actions"><button id="freeSimulation" class="library-bottom-link">Freie Simulation</button><button id="newCase" class="library-bottom-link primary">+ Neuer Fall</button><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
-<p id="cloudLibraryStatus" role="status"></p><dialog id="cloudPreview"><div id="cloudPreviewContent"></div><div class="cloud-buttons"><button id="closePreview">Schließen</button><button id="loadCase">Fall übernehmen</button></div></dialog>
-</main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script></body></html>`;
+<div class="library-bottom-actions"><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
+<section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><ul id="archiveList"></ul></div></section>
+${preview.replace('<div class="case-start-launch">','<p id="caseStartStatus" role="alert"></p><div class="case-start-launch">')}
+</main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script></body></html>`;
+lib=lib.replace(/<nav class="page-quicknav"[\s\S]*?<\/nav>/,'');
+lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">/, `<header class="workspace-head"><h1>Szenarientrainings</h1><div class="workspace-room"><span id="cloudRoom"></span><button id="cloudLogout" type="button">Raum verlassen</button></div></header>
+<nav class="workspace-tiles" aria-label="Trainingsbereiche">
+<button type="button" id="scenarioTab" class="workspace-tile scenario" aria-pressed="true"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3zM8 6V3h8v3M9 13h6m-3-3v6"/></svg></span><span>Szenarientrainings</span></button>
+<button type="button" id="examTab" class="workspace-tile exam" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 8 2 2 5-5m-6 8h6"/></svg></span><span>RS-Prüfungsbeispiele</span></button>
+<button type="button" id="freeSimulation" class="workspace-tile free" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span>Freies Training</span></button>
+<button type="button" id="newCase" class="workspace-tile editor"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h14v-7m-9 3 2-5 7-7 3 3-7 7-5 2z"/></svg></span><span>Falleditor</span></button>
+</nav><div id="activeTraining" class="workspace-active" hidden><span id="activeTrainingLabel"></span><button id="resumeTraining" type="button">Fortsetzen →</button></div>
+<p id="cloudLibraryStatus" role="status"></p><h2 id="libraryHeading" class="workspace-heading">Fallbibliothek</h2><div class="case-library-tools">`);
 lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.css|typography-unified\.css|trainer-preview\.css|js\/vitasim-notice\.js)/g,'$1="/training/$2');
+// Free training is configured in the library, before entering the live control page.
+const freeFields=[["hr","Herzfrequenz","/min",80,0,300,1],["spo2","SpO₂","%",98,0,100,1],["rr","Atemfrequenz","/min",16,0,100,1],["systolic","RR systolisch","mmHg",120,0,300,1],["diastolic","RR diastolisch","mmHg",80,0,200,1],["temp","Temperatur","°C",36.8,20,45,.1],["etco2","EtCO₂","mmHg",35,0,150,1],["glucose","Blutzucker","mg/dl",100,0,800,1]];
+lib=lib.replace('<div class="case-library-tools">',`<section id="freeSetup" class="free-setup" hidden><form id="freeSetupForm"><div class="free-setup-grid">${freeFields.map(([key,label,unit,value,min,max,step])=>`<label class="free-setup-field"><span>${label}</span><div><input name="${key}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required><span>${unit}</span></div></label>`).join("")}<label class="free-setup-field"><span>EKG-Rhythmus</span><select name="rhythm">${[["sinus","Sinusrhythmus"],["svt","SVT"],["vt","VT"],["vf","Kammerflimmern"],["asystole","Asystolie"],["stemi","STEMI"],["bigeminy","Bigeminus"],["torsades","Torsade de pointes"],["av1","AV-Block I°"],["av2mobitz1","AV-Block II° Wenckebach"],["av2mobitz2","AV-Block II° Mobitz II"],["av3","AV-Block III°"]].map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></label></div><div class="free-setup-actions"><p id="freeSetupError" role="alert"></p><button id="freeSetupStart" type="submit" disabled>Training starten</button></div></form></section><div class="case-library-tools">`);
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 writeFileSync(join(out,"library.html"),lib);
 const original=readFileSync(join(source,"js/pages/library.js"),"utf8");
 const start=original.indexOf("let cases=[];"),end=original.indexOf("async function reloadCases()");
 if(start<0||end<=start)throw Error("Original-Kartenrenderer geändert");
 let cards=original.slice(start,end);
-cards=cards.replace(/function openEditor\(id\)\{[\s\S]*?\n\}/,'function openEditor(id){window.VitaCloud.go("editor.html",{id});}');
+cards=cards.replace(/function openEditor\(id\)\{[\s\S]*?\n\}/,'function openEditor(id){window.VitaCloud.go("editor.html",{id,view:libraryMode});}');
+cards=cards.replace("const list=cases.filter(p=>","const available=cases.filter(p=>libraryMode!=='exam'||p.rsExamExample===true);const list=available.filter(p=>").replace("list.length+' von '+cases.length","list.length+' von '+available.length").replace("${esc(catOf(p))}</span>","${esc(catOf(p))}</span>${p.rsExamExample===true?'<span class=\"case-tag exam-tag\">RS-Prüfungsbeispiel</span>':''}");
 writeFileSync(join(out,"library-cards.js"),cards);
-let editor=readFileSync(join(source,"offline-falleditor.html"),"utf8");
+// Reuse the Pi preview renderer and preflight; replace only monitor-specific behavior.
+function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
+let previewUI=originalPart(original,"function caseStartVariantOptions","async function applyCaseStartPreset")+originalPart(original,"const CASE_ANAM_LABELS","async function syncCaseStartImage");
+previewUI=previewUI.replace('src="/case-images/${encodeURIComponent(img)}"','src="${esc(caseStartMedia(img))}"')
+ .replace("caseStartPrepared=false;try{await applyCaseStartPreset()}catch(e){vitaLibraryNotice(e.message)}","")
+ .replace('${caseStartAnam(p)}','${caseStartAnam(p)}${caseStartExtra(p)}')
+ .replace('<option>freies Üben</option>','<option>Freies Üben</option>');
+const preflight=originalPart(readFileSync(join(source,"js/pages/remote.js"),"utf8"),"function checkRemoteCaseBeforeStart","async function startSelectedCase");
+writeFileSync(join(out,"case-start-ui.js"),previewUI+preflight);
+
+let editor=readFileSync(join(source,"offline-falleditor.html"),"utf8").replace(/<title>[^<]*<\/title>/,"<title>Falleditor | RS-Ausbildung</title>");
 editor=editor.replace(/<link rel="manifest"[^>]+>/,'').replace('src="/js/vitasim-notice.js"','src="/training/js/vitasim-notice.js"');
 editor=editor.replace(/<div id="offlinePinGate"[\s\S]*?(?=<div class="offline-shell">)/,'<div id="offlinePinGate" class="offline-pin-gate"><div class="offline-pin-box"><h2>Cloud-Zugang</h2><p id="offlinePinStatus">Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div></div>\n');
 // The original offline editor calls this before its const $ helper is initialized.
@@ -31,16 +56,21 @@ editor=editor.replace(/function unlockOfflineEditor\(\)\{[^\n]+\}/,'function unl
 editor=editor.replace(/if\(sessionStorage\.getItem\('vitasimOfflineEditorUnlocked'\)[^\n]+\n/,'');
 editor=editor.replace(/if\('serviceWorker' in navigator[^\n]+\n/,'');
 editor=editor.replace('<script src="/js/core/device-client.js"></script>','<script src="/training/shared.js"></script><script src="/training/editor.js"></script>');
-editor=editor.replace('Offline / GitHub Pages · gleiche Fallstruktur wie VitaSim am Pi','Cloud-Fallbibliothek · Original-Falleditor').replace('V3.1.12 · OFFLINE BEREIT','VitaSim Cloud');
+editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><h1>Szenarientrainings · Falleditor</h1></div></header>');
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
 <div class="field"><label>Kategorie</label><select id="cloudCategory"><option value="">Automatisch</option>${["Internistisch","Trauma","Pädiatrisch","Neurologie","Atemweg","Kreislauf","Reanimation","Gynäkologie","Toxikologie","Sonstiges"].map(c=>'<option>'+c+'</option>').join("")}</select></div>
-<div class="field"><label>Schlagwörter (Komma)</label><input id="cloudKeywords"></div>
+<div class="field"><label>Schlagwörter (Komma)</label><input id="cloudKeywords"></div><div class="field full"><label class="cloud-exam-check"><input type="checkbox" id="cloudExamExample"> Für RS-Prüfungsbeispiele freigeben</label></div>
 <div class="field full"><label>Szene</label><textarea id="cloudScene"></textarea></div><div class="field full"><label>Sicherheit</label><textarea id="cloudSafety"></textarea></div>
 <div class="field full"><label>Situation</label><textarea id="cloudSituation"></textarea></div><div class="field full"><label>Ausbildungsziel</label><textarea id="cloudGoal"></textarea></div>
 <div class="field full"><label>Ausbilderhinweis</label><textarea id="cloudInstructor"></textarea></div>
 </div></section>`);
-editor=editor.replace('<button type="button" onclick="newCase()">Neuer Fall</button>','<button type="button" id="backToLibrary">Fallbibliothek</button><button type="button" id="saveCloudCase" class="export-action">In Cloud speichern</button><button type="button" onclick="newCase()">Neuer Fall</button>');
+editor=editor.replace(/<div class="offline-toolbar">[\s\S]*?(?=<div id="status")/, `<div class="offline-toolbar cloud-editor-toolbar">
+<div class="editor-tool-group"><button type="button" id="backToLibrary">← Fallbibliothek</button><button type="button" onclick="newCase()">+ Neuer Fall</button><label>Fallpaket öffnen<input id="packageOpen" type="file" hidden></label><label>JSON öffnen<input id="jsonOpen" type="file" accept="application/json,.json" hidden></label></div>
+<div class="editor-tool-group"><button type="button" onclick="exportPackage()">Fallpaket exportieren</button><button type="button" onclick="downloadJson()">JSON exportieren</button><button type="button" id="saveCloudCase" class="export-action">Fall speichern</button></div>
+</div>`);
+editor=editor.replace(/<\/header>\s*(<div class="offline-toolbar cloud-editor-toolbar">[\s\S]*?)(?=<div id="status")/,'$1</header>');
+editor=editor.replace(/<div class="offline-toolbar"><button[^>]+onclick="exportPackage\(\)"[^>]*>[^<]*<\/button><\/div>/,"");
 editor=editor.replace('src="${x.data}"','src="${esc(x.data)}"');
 editor=editor.replace(/href="\.\/(style\.css|typography-unified\.css)"/g,'href="/training/$1"');
 editor=editor.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
@@ -55,9 +85,9 @@ const templateSource=extract('const FALL_TEMPLATES={','function applyFallTemplat
 let triggerSource=extract('let editorAutoTriggers=[];','function updateCaseModeUI()');
 triggerSource=triggerSource.replace('return measureReactionEventOptions(selected)','return cloudEventOptions(selected)').replace('Date.now()','crypto.randomUUID()').replace('editorAutoTriggers.push({','if(editorAutoTriggers.length>=50){setStatus("Maximal 50 Trigger pro Fall.");return;}editorAutoTriggers.push({').replace("nur einmal auslösen","nur einmal auslösen (sonst bei erneuter Erfüllung)");
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>','<div id="status" class="offline-status" aria-live="polite"></div>'+templateMarkup);
-editor=editor.replace(/<section class="measure-reaction-config">[\s\S]*?<\/section>/,triggerMarkup+'<p class="helper">Reaktion auf Maßnahmen: Maßnahmendokumentation als Triggerbedingung auswählen. Ältere manuelle Reaktionsdaten bleiben im Fall erhalten.</p><div id="measureReactionConfigRows" hidden></div>');
+editor=editor.replace(/<section class="measure-reaction-config">[\s\S]*?<\/section>/,triggerMarkup+'<p class="helper">Reaktion auf Maßnahmen: Maßnahmendokumentation als Triggerbedingung auswählen. Ältere manuelle Reaktionsdaten bleiben im Fall erhalten.</p>');
 editor=editor.replace('Verknüpfungen mit Maßnahmenreaktionen bleiben möglich.','Automatische Trigger können es dennoch verwenden.');
-editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle starten ohne automatisch angelegte Standardereignisse. Der Export erzeugt eine .vitasimexport-Datei mit eingebetteten Bildern für den Import am Pi.','VitaSim Cloud · Fallpakete mit Bildern und Sounds exportierbar. Cloud-Pilot: maximal 1 MiB pro Paket.');
+editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle starten ohne automatisch angelegte Standardereignisse. Der Export erzeugt eine .vitasimexport-Datei mit eingebetteten Bildern für den Import am Pi.','Szenarientrainings · Fallpakete mit Bildern und Sounds exportierbar. Cloud-Pilot: maximal 1 MiB pro Paket.');
 editor=editor.replace('<script src="/training/shared.js"></script>','<script src="/training/shared.js"></script>');
 const startup="\nnewCase();";
 if(!editor.includes(startup))throw Error("Original-Editorstart fehlt");
@@ -83,29 +113,32 @@ console.log("Original-Fallbibliothek und Falleditor erzeugt.");
 const remoteFiles=["cpr-ui-v3.20.44.css","smart-training.js","measure-tools.js","assessment-templates.js","js/core/api.js","js/core/store.js","js/remote/state.js","js/remote/actions.js","js/rs-dual.js","js/remote/debriefing.js","js/training-round-shared.js","js/remote/guided-assessment.js"];
 for(const f of remoteFiles){mkdirSync(dirname(join(out,f)),{recursive:true});copyFileSync(join(source,f),join(out,f));}
 copyFileSync(join(root,"training/remote-cloud.js"),join(out,"remote-cloud.js"));
+copyFileSync(join(root,"training/review-model.js"),join(out,"review-model.js"));
+copyFileSync(join(root,"training/home.js"),join(out,"home.js"));
 let remote=readFileSync(join(source,"remote.html"),"utf8");
+remote=remote.replaceAll(">VitaSim Fernbedienung<",">Szenarientrainings<");
 remote=remote.replace(/<script src="\/js\/core\/device-client\.js"><\/script>/,'');
 remote=remote.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 remote=remote.replace('<body>',`<body class="cloud-remote-locked">
-<div id="cloudRemoteGate" role="alert"><h2>VitaSim Cloud</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div>
-<script src="/training/remote-cloud.js"></script>`);
+<div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div>
+<script src="/training/review-model.js"></script><script src="/training/remote-cloud.js"></script>`);
 remote=remote.replace('</head>',`<style>
 #cloudRemoteGate{position:fixed;inset:0;z-index:99999;background:#edf6fb;color:#143e5e;padding:40px;font-family:system-ui}
 #cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}
 #prepSection:not([hidden]){display:block!important}#prepSection[hidden]{display:none!important}
 #presetSelect:not([hidden]){display:block!important;width:100%;margin-bottom:14px}
-#presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#remoteDeviceTopPill{display:none!important}
+#presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#remoteDeviceTopPill,#debriefMonitorBtn{display:none!important}
 body.cloud-idle .remote-patient-controls{display:none!important}
 body:not(.algorithm-case):not(.role-control) .training-ui .live-evaluation:not([hidden]){display:block!important}
 body.algorithm-case .training-ui .live-evaluation{display:none!important}
-.cloud-remote-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#cloudReopenReview[hidden]{display:none!important}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
 </style></head>`);
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
-remote=remote.replace('<main class="remote">','<main class="remote"><div class="cloud-remote-links"><a class="cockpit-link" href="#" onclick="VitaRemoteCloud.goPilot();return false">Cloud-Pilot / Archiv / Checklisten</a></div><p id="cloudRemoteNotice">Original VitaSim-Fernbedienung · Cloud-Vorschau · Geräte über den Windows-BLE-Connector. Bewertungen werden im Trainingsraum gespeichert. Debriefing vorerst im Cloud-Archiv.</p>');
+remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigateRemoteAway\(event,'\/'\)">[\s\S]*?<\/a>/,'<button class="cockpit-link" type="button" id="cloudReopenReview" hidden>Debriefing öffnen</button>').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
 writeFileSync(join(out,"remote.html"),remote);
-let page=readFileSync(join(source,"js/pages/remote.js"),"utf8");
+let page=readFileSync(join(source,"js/pages/remote.js"),"utf8").replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
 change("trainingUi.hidden=!running;prepSection.hidden=true;","trainingUi.hidden=!running;prepSection.hidden=running;document.body.classList.toggle('cloud-idle',!running);");
 change("location.href=target||'/';","if(target==='/library.html')VitaRemoteCloud.goLibrary();else VitaRemoteCloud.goPilot();");
@@ -138,8 +171,8 @@ change("await algorithmSaving;","await algorithmSaving;if(cloudAlgorithmError){c
 change("glucose:[0,1000]","glucose:[0,800]");
 change("presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value));","presetSelect.addEventListener('change',()=>selectPreset(presetSelect.value).catch(e=>vitaNotice(e.message,true)));");
 change("encodeURIComponent(name)}',this)","encodeURIComponent(name).replace(/'/g,'%27')}',this)");
-// Cloud already archives on stop. Full original graphical debriefing is a later migration.
-change("await openDebriefOverlay()","VitaRemoteCloud.goDebrief()");
+// Stop archives atomically; reopen the original Pi overlay on this fixed archive.
+change("await openDebriefOverlay()","await VitaRemoteCloud.beginReview(VitaRemoteCloud.lastStoppedRun());await openDebriefOverlay()");
 change("setInterval(()=>{if(state.running)loadExtras()},1800);setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);","setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);");
 change("changedPreset=s.selectedPreset!==state.selectedPreset;","changedPreset=s.selectedPreset!==state.selectedPreset||s.noteSessionToken!==state.noteSessionToken||(!state.running&&s.running);");
 change("if(changedPreset)loadExtras();render();","if(s.freeSimulationActive){VitaRemoteCloud.goFree();return;}if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");
@@ -170,6 +203,40 @@ notesSource=notesSource.replace("Nur auf diesem Gerät","Beobachtungsraster loka
 writeFileSync(join(out,"js/optional-notes.js"),notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
 
+// Original overlay and guided assessment are retained; only storage/navigation are adapted.
+let overlayJs=readFileSync(join(source,"js/remote/debriefing.js"),"utf8");
+overlayJs=overlayJs.replace("state.selectedPreset?fetch('/api/preset?id='+encodeURIComponent(state.selectedPreset),{cache:'no-store'}).then(r=>r.json()):Promise.resolve({})","fetch('/api/preset',{cache:'no-store'}).then(r=>r.json())");
+overlayJs=overlayJs.replaceAll(".then(r=>r.json())",".then(async r=>{if(!r.ok)throw Error('Debriefing-Daten nicht erreichbar');return r.json()})");
+overlayJs=overlayJs.replace("debriefData.session.exercisePurpose=debriefData.session.exercisePurpose||liveDebriefSession.exercisePurpose||sessionStorage.getItem('vitasimExercisePurpose')||'';","window.vitaSkipRsAssessment=false;");
+overlayJs=overlayJs.replace("debriefData.session.criticalAssessments={...(liveDebriefSession.criticalAssessments||{}),...(debriefData.session.criticalAssessments||{})};","debriefData.session.criticalAssessments=debriefData.session.criticalAssessments||{};");
+overlayJs=overlayJs.replace("debriefData.session.algorithmAssessments={...(liveDebriefSession.algorithmAssessments||{}),...(debriefData.session.algorithmAssessments||{})};","debriefData.session.algorithmAssessments=debriefData.session.algorithmAssessments||{};");
+overlayJs=overlayJs.replace("renderDebriefTimeline();debriefBackdrop.hidden=false", "renderDebriefTimeline();debriefStatus.textContent=a.historyTruncated?'Aufzeichnung unvollständig – nur gespeicherter Verlauf.':!a.vitals?.length?'Kein historischer Vitalverlauf vorhanden.':'';debriefBackdrop.hidden=false");
+overlayJs=overlayJs.replaceAll("state.caseName||se.caseName","se.caseName").replaceAll("state.caseName||s.caseName","s.caseName");
+overlayJs=overlayJs.replace("if(!rows.length)return null;return rows.reduce","if(!rows.length||t>rows.at(-1).t)return null;return rows.reduce");
+overlayJs=overlayJs.replace("const raw=debriefData.session.exercisePurpose||liveDebriefSession.exercisePurpose||window.VitaSimState.session.get('vitasimExercisePurpose','')||''","const raw=debriefData.session.exercisePurpose||''");
+// The original finish/print path must not navigate away after a failed save.
+const saveStart=overlayJs.indexOf("async function saveDebriefAssessment()"),saveEnd=overlayJs.indexOf("function evidenceForCritical",saveStart);
+if(saveStart<0||saveEnd<0)throw Error("Debriefing-Speicherfunktion fehlt");
+overlayJs=overlayJs.slice(0,saveStart)+`async function saveDebriefAssessment(){try{const r=await fetch('/api/debriefing/session/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debriefData.session)});const out=await r.json();if(!r.ok||!out.ok)throw Error(out.error||'Speichern fehlgeschlagen');debriefData.session=out.session;debriefStatus.textContent='Bewertung gespeichert.';return true;}catch(e){debriefStatus.textContent=e.message;vitaNotice(e.message,true);return false;}}\n`+overlayJs.slice(saveEnd);
+overlayJs=overlayJs.replace("await saveDebriefAssessment();\n    const host=", "if(!await saveDebriefAssessment())return;\n    const host=");
+const finishStart=overlayJs.indexOf("async function finishDebriefFromOverlay()");
+if(finishStart<0)throw Error("Debriefing-Abschluss fehlt");
+overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if(!window.vitaSkipRsAssessment&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}VitaRemoteCloud.goLibrary();}\n`;
+overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment()&&!confirm('Bewertung konnte nicht gespeichert werden. Debriefing schließen und erneut öffnen?'))return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
+overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();vitaNotice('Debriefing konnte nicht geladen werden.',true)");
+overlayJs=overlayJs.replace("const isV8=!!remoteAlgorithmPath?.rubricRows?.length;","const remoteAlgorithmPath=VitaRemoteCloud.review()?.caseDefinition?.caseMode==='algorithm'?cloudReviewAlgorithm:null;const isV8=!!remoteAlgorithmPath?.rubricRows?.length;");
+overlayJs=overlayJs.replace("const qcpr=typeof algorithmQcpr==='function'&&algorithmQcpr();","const qcpr=!!s.algorithmQcpr;");
+overlayJs=overlayJs.replace("const rowMax=(i,r)=>isV8?algorithmRoleMax(i,r):algoMaximum(i);","const rowMax=(i,r)=>{if(!isV8)return algoMaximum(i);const row=remoteAlgorithmPath.rubricRows[i],k=r.toLowerCase(),label=row[k]||'';if(/^QCPR:/.test(label)&&!qcpr||/Herzdruckmassage: (?:korrekte )?Frequenz, Drucktiefe(?: und|,) Entlastung/i.test(label)&&qcpr)return 0;return Number(row[k+'Max']||0)};");
+overlayJs=overlayJs.replaceAll("state.cprRoscActive","s.cprRoscActive").replaceAll("state.cprRoscAt","s.cprRoscAt");
+overlayJs="let cloudReviewAlgorithm=null;\n"+overlayJs;
+overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};","debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};cloudReviewAlgorithm=(await fetch('/api/algorithms').then(r=>r.json())).paths.find(x=>x.id===preset.algorithmId)||null;");
+writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
+// Keep the original guided overlay accessible when a stopped run is reopened.
+let openScript=`<script>
+(()=>{const b=document.getElementById('cloudReopenReview'),id=new URLSearchParams(location.search).get('review');async function open(archiveId){try{await VitaRemoteCloud.beginReview(archiveId);await openDebriefOverlay()}catch(e){vitaNotice(e.message,true)}}b.onclick=()=>open();VitaRemoteCloud.ready.then(s=>{b.hidden=s.phase!=='stopped'||s.freeMode;if(id&&id===s.runId&&s.phase==='stopped')open(id);});setInterval(()=>{try{b.hidden=VitaRemoteCloud.phase()!=="stopped"||VitaRemoteCloud.legacy().freeMode||!!VitaRemoteCloud.review()}catch{}},500)})();
+</script>`;
+remote=remote.replace('</body>',openScript+'</body>');writeFileSync(join(out,"remote.html"),remote);
+
 // Phase 6: original standalone printable debrief report, scoped to a saved run.
 copyFileSync(join(root,"training/debrief-cloud.js"),join(out,"debrief-cloud.js"));
 let report=readFileSync(join(source,"debriefing.html"),"utf8");
@@ -185,7 +252,7 @@ report=report.replace('</head>',`<style>
 </style></head>`);
 report=report.replace('<article class="report">','<section class="cloud-review"><h2>Nachbesprechung &amp; Abschlussbewertung</h2><p>Bewertungen werden im ausgewählten Trainingsarchiv gespeichert. Bei Konflikten Seite neu laden.</p><div id="cloudReviewStatus" role="status"></div><details><summary>Bewertungen ergänzen</summary><div id="cloudReviewEditor"></div></details><details><summary>Reflexion dokumentieren</summary><div id="cloudReflectionEditor"></div></details></section><article class="report">');
 report=report.replace('<section class="section"><h2>Anamnese', '<section class="section"><h2>Reflexion</h2><div id="cloudReflectionPrint"></div></section><section class="section"><h2>Anamnese');
-report=report.replace('<script src="/training/js/pages/debriefing.js"></script>','<script src="/training/shared.js"></script><script src="/training/debrief-cloud.js"></script><script src="/training/js/pages/debriefing.js"></script>');
+report=report.replace('<script src="/training/js/pages/debriefing.js"></script>','<script src="/training/shared.js"></script><script src="/training/review-model.js"></script><script src="/training/debrief-cloud.js"></script><script src="/training/js/pages/debriefing.js"></script>');
 if(!report.includes('debrief-cloud.js'))throw Error("Original-Debriefing geändert");
 writeFileSync(join(out,"debriefing.html"),report);
 let reportJs=readFileSync(join(source,"js/pages/debriefing.js"),"utf8");
@@ -194,19 +261,33 @@ reportJs=reportJs.replace('renderTimeline();renderEvents();','renderTimeline();r
 writeFileSync(join(out,"js/pages/debriefing.js"),reportJs);
 
 // Phase 7: original free-simulation controls, using the same authorized room.
-let free=readFileSync(join(source,"free-simulation.html"),"utf8");
-free=free.replace(/<script src="\/(?:js\/core\/device-client|js\/free-guided-review)\.js"><\/script>/g,"");
+let free=readFileSync(join(source,"free-simulation.html"),"utf8").replace("<h1>Freie Simulation</h1>","<h1>Freies Training</h1>");
+free=free.replace(/<script src="\/(?:js\/core\/device-client)\.js"><\/script>/g,"");
 free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
-free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>VitaSim Cloud</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
+free=free.replace(/<button class="cockpit-link" type="button" onclick="leaveFreeSimulation\('\/'\)">[\s\S]*?<\/button>/,'').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
+free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
 free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList:not([hidden]){display:grid!important;gap:6px;margin-top:8px}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
 function fchange(old,next){if(!free.includes(old))throw Error("Freie Simulation geändert: "+old.slice(0,70));free=free.replace(old,next);}
+fchange("async function startFree(){try{const o=await post('/api/free-simulation/start');","async function startFree(result=null){try{const o=result||await post('/api/free-simulation/start');");
+fchange("await startFree();\n}\ninitDocumentation();configureFreeStart();","await startFree(result);\n}\ninitDocumentation();configureFreeStart();");
 fchange("if(!o.state.freeDocumentationEnabled){const enabled=await post('/api/free-simulation/documentation',{enabled:true});if(enabled.state)o.state=enabled.state;}","");
 fchange("freeNotify(e.message);location.href='/'","freeNotify(e.message)");
-fchange("if(showSummary)await window.freeGuidedReview.open(go,elapsed);else location.href=go","VitaRemoteCloud.goDebrief()");
+fchange("if(showSummary)await window.freeGuidedReview.open(go,elapsed);else location.href=go","if(showSummary){if(document.getElementById('freeReviewOverlay').hidden)await window.freeGuidedReview.open('/training/library.html?room='+VitaRemoteCloud.room+'&view=free',elapsed)}else VitaRemoteCloud.goPilot()");
 fchange("if(freeState?.freeSimulationActive){try{await finishFree(target,true)}catch(e){freeNotify(e.message)}}else location.href=target","if(target==='/library.html')VitaRemoteCloud.goLibrary();else VitaRemoteCloud.goPilot()");
-fchange("if(state.freeSimulationActive){await startFree();return;}","if(state.freeSimulationActive){await startFree();return;}if(state.running){freeNotify('Ein Szenario läuft bereits in diesem Raum.');VitaRemoteCloud.goPilot();return;}");
-fchange("const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);","if(freeState?.freeSimulationActive&&!m.state.freeSimulationActive){if(m.state.freeMode)VitaRemoteCloud.goDebrief();else VitaRemoteCloud.goPilot();return;}const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);");
+fchange("if(state.freeSimulationActive){await startFree();return;}","if(state.freeSimulationActive){await startFree();return;}if(state.running){freeNotify('Ein Szenario läuft bereits in diesem Raum.');VitaRemoteCloud.goPilot();return;}location.replace('/training/library.html?room='+VitaRemoteCloud.room+'&view=free');return;");
+fchange("const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);","if(freeState?.freeSimulationActive&&!m.state.freeSimulationActive){if(m.state.freeMode){if(document.getElementById('freeReviewOverlay').hidden)window.freeGuidedReview.open('/training/library.html?room='+VitaRemoteCloud.room+'&view=free',m.state.elapsed);}else VitaRemoteCloud.goPilot();return;}const sig=JSON.stringify([m.state.checklistAssessments||{},m.state.freeDocumentationEntries||[]]);setInputs(m.state);");
 fchange("initDocumentation();configureFreeStart();","VitaRemoteCloud.ready.then(async()=>{await initDocumentation();await configureFreeStart()}).catch(e=>freeNotify(e.message));");
+// The library is the sole cloud start form. The controller only resumes an active free run.
+const freeFormStart=free.indexOf("const freeInitialFields="),freeFormEnd=free.indexOf("VitaRemoteCloud.ready.then(async()=>{await initDocumentation();await configureFreeStart()}",freeFormStart);
+if(freeFormStart<0||freeFormEnd<0)throw Error("Freie Startmaske nicht gefunden");
+free=free.slice(0,freeFormStart)+`async function configureFreeStart(){
+ const state=await fetch('/api/state',{cache:'no-store'}).then(r=>r.json());
+ if(state.freeSimulationActive){await startFree();return;}
+ if(state.running){VitaRemoteCloud.goLibrary();return;}
+ location.replace('/training/library.html?room='+VitaRemoteCloud.room+'&view=free');
+}
+`+free.slice(freeFormEnd);
+
 fchange('const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(r.ok)freeState=await r.json();','const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(!r.ok)throw Error((await r.json()).error);freeState=await r.json();');
 free=free.replace('<option value="etco2">EtCO₂</option>','<option value="etco2">EtCO₂ (kPa)</option>');
 free=free.replace('id="assessmentList" hidden','id="assessmentList"').replace('glucose:[0,1000,1]','glucose:[0,800,1]');
@@ -214,7 +295,7 @@ free=free.replace('<span>Nur dieses Gerät</span>','<span>Beobachtungsraster lok
 free=free.replace('</textarea></details><button type="button" id="freeObservationClear"','</textarea><button type="button" id="cloudFreeNote">Notiz ins Cloud-Archiv übernehmen</button></details><button type="button" id="freeObservationClear"');
 free=free.replace('</body>',`<script>
 document.getElementById('cloudFreeNote').onclick=async()=>{const t=document.getElementById('freeObservationText');try{if(!VitaRemoteCloud.legacy().freeSimulationActive)throw Error('Keine freie Simulation aktiv');await VitaRemoteCloud.command({type:'note',text:t.value.trim()});freeNotify('Notiz gespeichert')}catch(e){freeNotify(e.message)}};
-setInterval(()=>{if(!VitaRemoteCloud.connected())return;try{const s=VitaRemoteCloud.legacy();if(s.freeSimulationActive){setInputs(s);document.getElementById('docEnabled').checked=!!s.freeDocumentationEnabled;document.getElementById('docPanel').hidden=!s.freeDocumentationEnabled;}else if(freeState?.freeSimulationActive){setInputs(s);if(s.freeMode)VitaRemoteCloud.goDebrief();else VitaRemoteCloud.goPilot();}}catch(e){}},250);
+setInterval(()=>{if(!VitaRemoteCloud.connected())return;try{const s=VitaRemoteCloud.legacy();if(s.freeSimulationActive){setInputs(s);document.getElementById('docEnabled').checked=!!s.freeDocumentationEnabled;document.getElementById('docPanel').hidden=!s.freeDocumentationEnabled;}else if(freeState?.freeSimulationActive){setInputs(s);if(s.freeMode){if(document.getElementById("freeReviewOverlay").hidden)window.freeGuidedReview.open("/training/library.html?room="+VitaRemoteCloud.room+"&view=free",s.elapsed);}else VitaRemoteCloud.goPilot();}}catch(e){}},250);
 let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||freeSubModalActionId)return;const s=VitaRemoteCloud.session(),sig=JSON.stringify(s.criticalAssessments);if(sig!==freeAssessmentSig){freeAssessmentSig=sig;assessmentSession=s;renderAssessments();renderDocSummary();}},700);
 </script></body>`);
 if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
@@ -222,3 +303,5 @@ writeFileSync(join(out,"free-simulation.html"),free);
 let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");
 writeFileSync(join(out,"js/free-observation.js"),freeObs);
+
+copyFileSync(join(source,"js/free-guided-review.js"),join(out,"js/free-guided-review.js"));

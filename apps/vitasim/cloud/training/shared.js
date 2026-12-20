@@ -7,7 +7,8 @@
   const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||"HTTP "+r.status),{status:r.status});return result;
  }
  function go(path,params={}){location.href="/training/"+path+"?"+new URLSearchParams({room,...params});}
- const home=()=>location.href="/?room="+encodeURIComponent(room)+"&resume=control";
+ const home=()=>location.href="/vitasim/?room="+encodeURIComponent(room)+"&resume=control";
  async function authorize(){await api("cases");return true;}
  window.VitaCloud={room,api,go,home,authorize};
+ if(valid)document.querySelectorAll?.('a[href="/"]:not(.rs-platform-nav a)').forEach(a=>a.href="/vitasim/?room="+room+"&resume=control");
 })();

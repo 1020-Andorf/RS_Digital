@@ -59,3 +59,7 @@ Die GitHub-Action deploy-platform.yml ist standardmäßig deaktiviert. GitHub-Re
 - Variable RS_DEPLOY_ENABLED = true (erst nach Merge, Tests und Deaktivierung aller anderen automatischen Builds desselben Workers).
 
 Die Action läuft nur auf main, baut/prüft alle integrierten Module, validiert die Konfiguration, führt einen Dry-Run und danach das Deployment aus. Es werden keine DB-Migrationen automatisch ausgeführt. Vor dem Einschalten sicherstellen, dass nur eine Deployment-Automatik aktiv ist. Nach dem Einschalten normale UI-Entwicklung auf Feature-Branches, Pull Request, Tests, Merge nach main. Änderungen an der Konfigurationsdatei müssen auch im Actions-Secret gepflegt werden. Eine fehlgeschlagene Action nicht mit einem parallelen Live-Deployment umgehen.
+
+## Gemeinsame Anmeldung: Prüfung und Redaktion
+
+Prüfung: Ein aktives Konto in app_users und eine zugelassene Access-E-Mail-Adresse genügen für die Plattform-Anmeldung. Die terminbezogene Zuteilung (Praxisprüfer, Beobachter Vorbereitung, Kommission oder Leseberechtigung) bleibt in exam_user_assignments. Dauerhafte Administratoren behalten ihre globalen Rechte. Eine Redaktionsfreigabe bleibt ausdrücklich unabhängig: platform_members.redaktion=1 und active=1. Der zentrale Wissens-Worker verwendet die geprüfte Plattform-Identität, nicht WISSEN_ADMIN_PIN_SHA256. Kein neues Secret und keine Migration erforderlich. Redaktion speichert in WISSEN_DB; vorhandene Versionen, Medien und Backups bleiben erhalten.
