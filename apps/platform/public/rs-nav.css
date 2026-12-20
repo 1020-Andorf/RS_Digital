@@ -5,3 +5,5 @@
 .rs-platform-nav [aria-current=page]{color:#8ce4d8!important}
 @media print{.rs-platform-nav{display:none!important}}
 #loginForm label[hidden]{display:none!important}
+
+.rs-platform-nav [hidden]{display:none!important}
