@@ -45,6 +45,10 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  assert.match(readFileSync(join(base,"verwaltung/admin.js"),"utf8"),/api\("\/api\/users"/);
  const examBundle=readFileSync(join(base,"pruefung/app.js"),"utf8");
  assert.doesNotMatch(examBundle,/homeUsers|C\("addUser"\)/);
+ assert.match(exam,/<dialog id="sessionDialog"/);assert.match(exam,/<dialog id="catalogDialog"/);
+ assert.doesNotMatch(exam,/data-home-tab="(?:sessions|catalog)"/);
+ assert.match(exam,/Fragenkatalog aktualisieren/);assert.match(exam,/Neuer Termin/);
+ assert.match(examBundle,/sessionDialog/);assert.match(examBundle,/catalogDialog/);assert.match(examBundle,/showModal\(/);
  assert.match(examBundle,/\/api\/users/);assert.match(exam,/pruefung\/platform-theme.css/);
  assert.match(library,/id="freeSetup"/);for(const field of ["hr","spo2","rr","systolic","diastolic","temp","etco2","glucose","rhythm"])assert.match(library,new RegExp('name="'+field+'"'));
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/view=free/);

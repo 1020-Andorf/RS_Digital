@@ -1,0 +1,42 @@
+name: BLE Connector – Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ble-connector-windows.yml'
+      - 'apps/vitasim/cloud/connector/**'
+      - 'apps/vitasim/cloud/tests/test_connector*.py'
+      - 'apps/vitasim/pi/ble/ble_bridge.py'
+permissions:
+  contents: read
+jobs:
+  windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Abhängigkeiten installieren
+        run: python -m pip install -r apps/vitasim/cloud/connector/requirements.txt "pyinstaller>=6.12,<7"
+      - name: Connector-Tests
+        run: python -m unittest discover -s apps/vitasim/cloud/tests -p "test_connector*.py"
+      - name: Eigenständige Windows-Anwendung bauen
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name RS-Ausbildung-BLE-Connector --paths apps/vitasim/pi/ble --collect-submodules bleak.backends.winrt --collect-submodules winrt --collect-submodules websockets --hidden-import keyring.backends.Windows apps/vitasim/cloud/connector/gui.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: EXE ohne Python-Aufruf starten und prüfen
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path dist/RS-Ausbildung-BLE-Connector.exe).Path
+          $result = Join-Path $env:RUNNER_TEMP "ble-smoke.txt"
+          $p = Start-Process -FilePath $exe -ArgumentList '--self-test', ('"' + $result + '"') -PassThru
+          if (-not $p.WaitForExit(60000)) { Stop-Process -Id $p.Id -Force; throw "EXE-Start Timeout" }
+          if ($p.ExitCode -ne 0 -or -not (Test-Path $result) -or (Get-Content $result -Raw) -ne 'OK') { throw "EXE-Selbsttest fehlgeschlagen" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RS-Ausbildung-BLE-Connector-Windows-x64
+          path: dist/RS-Ausbildung-BLE-Connector.exe
+          if-no-files-found: error

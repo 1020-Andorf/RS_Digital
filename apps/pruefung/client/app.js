@@ -74,7 +74,7 @@ async function archiveSession(id){
  try{await api(`/api/sessions/${id}/archive`,'POST',{confirm:'ARCHIVIEREN'});await loadSessions();notice('Termin archiviert. Daten bleiben für die Nachvollziehbarkeit gespeichert.')}catch(e){notice(e.message)}
 }
 function changeHomeTab(which){
- for(const [tabId,panelId] of [['appointments','homeAppointments'],['sessions','homeSessions'],['catalog','homeCatalog'],['archive','homeArchive']]){
+ for(const [tabId,panelId] of [['appointments','homeAppointments'],['archive','homeArchive']]){
   $(panelId).hidden=which!==tabId;
   document.querySelector(`[data-home-tab="${tabId}"]`)?.classList.toggle('active',which===tabId);
  }
@@ -461,10 +461,33 @@ async function loadMailRecipients(){
  };
  }catch(e){notice(e.message)}
 }
+function setupHomeDialogs(){
+ const sessionDialog=$('sessionDialog'),catalogDialog=$('catalogDialog');
+ const status=(id,message='',error=false)=>{const el=$(id);el.textContent=message;el.classList.toggle('error',error)};
+ const busy=(dialog,value)=>{dialog.dataset.busy=String(value);dialog.querySelectorAll('button,input').forEach(el=>el.disabled=value)};
+ for(const dialog of [sessionDialog,catalogDialog]){
+  dialog.addEventListener('cancel',e=>{if(dialog.dataset.busy==='true')e.preventDefault()});
+  dialog.querySelector('[data-close-dialog]').onclick=()=>dialog.close();
+ }
+ $('manageSessions').onclick=()=>{if(!isAdmin())return;$('createSession').reset();status('sessionStatus');sessionDialog.showModal()};
+ $('manageCatalog').onclick=async()=>{if(!isAdmin())return;$('globalCatalog').reset();status('catalogStatus','Katalogstatus wird geladen …');catalogDialog.showModal();busy(catalogDialog,true);try{const result=await api('/api/question-catalog/status');status('catalogStatus',result.count?result.count+' Fragen vorhanden. Ein bestehender Katalog ist vor unversioniertem Überschreiben geschützt.':'Noch kein Fragenkatalog vorhanden.')}catch(e){status('catalogStatus',e.message,true)}finally{busy(catalogDialog,false)}};
+ $('createSession').onsubmit=async e=>{
+  e.preventDefault();if(!isAdmin()||sessionDialog.dataset.busy==='true')return;
+  const title=$('newTitle').value.trim(),venue=$('newVenue').value.trim(),exam_date=$('newDate').value;
+  if(!title||!venue||!exam_date){status('sessionStatus','Bitte alle Felder ausfüllen.',true);return}
+  busy(sessionDialog,true);status('sessionStatus','Termin wird angelegt …');
+  try{await api('/api/sessions','POST',{title,exam_date,venue});sessionDialog.close();changeHomeTab('appointments');$('yearFilter').value='all';$('sessionSearch').value='';try{await loadSessions();notice('Prüfungstermin angelegt')}catch{notice('Termin angelegt. Liste konnte nicht aktualisiert werden.')}}catch(e){status('sessionStatus',e.message,true)}finally{busy(sessionDialog,false)}
+ };
+ $('globalCatalog').onsubmit=async e=>{
+  e.preventDefault();if(!isAdmin()||catalogDialog.dataset.busy==='true')return;busy(catalogDialog,true);status('catalogStatus','Katalog wird geprüft …');
+  try{const file=$('catalogFile').files[0];if(!file)throw Error('JSON-Export auswählen');if(file.size>800000)throw Error('Maximal 800 KB JSON');const data=JSON.parse(await file.text());const result=await api('/api/question-catalog/import','POST',data);$('catalogFile').value='';status('catalogStatus',result.count+' Fragen importiert.');notice('Katalog übernommen.')}catch(e){status('catalogStatus',e.message,true)}finally{busy(catalogDialog,false)}
+ };
+}
+
 async function init(){try{baseMe=me=(await api('/api/me')).user;$('who').textContent=`${me.display_name} · ${me.role}`;await loadSessions()}catch(e){notice('Anmeldung fehlgeschlagen: '+e.message);return}
-document.querySelectorAll('[data-home-tab]').forEach(b=>b.onclick=()=>changeHomeTab(b.dataset.homeTab));$('manageSessions').onclick=()=>changeHomeTab('sessions');$('manageCatalog').onclick=()=>changeHomeTab('catalog');$('yearFilter').onchange=showSessions;$('sessionSearch').oninput=showSessions;
+document.querySelectorAll('[data-home-tab]').forEach(b=>b.onclick=()=>changeHomeTab(b.dataset.homeTab));setupHomeDialogs();$('yearFilter').onchange=showSessions;$('sessionSearch').oninput=showSessions;
  
- $('addSession').onclick=async()=>{try{await api('/api/sessions','POST',{title:$('newTitle').value,exam_date:$('newDate').value,venue:$('newVenue').value});await loadSessions();notice('Prüfungstermin angelegt')}catch(e){notice(e.message)}};
+
 $('back').onclick=()=>{changeHomeTab('appointments');session=null;me=baseMe;$('who').textContent=`${me.display_name} · ${me.role}`;$('workspace').hidden=true;$('home').hidden=false;$('context').textContent='Prüfungstermine';loadSessions()};$('search').oninput=showOverview;$('reportSearch').oninput=showReports;$('negativeOnly').onchange=showOverview;
 $('commissionCandidate').onchange=()=>{commissionVerifiedId='';showCommission().catch(e=>notice(e.message))};$('adminCandidate').onchange=fillPerson;
 document.querySelectorAll('#stationBody1,#stationBody2').forEach(root=>{
@@ -476,7 +499,7 @@ document.querySelectorAll('#stationBody1,#stationBody2').forEach(root=>{
  root.addEventListener('change',e=>{if(e.target.matches('[name=ko]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 });
  $('saveAssignment').onclick=saveAssignment; $('loadCorrection').onclick=loadCorrection; $('openGradeRevision').onclick=reopenGradeRevision; $('refreshMail').onclick=loadMailRecipients;$('savePerson').onclick=savePerson;$('addPerson').onclick=addPerson;$('removePerson').onclick=removePerson;$('file').onchange=fileSelected;$('doImport').onclick=doImport;
-$('catalogStatus').textContent='Zentraler Fragenkatalog; unabhängig vom Prüfungstermin (SQL-Import aus V1.4).';$('catalogImport').onclick=async()=>{try{const f=$('catalogFile').files[0];if(!f)throw Error('JSON-Export auswählen');if(f.size>800000)throw Error('Maximal 800 KB JSON');const j=JSON.parse(await f.text());const out=await api('/api/question-catalog/import','POST',j);$('catalogStatus').textContent=`${out.count} Fragen importiert`;notice('Katalog übernommen. Fachbereiche werden anhand der Originalnummern geprüft.')}catch(e){notice(e.message)}};$('oneQr').onclick=oneQr;$('allQr').onclick=allQr;
+$('oneQr').onclick=oneQr;$('allQr').onclick=allQr;
 
 }init();
 setInterval(async()=>{if(document.hidden)return;try{if(!session){if(!$('homeAppointments').hidden){sessions=(await api('/api/sessions')).sessions;showSessions();}}else if(!(canObserve()&&!isAdmin()&&me.role==='reader')){const currentSession=session.id;const updated=await api(`/api/sessions/${currentSession}/attempts`);if(session?.id!==currentSession)return;attempts=updated.attempts;if(tab==='overview')showOverview();if(tab==='reports')showReports();}const e=$('lastSync');if(e)e.textContent='Zuletzt aktualisiert '+new Date().toLocaleTimeString('de-AT');}catch{const e=$('lastSync');if(e)e.textContent='Verbindung prüfen';}},15000);

@@ -187,3 +187,17 @@ body{min-height:100%;overflow-x:clip;overscroll-behavior-y:none}
 main{padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
 .user-actions .danger-button{background:#a92935;color:white}
 @media(max-width:600px){.user-actions{width:100%;justify-content:flex-start}.user-actions button{flex:1 1 auto;min-height:42px}}
+
+/* Appointment list actions are dialogs, not navigation destinations. */
+.home-action-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
+.home-tabs .home-action-buttons .new-session-button{background:#147d70;color:#fff;border:1px solid #147d70}
+.home-action-dialog{width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;border:1px solid #d5e0e7;border-radius:20px;padding:26px;color:#173955;box-shadow:0 24px 70px #132b4940}
+.home-action-dialog h2{margin:0 0 20px;font-size:23px}
+.home-action-dialog p{line-height:1.55}
+.home-action-dialog form>label{margin-top:16px}
+.dialog-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dialog-status{font-size:13px;color:#526b7e;white-space:pre-wrap;overflow-wrap:anywhere}
+.dialog-status:empty{display:none}
+.dialog-status.error{color:#a12536}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:24px}
+@media(max-width:600px){.home-action-buttons{margin-left:0;width:100%}.dialog-fields{grid-template-columns:1fr}.home-action-dialog{padding:20px}}

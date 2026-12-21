@@ -7,6 +7,8 @@ import sys
 import threading
 import types
 import unittest
+from unittest.mock import patch, AsyncMock
+import tempfile
 
 stub = types.ModuleType("connect")
 stub.DEFAULT_URL = "https://rs-digital-platform.simon-halas-sh.workers.dev"
@@ -20,6 +22,7 @@ stub.BleakScanner = None
 stub.BleakClient = None
 stub.connect = None
 sys.modules["connect"] = stub
+sys.path.insert(0, str(Path(__file__).parent.parent / "connector"))
 spec = importlib.util.spec_from_file_location("connector_gui", Path(__file__).parent.parent / "connector" / "gui.py")
 gui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gui)
@@ -38,6 +41,8 @@ class ConnectorTests(unittest.TestCase):
             is_connected = False
             def __init__(self, dev):
                 self.dev = dev
+                characteristic = types.SimpleNamespace(properties=["write", "write-without-response"], max_write_without_response_size=20)
+                self.services = types.SimpleNamespace(get_characteristic=lambda uuid: characteristic)
             async def connect(self):
                 self.is_connected = True
             async def write_gatt_char(self, uuid, data, response):
@@ -59,6 +64,75 @@ class ConnectorTests(unittest.TestCase):
         self.assertEqual(writes[0]["hr"], 80)
         self.assertEqual(writes[-1], {"type": "pulseox"})
         self.assertEqual(disconnected, ["a"])
+
+    def test_bridge_value_changes_keep_connection(self):
+        stop = threading.Event()
+        writes, messages, disconnects = [], [], []
+        class Client:
+            is_connected = False
+            def __init__(self, dev):
+                char=types.SimpleNamespace(properties=["write","write-without-response"], max_write_without_response_size=20)
+                self.services=types.SimpleNamespace(get_characteristic=lambda _:char)
+            async def connect(self):self.is_connected=True
+            async def write_gatt_char(self, char, data, response):
+                writes.append((data,response))
+                if len(writes)==3:stop.set()
+            async def disconnect(self):
+                self.is_connected=False
+                disconnects.append(True)
+        class Socket:
+            index=0
+            async def __aenter__(self):return self
+            async def __aexit__(self,*args):return False
+            async def recv(self):
+                self.index+=1
+                return json.dumps({"type":"state","data":{"audience":"ble","phase":"running","hr":80+self.index}})
+        with patch.object(gui,"BleakClient",Client),patch.object(gui,"connect",lambda *a,**k:Socket()),patch.object(gui,"values_at",lambda s,dt:{"hr":s["hr"],"spo2":98}):
+            asyncio.run(gui.bridge("https://test","1","secret",[("a","pulseox","POX")],stop,lambda kind,value:messages.append(value)))
+        self.assertEqual([x[0]["hr"] for x in writes[:3]], [81,82,83])
+        self.assertTrue(all(not x[1] for x in writes))
+        self.assertEqual(disconnects,[True])
+        self.assertIn("Raumzustand empfangen.",messages)
+
+    def test_reconnect_keeps_room_cookie_and_exact_devices(self):
+        stop = threading.Event()
+        dev = types.SimpleNamespace(address="A")
+        wrong = types.SimpleNamespace(address="B")
+        first = [(dev, "pulseox", "A")]
+        seen = []
+        async def bridge(origin, room, code, selected, stop, emit, **auth):
+            seen.append((room, selected, auth))
+            if len(seen) == 1:
+                raise RuntimeError("offline")
+            stop.set()
+        with patch.object(gui, "bridge", bridge), patch.object(gui, "scan_devices", AsyncMock(return_value=[(wrong,"pulseox","B"), *first])), patch.object(gui.asyncio, "sleep", AsyncMock()), patch.object(gui, "login", return_value="one-cookie") as auth:
+            asyncio.run(gui.reconnecting_bridge("https://test", "1", "secret", first, stop, lambda *x:None))
+        self.assertEqual(auth.call_count, 1)
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[1][1], first)
+        self.assertEqual(seen[0][2], seen[1][2])
+        self.assertEqual(seen[1][2]["cookie"], "one-cookie")
+
+    def test_non_secret_preferences_and_room_specific_vault(self):
+        prefs = gui.preferences
+        with tempfile.TemporaryDirectory() as path:
+            destination = Path(path) / "settings.json"
+            data = {"origin":"https://test","room":"1","devices":{prefs.scope("https://test","1"):["A"]}}
+            prefs.save_settings(data, destination)
+            self.assertEqual(prefs.load_settings(destination), data)
+            self.assertNotIn("secret", destination.read_text())
+        self.assertNotEqual(prefs.scope("https://test","1"), prefs.scope("https://test","2"))
+        store = {}
+        class Vault:
+            def set_password(self, service, key, code):store[(service,key)] = code
+            def get_password(self, service, key):return store.get((service,key))
+            def delete_password(self, service, key):del store[(service,key)]
+        with patch.object(prefs, "vault", return_value=Vault()):
+            prefs.set_code("one", "secret")
+            self.assertEqual(prefs.get_code("one"), "secret")
+            self.assertEqual(prefs.get_code("two"), "")
+            prefs.forget_code("one")
+            self.assertEqual(prefs.get_code("one"), "")
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,10 +1,13 @@
-"""Optional Windows desktop panel. Uses the existing tested connector protocol.
-No credential persistence and no automatic device selection."""
+"""Room-PC gateway. Explicit room/device selection, optional Windows vault."""
 import asyncio
 import json
 import queue
 import threading
 import time
+import sys
+from pathlib import Path
+import preferences
+from transport import GattWriter, diagnostic_error
 import tkinter as tk
 from tkinter import ttk
 
@@ -27,28 +30,39 @@ async def scan_devices():
             found.append((dev, kind, name))
     return sorted(found, key=lambda x: (x[1], x[2], x[0].address))
 
-async def bridge(origin, room, code, selected, stop, emit):
-    clients = {}
+async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None):
+    clients, writers = {}, {}
+    stage = "Cloud-Anmeldung"
     try:
-        cookie = await asyncio.to_thread(login, origin, room, code)
-        deadline = time.monotonic() + 4 * 3600
+        if cookie is None:
+            cookie = await asyncio.to_thread(login, origin, room, code)
+        if deadline is None:
+            deadline = time.monotonic() + 4 * 3600
         if stop.is_set():
             return
         emit("log", "Cloud-Zugang bestätigt.")
         for dev, kind, name in selected:
             if stop.is_set():
                 return
+            stage = "BLE-Verbindungsaufbau: " + name
             client = BleakClient(dev)
             # Track even a partially connected client for cleanup.
             clients[kind] = client
             await asyncio.wait_for(client.connect(), timeout=20)
             emit("log", name + " verbunden.")
+            stage = "BLE-GATT-Charakteristik: " + name
+            writers[kind] = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message))
         ws_url = origin.replace("https://", "wss://").replace("http://", "ws://") + f"/api/room/{room}/socket"
+        stage = "Cloud-Live-Kanal (WebSocket)"
+        emit("log", "Öffne Cloud-Live-Kanal …")
         async with connect(ws_url, origin=origin, additional_headers={"Cookie": cookie},
                            ping_interval=10, ping_timeout=5, open_timeout=10, max_size=131072) as ws:
+            emit("log", "Cloud-Live-Kanal verbunden.")
             emit("state", "Verbunden – warte auf Training")
-            snapshot, received, last, last_phase = None, 0, {}, None
+            snapshot, received, last_phase = None, 0, None
+            initial_deadline = time.monotonic() + 10
             while not stop.is_set() and time.monotonic() < deadline:
+                stage = "Cloud-Live-Kanal (Empfang)"
                 try:
                     raw = await asyncio.wait_for(ws.recv(), timeout=.25)
                     b = json.loads(raw)
@@ -56,9 +70,19 @@ async def bridge(origin, room, code, selected, stop, emit):
                         s = b["data"]
                         if s.get("audience") != "ble":
                             raise RuntimeError("Unerwartete Raum-Berechtigung")
+                        first_snapshot = snapshot is None
                         snapshot, received = s, time.monotonic()
+                        if first_snapshot:
+                            emit("log", "Raumzustand empfangen.")
                 except asyncio.TimeoutError:
                     pass
+                # Wait for the authenticated initial room state before sending.
+                if snapshot is None:
+                    if time.monotonic() >= initial_deadline:
+                        raise TimeoutError("Kein initialer Raumzustand")
+                    await asyncio.sleep(.2)
+                    continue
+                stage = "Cloud-Raumzustand auswerten"
                 dt = (time.monotonic() - received) * 1000
                 vals = values_at(snapshot, dt)
                 phase = (snapshot or {}).get("phase", "idle")
@@ -66,21 +90,23 @@ async def bridge(origin, room, code, selected, stop, emit):
                     emit("state", {"running": "Verbunden – Training läuft", "paused": "Verbunden – Training pausiert",
                                    "stopped": "Verbunden – Training beendet", "idle": "Verbunden – warte auf Training"}.get(phase, "Verbunden"))
                     last_phase = phase
-                for kind, client in clients.items():
-                    if not client.is_connected:
-                        raise RuntimeError("BLE-Verbindung verloren: " + kind)
+                for kind, writer in writers.items():
+                    stage = "BLE-Wertübertragung: " + writer.name
                     wire = protocol.wire({"type": kind, **{k: vals.get(k) for k in FIELDS[kind]}})
-                    if wire != last.get(kind):
-                        await asyncio.wait_for(client.write_gatt_char(protocol.WRITE_UUID, wire, response=True), timeout=4)
-                        last[kind] = wire
+                    await writer.send(wire)
+                stage = "Cloud-Live-Kanal"
                 await asyncio.sleep(.2)
             if not stop.is_set():
                 emit("log", "Vier-Stunden-Zugang abgelaufen. Bitte erneut verbinden.")
+    except Exception as exc:
+        emit("log", stage + ": " + diagnostic_error(exc))
+        raise
     finally:
         for kind, client in clients.items():
             try:
-                if client.is_connected:
-                    await asyncio.wait_for(client.write_gatt_char(protocol.WRITE_UUID, protocol.wire({"type": kind}), response=True), timeout=2)
+                writer = writers.get(kind)
+                if writer and not writer.failed and client.is_connected:
+                    await writer.send(protocol.wire({"type": kind}), force=True, timeout=2)
             except Exception:
                 pass
             try:
@@ -89,22 +115,68 @@ async def bridge(origin, room, code, selected, stop, emit):
                 pass
         emit("log", "Lokale BLE-Verbindungen getrennt.")
 
+async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False):
+    # Authenticate once per explicitly started session. Reconnect using the same
+    # limited-lived cookie; never silently extend the four-hour grant.
+    cookie = await asyncio.to_thread(login, origin, room, code)
+    deadline = time.monotonic() + 4 * 3600
+    key = preferences.scope(origin, room)
+    if remember:
+        try:
+            await asyncio.to_thread(preferences.set_code, key, code)
+            emit("log", "Zugangscode im Windows-Anmeldeinformationsmanager gespeichert.")
+        except Exception:
+            emit("log", "Zugangscode konnte nicht sicher gespeichert werden.")
+    delay = 2
+    retry = False
+    expected = {(dev.address, kind) for dev, kind, _ in selected}
+    while not stop.is_set() and time.monotonic() < deadline:
+        try:
+            if retry:
+                discovered = await scan_devices()
+                selected = [item for item in discovered if (item[0].address, item[1]) in expected]
+                if {(dev.address, kind) for dev, kind, _ in selected} != expected:
+                    raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
+            if stop.is_set() or time.monotonic() >= deadline:
+                return
+            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline)
+            return
+        except Exception as exc:
+            if stop.is_set():
+                return
+            # Authentication/protocol failure requires user action, not repeated login.
+            if isinstance(exc, (ValueError, PermissionError)) or "Berechtigung" in str(exc) or getattr(getattr(exc, "response", None), "status_code", None) in (401, 403) or getattr(getattr(exc, "rcvd", None), "code", None) == 1008:
+                emit("log", "Zugang oder Raum-Berechtigung ungültig. Bitte erneut anmelden.")
+                return
+            emit("state", "Verbindung unterbrochen – Wiederverbindung …")
+            emit("log", "Cloud oder BLE nicht erreichbar. Erneuter Versuch in " + str(delay) + " Sekunden.")
+            for _ in range(delay * 5):
+                if stop.is_set() or time.monotonic() >= deadline:
+                    return
+                await asyncio.sleep(.2)
+            delay = min(delay * 2, 30)
+            retry = True
+    if not stop.is_set():
+        emit("log", "Vier-Stunden-Zugang abgelaufen. Bitte erneut verbinden.")
+
 class Panel:
     def __init__(self, root):
         self.root, self.events = root, queue.Queue()
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
-        root.title("VitaSim – BLE Connector")
-        root.geometry("660x570")
-        root.minsize(580, 510)
-        self.url = tk.StringVar(value=DEFAULT_URL)
-        self.room = tk.StringVar(value="1")
+        self.settings = preferences.load_settings()
+        root.title("RS-Ausbildung – BLE Connector · 1.1")
+        root.geometry("720x640")
+        root.minsize(600, 560)
+        self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
+        self.room = tk.StringVar(value=self.settings.get("room", "1"))
         self.code = tk.StringVar()
+        self.remember = tk.BooleanVar(value=False)
         self.status = tk.StringVar(value="Nicht verbunden")
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(1, weight=1)
-        ttk.Label(frame, text="VitaSim BLE Connector", font=("Segoe UI", 19, "bold")).grid(row=0, columnspan=2, sticky="w", pady=(0, 12))
+        ttk.Label(frame, text="RS-Ausbildung · BLE Connector", font=("Segoe UI", 19, "bold")).grid(row=0, columnspan=2, sticky="w", pady=(0, 12))
         ttk.Label(frame, text="Serveradresse").grid(row=1, column=0, sticky="w")
         self.url_entry = ttk.Entry(frame, textvariable=self.url)
         self.url_entry.grid(row=1, column=1, sticky="ew", pady=4)
@@ -114,29 +186,69 @@ class Panel:
         ttk.Label(frame, text="BLE-Zugangscode").grid(row=3, column=0, sticky="w")
         self.code_entry = ttk.Entry(frame, textvariable=self.code, show="•")
         self.code_entry.grid(row=3, column=1, sticky="ew", pady=4)
+        self.remember_box = ttk.Checkbutton(frame, text="Zugangscode sicher auf diesem PC merken", variable=self.remember, command=self.toggle_remember)
+        self.remember_box.grid(row=4, column=1, sticky="w")
+        self.forget_button = ttk.Button(frame, text="Code vergessen", command=self.forget)
+        self.forget_button.grid(row=4, column=0, sticky="w")
         self.scan_button = ttk.Button(frame, text="Geräte suchen", command=self.scan)
-        self.scan_button.grid(row=4, columnspan=2, sticky="w", pady=(12, 4))
-        ttk.Label(frame, text="Nur Geräte dieses Trainingsraums auswählen (Strg/Klick).").grid(row=5, columnspan=2, sticky="w")
-        self.listbox = tk.Listbox(frame, selectmode=tk.EXTENDED, height=7, exportselection=False)
-        self.listbox.grid(row=6, columnspan=2, sticky="nsew", pady=7)
-        frame.rowconfigure(6, weight=1)
+        self.scan_button.grid(row=5, columnspan=2, sticky="w", pady=(12, 4))
+        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=6, columnspan=2, sticky="w")
+        self.listbox = tk.Listbox(frame, selectmode=tk.MULTIPLE, height=7, exportselection=False)
+        self.listbox.grid(row=7, columnspan=2, sticky="nsew", pady=7)
+        frame.rowconfigure(7, weight=1)
         controls = ttk.Frame(frame)
-        controls.grid(row=7, columnspan=2, sticky="ew")
+        controls.grid(row=8, columnspan=2, sticky="ew")
         self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start)
         self.connect_button.pack(side="left")
         self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled")
         self.stop_button.pack(side="left", padx=8)
-        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=8, columnspan=2, sticky="w", pady=8)
+        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=9, columnspan=2, sticky="w", pady=8)
         self.output = tk.Text(frame, height=6, wrap="word", state="disabled", font=("Consolas", 10))
-        self.output.grid(row=9, columnspan=2, sticky="nsew")
+        self.output.grid(row=10, columnspan=2, sticky="nsew")
+        self.room_box.bind("<<ComboboxSelected>>", self.scope_changed)
+        self.url_entry.bind("<FocusOut>", self.scope_changed)
+        self.active_scope = None
+        self.scope_changed()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
+
+    def scope_changed(self, event=None):
+        try:
+            key = preferences.scope(origin_from(self.url.get()), self.room.get())
+        except ValueError:
+            key = None
+        if key == self.active_scope:
+            return
+        self.active_scope = key
+        self.code.set("")
+        self.remember.set(False)
+        self.found = []
+        self.listbox.delete(0, tk.END)
+        if key and sys.platform == "win32":
+            try:
+                code = preferences.get_code(key)
+                self.code.set(code)
+                self.remember.set(bool(code))
+            except Exception:
+                self.emit("log", "Gespeicherter Zugangscode konnte nicht gelesen werden.")
+
+    def toggle_remember(self):
+        if not self.remember.get() and self.active_scope:
+            try:
+                preferences.forget_code(self.active_scope)
+            except Exception:
+                self.emit("log", "Gespeicherter Code konnte nicht entfernt werden.")
+
+    def forget(self):
+        self.remember.set(False)
+        self.toggle_remember()
+        self.code.set("")
 
     def emit(self, kind, value):
         self.events.put((kind, value))
 
     def busy(self, active, can_stop=False):
-        for widget in (self.scan_button, self.connect_button, self.url_entry, self.code_entry):
+        for widget in (self.scan_button, self.connect_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button):
             widget.configure(state="disabled" if active else "normal")
         self.room_box.configure(state="disabled" if active else "readonly")
         self.listbox.configure(state="disabled" if active else "normal")
@@ -152,7 +264,7 @@ class Panel:
                 asyncio.run(coroutine())
             except Exception as exc:
                 # The request password and session cookie are never logged.
-                self.emit("log", "Fehler: " + str(exc))
+                self.emit("log", "Fehler: " + (str(exc) if isinstance(exc, ValueError) else diagnostic_error(exc)))
             finally:
                 self.emit("done", None)
         self.worker = threading.Thread(target=run, daemon=True)
@@ -176,9 +288,17 @@ class Panel:
         except Exception as exc:
             self.emit("log", str(exc))
             return
-        self.code.set("")
+        remember = self.remember.get()
+        self.settings.setdefault("devices", {})[preferences.scope(origin, room)] = [dev.address for dev, _, _ in selected]
+        self.settings.update(origin=origin, room=room)
+        try:
+            preferences.save_settings(self.settings)
+        except OSError:
+            self.emit("log", "Lokale Einstellungen konnten nicht gespeichert werden.")
+        if not remember:
+            self.code.set("")
         self.status.set("Verbinde …")
-        self.launch(lambda: bridge(origin, room, code, selected, self.stop, self.emit), True)
+        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember), True)
 
     def request_stop(self):
         self.stop.set()
@@ -201,8 +321,11 @@ class Panel:
             if kind == "devices":
                 self.found = value
                 self.listbox.configure(state="normal")
-                for dev, typ, name in value:
+                saved = self.settings.get("devices", {}).get(self.active_scope, [])
+                for i, (dev, typ, name) in enumerate(value):
                     self.listbox.insert(tk.END, f"{name} | {typ} | {dev.address}")
+                    if dev.address in saved:
+                        self.listbox.selection_set(i)
                 self.status.set(f"{len(value)} VitaSim-Geräte gefunden")
             elif kind == "state":
                 self.status.set(value)
@@ -216,11 +339,20 @@ class Panel:
                     self.root.destroy()
                     return
                 self.busy(False)
-                if self.status.get().startswith(("Verbunden", "Verbinde", "Trennen", "Suche")):
+                if self.status.get().startswith(("Verbunden", "Verbinde", "Verbindung unterbrochen", "Trennen", "Suche")):
                     self.status.set("Nicht verbunden")
         self.root.after(100, self.poll)
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
+        from bleak.backends.winrt.client import BleakClientWinRT
+        from keyring.backends.Windows import WinVaultKeyring
+        root = tk.Tk()
+        root.withdraw()
+        root.update_idletasks()
+        root.destroy()
+        Path(sys.argv[2]).write_text("OK", encoding="utf-8")
+        sys.exit(0)
     root = tk.Tk()
     Panel(root)
     root.mainloop()
