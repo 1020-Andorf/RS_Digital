@@ -13,7 +13,7 @@ export default {
    const media=url.pathname.match(/^\/media\/([a-f0-9]{40})$/);if(env.CONTENT_DB&&media&&["GET","HEAD"].includes(request.method))return store.mediaResponse(env,media[1],request.method);
    if(url.pathname==="/progress"&&["GET","PUT"].includes(request.method)){
     cors["Cache-Control"]="private, no-store";
-    if(!env.PLATFORM_MODE||!env.PROGRESS_MEMBER||!env.CONTENT_DB)return json({error:"Anmeldung erforderlich"},401,cors);
+    if(!env.PLATFORM_MODE||!env.CONTENT_DB)return json({error:"Ausbildungsfortschritt nicht verfügbar"},503,cors);
     if(request.method==="PUT"&&!(await editorAllowed(request,env)))return json({error:"Redaktionsberechtigung erforderlich"},403,cors);
     await store.ensureProgress(env);
     const file="data/trainingProgress.json";

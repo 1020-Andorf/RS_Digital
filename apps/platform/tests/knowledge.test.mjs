@@ -56,11 +56,10 @@ test("Zentrale Redaktion: geprüfte Identität ersetzt PIN; alte PIN ist kein Er
  assert.equal((await req(e,"/content/articles")).status,200);
 });
 
-test("Ausbildungsfortschritt: nur Plattformmitglieder lesen, nur Redaktion schreibt, Versionskonflikt bleibt geschützt",async()=>{
+test("Ausbildungsfortschritt: öffentlich lesen, nur Redaktion schreibt, Versionskonflikt bleibt geschützt",async()=>{
  const e=await createEnv();e.PLATFORM_MODE=true;delete e.EDITOR_EMAIL;
- assert.equal((await req(e,"/progress")).status,401);
+ assert.equal((await req(e,"/progress")).status,200);
  assert.equal((await req(e,"/content/trainingProgress")).status,404);
- e.PROGRESS_MEMBER=true;
  const initial=await req(e,"/progress");assert.match(initial.headers.get("Cache-Control"),/no-store/);
  const initialData=await initial.json();
  const items=[{id:"april",name:"Frühjahr",start:"2027-01-15",exam:"2027-04-15",points:[{id:"freistellung",title:"Freistellung erledigt",anchor:"exam",days:14,done:false}]}];
@@ -76,7 +75,7 @@ test("Ausbildungsfortschritt: nur Plattformmitglieder lesen, nur Redaktion schre
 });
 test("Ausbildungsfortschritt initialisiert auch bestehende D1-Datenbank ohne neue Migration",async()=>{
  const e=await createEnv();await e.CONTENT_DB.prepare("DELETE FROM knowledge_content WHERE name=?").bind("trainingProgress").run();
- e.PLATFORM_MODE=true;e.PROGRESS_MEMBER=true;
+ e.PLATFORM_MODE=true;
  const r=await req(e,"/progress");assert.equal(r.status,200);assert.deepEqual((await r.json()).items,[]);
  assert.equal((await store.saveBackup(e)).collections,store.CONTENT_NAMES.length);
 });

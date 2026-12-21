@@ -169,8 +169,9 @@ test("Zwei Steuergeräte teilen Raum, Notizen und Archiv; BLE kann keine Notizen
  assert.equal(archive.notes[0].text,"Notiz vom zweiten Tablet");
 });
 
-test("Ausbildungsfortschritt ist nicht öffentlich und verwendet die Redaktionsberechtigung",async()=>{
- assert.equal((await request("/api/wissen/progress")).status,401);
+test("Ausbildungsfortschritt ist öffentlich lesbar und verwendet die Redaktionsberechtigung zum Schreiben",async()=>{
+ assert.equal((await request("/api/wissen/progress")).status,200);
+ assert.equal((await request("/api/wissen/progress",{method:"PUT",body:{}})).status,403);
  const ordinary=session("examiner@example.org"),editor=session("editor@example.org");
  assert.equal((await request("/api/wissen/progress",{cookie:ordinary})).status,200);
  assert.equal((await request("/api/wissen/progress",{cookie:ordinary,method:"PUT",body:{}})).status,403);

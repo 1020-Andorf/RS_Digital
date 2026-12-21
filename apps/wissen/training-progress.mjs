@@ -18,13 +18,27 @@ export function relativeLabel(p){
  const duration=p.days%7===0?p.days/7+' '+(p.days===7?'Woche':'Wochen'):p.days+' '+(p.days===1?'Tag':'Tage');
  return duration+(p.anchor==='start'?' nach Ausbildungsbeginn':' vor der Prüfung');
 }
+// Do not round the fill to integer percentages: even long courses advance daily.
+export function elapsedPercent(start,end,now){
+ return end===start?(now>=end?100:0):Math.max(0,Math.min(100,(now-start)/(end-start)*100));
+}
 export function timeline(course,today=localToday()){
  const now=dayNumber(today),start=dayNumber(course.start),exam=dayNumber(course.exam);
  const points=course.points.map(p=>{
   const date=checkpointDate(course,p),delta=dayNumber(date)-now;
-  return {...p,date,status:p.done?'done':delta<0?'late':delta<=7?'soon':'open'};
+  return {...p,date,remaining:delta,position:elapsedPercent(start,exam,dayNumber(date)),elapsed:elapsedPercent(start,dayNumber(date),now),status:p.done?'done':delta<0?'late':delta===0?'due':delta<=7?'soon':'open'};
  }).sort((a,b)=>a.date.localeCompare(b.date));
- return {points,done:points.filter(p=>p.done).length,total:points.length,remaining:exam-now,elapsed:Math.max(0,Math.min(100,Math.round((now-start)/(exam-start)*100)))};
+ return {points,done:points.filter(p=>p.done).length,total:points.length,remaining:exam-now,elapsed:elapsedPercent(start,exam,now)};
+}
+// A single marker per calendar date; all corresponding tasks stay visible in the grid.
+export function checkpointMarkers(points){
+ const groups=new Map();
+ for(const p of points){
+  if(!groups.has(p.date))groups.set(p.date,{date:p.date,position:p.position,points:[]});
+  groups.get(p.date).points.push(p);
+ }
+ const rank={late:0,due:1,soon:2,open:3,done:4};
+ return [...groups.values()].map(g=>({...g,status:g.points.reduce((status,p)=>rank[p.status]<rank[status]?p.status:status,'done')}));
 }
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);

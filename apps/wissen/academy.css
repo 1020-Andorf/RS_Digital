@@ -465,43 +465,50 @@ body.ost-academy .ac-lit-meta{color:#65717c;font-size:12px;margin-top:4px;displa
 body.ost-academy .ac-brand-mark{flex-shrink:0}
 @media(max-width:760px){body.ost-academy .ac-lit-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}body.ost-academy #ac-content .ac-lit-tile{min-height:100px;padding:12px}body.ost-academy #ac-content .ac-lit-tile strong{font-size:13px}body.ost-academy #ac-content .ac-lit-typebar .ac-lit-tile{gap:4px;padding:8px 4px}body.ost-academy #ac-content .ac-lit-typebar .ac-lit-tile strong{font-size:12px}body.ost-academy #ac-content .ac-lit-typebar .ac-filter-symbol{display:none}}
 
-/* Course-level training progress, same typography and cards as the academy. */
-.ac-progress{display:grid;gap:18px}
-.ac-progress-toolbar{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.ac-progress-toolbar label{display:grid;gap:6px;flex:1;min-width:min(100%,240px);max-width:560px;font-weight:700}
-.ac-progress-toolbar select{width:100%;padding:12px;border:1px solid #c8d6dd;border-radius:10px;background:white;color:inherit;font:inherit}
+/* Course overview: exactly one horizontal timeline per course. */
+.ac-progress{display:grid;gap:22px;min-width:0}
+.ac-progress-overview-head,.ac-progress-plan-title,.ac-course-head,.ac-checkpoint-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .ac-progress-actions,.ac-progress-event-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ac-progress-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
-.ac-progress-summary>div{display:grid;gap:8px}
-.ac-progress-label,.ac-progress-summary small,.ac-progress-date small{font-size:.85rem;color:#526b79}
-.ac-progress-summary strong{font-size:clamp(1rem,2vw,1.35rem)}
-.ac-progress-summary progress{appearance:none;width:100%;height:9px;border:0;border-radius:10px;overflow:hidden;background:#e4edf1;accent-color:#24738e}
-.ac-progress-summary progress::-webkit-progress-bar{background:#e4edf1;border-radius:10px}
-.ac-progress-summary progress::-webkit-progress-value{background:#24738e;border-radius:10px}
-.ac-progress-summary>div+div progress::-webkit-progress-value{background:#16856c}
-.ac-progress-summary progress::-moz-progress-bar{background:#24738e;border-radius:10px}
-.ac-progress-summary>div+div progress::-moz-progress-bar{background:#16856c}
-.ac-progress-plan-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
-.ac-progress-plan-title h2,.ac-progress-event h3{margin:0!important}
-.ac-progress-timeline{list-style:none;padding:0!important;margin:0!important}
-.ac-progress-event{position:relative;display:grid;grid-template-columns:26px minmax(120px,190px) minmax(0,1fr);gap:14px;padding:0 0 24px!important;align-items:start}
-.ac-progress-event:not(:last-child)::before{content:"";position:absolute;left:12px;top:24px;bottom:0;width:2px;background:#d6e3e8}
-.ac-progress-event:last-child{padding-bottom:0!important}
-.ac-progress-dot{position:relative;display:grid;place-items:center;width:26px;height:26px;background:#e1ebf0;border:2px solid #9ab0bb;border-radius:50%;color:white;box-sizing:border-box;z-index:1}
-.ac-progress-dot .ac-icon{width:16px;height:16px}
-.ac-progress-event[data-state=boundary] .ac-progress-dot{background:#236782;border-color:#236782}
-.ac-progress-event[data-state=done] .ac-progress-dot{background:#16856c;border-color:#16856c}
-.ac-progress-event[data-state=late] .ac-progress-dot{background:#ad3640;border-color:#ad3640}
-.ac-progress-event[data-state=soon] .ac-progress-dot{background:#ba801c;border-color:#ba801c}
-.ac-progress-date{display:grid;gap:4px;padding-top:3px}
-.ac-progress-event-main{display:grid;gap:10px;border:1px solid #dbe5e9;border-radius:12px;padding:14px;background:#f8fafb;min-width:0;overflow-wrap:anywhere}
-.ac-progress-event[data-state=boundary] .ac-progress-event-main{background:#edf5f8;border-color:#ccdee6}
-.ac-progress-event-main h3{font-size:1rem}
-.ac-progress-state{font-size:.8rem;font-weight:700;padding:5px 9px;border-radius:7px;background:#e5edf1;color:#405865}
+.ac-progress-plan-title{margin-bottom:16px}
+.ac-progress-plan-title h2,.ac-course-head h3,.ac-checkpoint-card-head h3{margin:0!important}
+.ac-course-list{display:grid;gap:20px}
+.ac-course-row{display:grid;gap:15px;min-width:0;padding:0 0 20px;border-bottom:1px solid #dce5e9}
+.ac-course-row:last-child{padding-bottom:0;border-bottom:0}
+.ac-progress-row-title{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+.ac-course-head h3,.ac-checkpoint-card-head h3{font-size:clamp(1.05rem,1.3vw,1.25rem)}
+.ac-progress-row-title span,.ac-timebar-countdown{font-size:.875rem;color:#526b79}
+.ac-course-percent{font-size:1.2rem;color:#216781;font-variant-numeric:tabular-nums}
+.ac-timebar{display:grid;gap:9px;min-width:0}
+.ac-timebar-track{position:relative;display:flex;align-items:center;min-height:26px}
+.ac-timebar-track progress{appearance:none;display:block;width:100%;height:17px;border:0;border-radius:20px;overflow:hidden;background:#dfe9ee;accent-color:#216781;margin:0}
+.ac-timebar-track progress::-webkit-progress-bar{background:#dfe9ee;border-radius:20px}
+.ac-timebar-track progress::-webkit-progress-value{background:#216781;border-radius:20px}
+.ac-timebar-track progress::-moz-progress-bar{background:#216781;border-radius:20px}
+body.ost-academy .ac-timebar-marker{--marker-color:#526b79;position:absolute;top:50%;left:clamp(11px,var(--marker),calc(100% - 11px));transform:translate(-50%,-50%);display:grid;place-items:center;z-index:1;width:22px;height:22px;box-sizing:border-box;border:3px solid white;box-shadow:0 0 0 1px var(--marker-color);border-radius:50%;background:var(--marker-color);color:white;font-size:10px;font-weight:800;text-decoration:none}
+body.ost-academy .ac-timebar-marker:hover,body.ost-academy .ac-timebar-marker:focus-visible{z-index:2;outline:2px solid #173b52;outline-offset:3px}
+body.ost-academy .ac-timebar-marker[data-state=done]{--marker-color:#16856c}
+body.ost-academy .ac-timebar-marker[data-state=late]{--marker-color:#ad3640}
+body.ost-academy .ac-timebar-marker[data-state=soon],body.ost-academy .ac-timebar-marker[data-state=due]{--marker-color:#ba801c}
+.ac-timebar-marker .ac-icon{width:12px;height:12px}
+.ac-timebar-dates{display:flex;justify-content:space-between;align-items:start;gap:12px;font-size:.85rem}
+.ac-timebar-dates>span{display:grid;gap:3px}
+.ac-timebar-dates>span:last-child{text-align:right}
+.ac-timebar-dates small{font-size:.75rem;color:#526b79}
+.ac-timebar-dates strong{font-variant-numeric:tabular-nums}
+.ac-checkpoint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.ac-checkpoint-card{min-width:0;padding:20px;border:1px solid #d5e2e9;border-radius:14px;background:white;box-shadow:0 4px 14px #143b5010}
+.ac-checkpoint-card-head{margin-bottom:15px}
+.ac-checkpoint-list{display:grid;gap:9px;list-style:none;padding:0!important;margin:0!important}
+.ac-checkpoint-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px;background:#f6f9fa;border:1px solid #dce5e9;border-radius:10px;padding:12px!important;margin:0!important;scroll-margin-top:100px}
+.ac-checkpoint-list li .ac-progress-event-actions{grid-column:1/-1}
+.ac-checkpoint-text{display:grid;gap:4px;overflow-wrap:anywhere}
+.ac-checkpoint-text strong{font-size:.95rem}
+.ac-checkpoint-text small{color:#526b79;font-size:.75rem}
+.ac-progress-state{font-size:.75rem;font-weight:700;padding:5px 8px;border-radius:7px;background:#e5edf1;color:#405865;white-space:nowrap;align-self:start}
 .ac-progress-state[data-state=done]{background:#e3f3eb;color:#12654d}
 .ac-progress-state[data-state=late]{background:#fce8e9;color:#9e2934}
-.ac-progress-state[data-state=soon]{background:#fff1d7;color:#845400}
+.ac-progress-state[data-state=soon],.ac-progress-state[data-state=due]{background:#fff1d7;color:#845400}
 .ac-progress-empty{display:grid;gap:10px;justify-items:start}
 .ac-progress-empty h2,.ac-progress-empty p{margin:0!important}
 #ac-progress-status{color:#a32e38;font-weight:600;margin:0}
-@media(max-width:640px){.ac-progress-summary{grid-template-columns:1fr;gap:18px}.ac-progress-event{grid-template-columns:26px minmax(0,1fr);gap:8px 12px}.ac-progress-date{grid-column:2}.ac-progress-event-main{grid-column:2}.ac-progress-toolbar label{max-width:none}.ac-progress-actions{width:100%}}
+@media(max-width:640px){.ac-progress{gap:16px}.ac-course-list{gap:16px}.ac-course-row{padding-bottom:16px}.ac-progress-plan-title{gap:8px}.ac-checkpoint-card{padding:14px}.ac-timebar-dates{font-size:.78rem}}

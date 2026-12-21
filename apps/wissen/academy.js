@@ -252,41 +252,41 @@
       const model=await import('./training-progress.mjs');
       content().innerHTML=base+'<div id="ac-progress" class="ac-progress"><p role="status">Kurse werden geladen …</p></div>';
       const host=$('#ac-progress');
-      let state,account;
-      if(!window.WISSEN_PLATFORM_AUTH){host.innerHTML=empty('Ausbildungsfortschritt ist im angemeldeten Hauptportal verfügbar.');return;}
+      let state,account={};
+      if(!window.WISSEN_PLATFORM_AUTH){host.innerHTML=empty('Ausbildungsfortschritt ist im Hauptportal verfügbar.');return;}
       try{
-        const r=await fetch('/api/platform/me',{cache:'no-store'});if(!r.ok)throw Error('Anmeldestatus nicht verfügbar.');
-        account=await r.json();
-        if(!account.loggedIn){host.innerHTML='<div class="ac-panel ac-progress-empty"><h2>Anmeldung erforderlich</h2><p>Die Kursübersicht ist nur für angemeldete Benutzer sichtbar.</p><a class="ac-button ac-button-outline" href="/login">Anmelden</a></div>';return;}
-        state=await request('/progress');
+        const accountRequest=fetch('/api/platform/me',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+        [state,account]=await Promise.all([request('/progress'),accountRequest]);
       }catch(e){host.innerHTML=empty('Kurse nicht verfügbar: '+e.message);return;}
-      let selected=params.get('kurs');
-      const canEdit=()=>!!account.permissions?.redaktion&&isEditing();
+      const canEdit=()=>!!account?.permissions?.redaktion&&isEditing();
       const courses=()=>state.items;
-      const current=()=>courses().find(c=>c.id===selected);
-      const button=(action,label,id='')=>`<button class="ac-button ac-button-outline" type="button" data-progress-action="${action}" data-point="${esc(id)}">${esc(label)}</button>`;
+      const button=(action,label,course='',point='')=>`<button class="ac-button ac-button-outline" type="button" data-progress-action="${action}" data-course="${esc(course)}" data-point="${esc(point)}">${esc(label)}</button>`;
       async function save(next){
         if(!canEdit())throw Error('Bitte Bearbeitung freigeben.');
         const items=model.validateCourses(next);
         state=await request('/progress',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:state.sha,items})},20000);
       }
-      function select(id){
-        selected=id;
-        const u=new URL(location.href);if(id)u.searchParams.set('kurs',id);else u.searchParams.delete('kurs');
-        history.replaceState(null,'',u);
-      }
+      let displayedDay;
       function draw(){
-        const rows=courses().slice().sort((a,b)=>a.exam.localeCompare(b.exam));
-        if(!current())select(rows[0]?.id||'');
-        const c=current(),edit=canEdit();
-        const toolbar=`<div class="ac-panel ac-progress-toolbar"><label>Kurs<select id="ac-progress-course" ${rows.length?'':'disabled'}>${rows.length?rows.map(x=>`<option value="${esc(x.id)}" ${x.id===selected?'selected':''}>${esc(x.name)} · ${fmtDate(x.exam)}</option>`).join(''):'<option>Keine Kurse vorhanden</option>'}</select></label><div class="ac-progress-actions">${edit?button('new-course','＋ Neuer Kurs')+(c?button('edit-course','Kurs bearbeiten'):''):account.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
-        if(!c){host.innerHTML=toolbar+'<div class="ac-panel ac-progress-empty"><h2>Noch kein Kurs angelegt</h2><p>Lege einen Kurs mit Ausbildungsbeginn und Prüfungstermin an.</p></div>';return;}
-        const t=model.timeline(c),percent=t.total?Math.round(t.done/t.total*100):0;
-        const until=t.remaining===0?'Heute':t.remaining>0?t.remaining+' Tage bis zur Prüfung':'Prüfungstermin vergangen';
-        const statuses={done:'Erledigt',late:'Überfällig',soon:'Bald fällig',open:'Offen'};
-        const entry=(date,title,relative,body='',status='boundary')=>`<li class="ac-progress-event" data-state="${status}"><span class="ac-progress-dot">${status==='done'?icon('check'):''}</span><div class="ac-progress-date"><strong>${fmtDate(date)}</strong><small>${esc(relative)}</small></div><div class="ac-progress-event-main"><h3>${esc(title)}</h3>${body}</div></li>`;
-        const events=t.points.map(p=>entry(p.date,p.title,model.relativeLabel(p),`<div class="ac-progress-event-actions"><span class="ac-progress-state" data-state="${p.status}">${statuses[p.status]}</span>${edit?button('toggle',p.done?'Wieder öffnen':'Abhaken',p.id)+button('edit-point','Bearbeiten',p.id):''}</div>`,p.status)).join('');
-        host.innerHTML=toolbar+`<section class="ac-panel ac-progress-summary"><div><span class="ac-progress-label">Ausbildungszeitraum</span><strong>${fmtDate(c.start)} – ${fmtDate(c.exam)}</strong><small>${esc(until)}</small><progress max="100" value="${t.elapsed}" aria-label="Zeitlicher Ausbildungsfortschritt"></progress></div><div><span class="ac-progress-label">Checkpoints</span><strong>${t.done} von ${t.total} erledigt</strong><small>${percent} % abgeschlossen</small><progress max="100" value="${percent}" aria-label="Erledigte Checkpoints"></progress></div></section><section class="ac-panel ac-progress-plan"><div class="ac-progress-plan-title"><h2>Zeitstrahl</h2>${edit?button('new-point','＋ Checkpoint'):''}</div><ol class="ac-progress-timeline">${entry(c.start,'Ausbildungsbeginn','Kursstart')}${events}${entry(c.exam,'Prüfung','Kursabschluss')}</ol></section><p role="status" id="ac-progress-status"></p>`;
+        displayedDay=model.localToday();
+        const rows=courses().slice().sort((a,b)=>a.exam.localeCompare(b.exam)||a.name.localeCompare(b.name,'de'));
+        const edit=canEdit();
+        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('new-course','＋ Neuer Kurs'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
+        if(!rows.length){host.innerHTML=toolbar+'<div class="ac-panel ac-progress-empty"><h2>Noch kein Kurs angelegt</h2>'+ (edit?'<p>Lege einen Kurs mit Ausbildungsbeginn und Prüfungstermin an.</p>':'')+'</div>';return;}
+        const countdown=(days,label)=>days===0?label+' heute':days>0?(days===1?'Noch 1 Tag':'Noch '+days+' Tage'):Math.abs(days)+(days===-1?' Tag':' Tage')+' vergangen';
+        const statuses={done:'Erledigt',late:'Überfällig',due:'Heute fällig',soon:'Bald fällig',open:'Offen'};
+        const number=n=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:1}).format(n);
+        const pointId=(c,p)=>'ac-checkpoint-'+c.id+'--'+p.id;
+        const data=rows.map(c=>({c,t:model.timeline(c,displayedDay)}));
+        const courseRow=({c,t})=>{
+          const markers=model.checkpointMarkers(t.points).map(m=>{
+            const label=m.points.map(p=>p.title+' ('+statuses[p.status]+')').join(' · ')+' · '+fmtDate(m.date);
+            return `<a class="ac-timebar-marker" data-state="${m.status}" href="#${esc(pointId(c,m.points[0]))}" style="--marker:${m.position}%" title="${esc(label)}" aria-label="${esc(label)}">${m.status==='done'?icon('check'):m.points.length>1?m.points.length:''}</a>`;
+          }).join('');
+          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))} · ${t.done}/${t.total} Checkpoints erledigt</span></div><div class="ac-progress-actions">${edit?button('edit-course','Kurs bearbeiten',c.id):''}<strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timebar"><div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div><div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></article>`;
+        };
+        const checkpointCard=({c,t})=>`<section class="ac-checkpoint-card"><div class="ac-checkpoint-card-head"><h3>${esc(c.name)}</h3>${edit?button('new-point','＋ Checkpoint',c.id):''}</div>${t.points.length?`<ul class="ac-checkpoint-list">${t.points.map(p=>`<li id="${esc(pointId(c,p))}" data-state="${p.status}"><div class="ac-checkpoint-text"><strong>${esc(p.title)}</strong><small>${fmtDate(p.date)} · ${esc(model.relativeLabel(p))}</small></div><span class="ac-progress-state" data-state="${p.status}">${statuses[p.status]}</span>${edit?`<div class="ac-progress-event-actions">${button('toggle',p.done?'Wieder öffnen':'Abhaken',c.id,p.id)}${button('edit-point','Bearbeiten',c.id,p.id)}</div>`:''}</li>`).join('')}</ul>`:empty('Noch keine Checkpoints vorhanden.')}</section>`;
+        host.innerHTML=toolbar+`<section class="ac-panel ac-course-overview"><div class="ac-progress-plan-title"><h2>Kursübersicht</h2><span class="ac-timebar-countdown">Punkte auf dem Balken markieren die Checkpoints.</span></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><section class="ac-checkpoint-overview"><div class="ac-progress-plan-title"><h2>Checkpoints</h2></div><div class="ac-checkpoint-grid">${data.map(checkpointCard).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
       }
       function errorMessage(e){const line=$('#ac-progress-status',host);if(line)line.textContent=e.message;else alert(e.message);}
       function addDelete(dialog,label,action){
@@ -295,17 +295,17 @@
         $('.ost576-form-actions',dialog).prepend(b);
       }
       function courseDialog(c){
-        const fields=[field('name','Kursbezeichnung',c?.name||'','text',{required:true}),field('start','Ausbildungsbeginn',c?.start||'','date',{required:true}),field('exam','Prüfungstermin',c?.exam||'','date',{required:true})];
+        const fields=[field('name','Kursbezeichnung (öffentlich, keine Personendaten)',c?.name||'','text',{required:true}),field('start','Ausbildungsbeginn',c?.start||'','date',{required:true}),field('exam','Prüfungstermin',c?.exam||'','date',{required:true})];
         if(!c)fields.push(field('examples','Beispiel-Checkpoints übernehmen (6 und 2 Wochen vorher)',true,'checkbox'));
         const dialog=ost576Modal(c?'Kurs bearbeiten':'Neuer Kurs',fields,async v=>{
           const next={id:c?.id||uid(),name:v.name,start:v.start,exam:v.exam,points:c?.points||[]};
           if(!c&&v.examples)next.points=model.examplePoints(next);
-          await save(c?courses().map(x=>x.id===c.id?next:x):[...courses(),next]);select(next.id);draw();return true;
+          await save(c?courses().map(x=>x.id===c.id?next:x):[...courses(),next]);draw();return true;
         });
-        if(c)addDelete(dialog,'Kurs löschen',async()=>{await save(courses().filter(x=>x.id!==c.id));select('');});
+        if(c)addDelete(dialog,'Kurs löschen',async()=>{await save(courses().filter(x=>x.id!==c.id));});
       }
       function pointDialog(c,p){
-        const fields=[field('title','Checkpoint',p?.title||'','text',{required:true}),field('anchor','Bezugspunkt',p?.anchor||'exam','select',{options:[{value:'exam',label:'Vor der Prüfung'},{value:'start',label:'Nach Ausbildungsbeginn'}]}),field('amount','Abstand',p?(p.days%7===0?p.days/7:p.days):2,'number',{required:true}),field('unit','Einheit',p&&p.days%7!==0?'days':'weeks','select',{options:[{value:'weeks',label:'Wochen'},{value:'days',label:'Tage'}]}),field('done','Erledigt',p?.done||false,'checkbox')];
+        const fields=[field('title','Checkpoint (öffentlich, keine Personendaten)',p?.title||'','text',{required:true}),field('anchor','Bezugspunkt',p?.anchor||'exam','select',{options:[{value:'exam',label:'Vor der Prüfung'},{value:'start',label:'Nach Ausbildungsbeginn'}]}),field('amount','Abstand',p?(p.days%7===0?p.days/7:p.days):2,'number',{required:true}),field('unit','Einheit',p&&p.days%7!==0?'days':'weeks','select',{options:[{value:'weeks',label:'Wochen'},{value:'days',label:'Tage'}]}),field('done','Erledigt',p?.done||false,'checkbox')];
         const change=async points=>save(courses().map(x=>x.id===c.id?{...x,points}:x));
         const dialog=ost576Modal(p?'Checkpoint bearbeiten':'Neuer Checkpoint',fields,async v=>{
           const amount=Number(v.amount);if(!Number.isInteger(amount)||amount<0)throw Error('Bitte eine ganze, nicht negative Zahl eingeben.');
@@ -314,10 +314,10 @@
         });
         if(p)addDelete(dialog,'Checkpoint löschen',()=>change(c.points.filter(x=>x.id!==p.id)));
       }
-      host.onchange=e=>{if(e.target.id==='ac-progress-course'){select(e.target.value);draw();}};
       host.onclick=async e=>{
+        const marker=e.target.closest('.ac-timebar-marker');if(marker){e.preventDefault();document.getElementById(marker.getAttribute('href').slice(1))?.scrollIntoView({block:'center',behavior:'smooth'});return;}
         const b=e.target.closest('[data-progress-action]');if(!b)return;
-        const action=b.dataset.progressAction,c=current(),p=c?.points.find(x=>x.id===b.dataset.point);
+        const action=b.dataset.progressAction,c=courses().find(x=>x.id===b.dataset.course),p=c?.points.find(x=>x.id===b.dataset.point);
         if(action==='unlock'){await ost576ToggleEdit();reload();return;}
         if(!canEdit())return;
         try{
@@ -329,6 +329,8 @@
         }catch(e){errorMessage(e);b.disabled=false;}
       };
       draw();
+      // Recompute when the Austrian calendar date changes, including in an open tab.
+      const clock=setInterval(()=>{if(!host.isConnected){clearInterval(clock);return;}if(displayedDay!==model.localToday()&&!$('.ost576-modal-backdrop')&&!host.querySelector('button:disabled'))draw();},30000);
     }
     function relatedLinks(r){
       const rows=knowledgeRecords(currentData);

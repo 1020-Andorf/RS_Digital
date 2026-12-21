@@ -22,7 +22,7 @@ function secureAsset(res){const h=new Headers(res.headers);h.set("Cache-Control"
 function knowledgeWrite(p,method){
  // Two ordinary-member workflows, plus explicitly enumerated read routes.
  if(["GET","HEAD"].includes(method)&&/^\/media\/[a-f0-9]{40}$/.test(p))return false;
- if(method==="GET"&&(/^\/content\/[a-zA-Z]+$/.test(p)||p==="/articles"))return false;
+ if(method==="GET"&&(/^\/content\/[a-zA-Z]+$/.test(p)||p==="/articles"||p==="/progress"))return false;
  if(method==="POST"&&(p==="/feedback"||/^\/events\/rsvp\/[^/]+$/.test(p)))return false;
  return true;
 }
@@ -166,13 +166,9 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/api/wissen/")){
     const sub=p.slice("/api/wissen".length);
-    let editor,progressMember;
-    if(sub==="/progress"){
-     progressMember=await optionalAccount(req,env,identity);
-     if(!progressMember)return error("Anmeldung erforderlich",401);
-    }
-    if(!(sub==="/progress"&&req.method==="GET")&&knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
-    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;e.PROGRESS_MEMBER=!!progressMember;
+    let editor;
+    if(knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
+    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;
     if(!e.CONTENT_DB)return error("Wissensdatenbank fehlt",503);
     const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");h.delete("X-Admin-Pin");
     return await knowledge.fetch(pathRequest(req,sub,h),e,ctx);

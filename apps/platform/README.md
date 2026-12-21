@@ -137,9 +137,10 @@ keine verbindlichen Ausbildungsfristen. Terminänderungen berechnen die
 Fälligkeiten neu, behalten aber den abgehakten Status bei. Der Fortschritt
 bezieht sich auf den Kurs, nicht auf einzelne Teilnehmer.
 
-Die API `/api/wissen/progress` setzt ein aktives Plattformkonto voraus;
-Schreiben erfordert die bestehende Redaktionsfreigabe. Daten werden
+Die Kursübersicht und die API `GET /api/wissen/progress` sind öffentlich lesbar.
+Schreiben erfordert weiterhin ein aktives Plattformkonto mit Redaktionsfreigabe. Daten werden
 versioniert in der bestehenden WISSEN_DB gespeichert und beim ersten
 Zugriff als leere Sammlung initialisiert (keine neue Migration oder Bindung).
 D1-Backups der Wissenssammlung enthalten die neue Sammlung, sobald vorhanden.
-Keine Teilnehmer- oder Personaldaten in Kursnamen oder Checkpoints eintragen.
+Kursnamen, Termine und Checkpoint-Status sind öffentlich sichtbar. Keine Teilnehmer- oder Personaldaten eintragen.
+Jeder Kurs hat genau einen horizontalen Balken vom Ausbildungsbeginn bis zur Prüfung. Tagesaktueller Fortschritt und relative Checkpoints werden auf diesem Balken angezeigt. Die Checkpoints aller Kurse stehen zusätzlich in einem gemeinsamen Raster; das Erreichen einer Markierung bedeutet nicht automatisch Erledigung.
