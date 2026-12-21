@@ -1,0 +1,99 @@
+"use strict";
+(()=>{
+ const $=id=>document.getElementById(id);
+ const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
+ let users=[],me=null,busy=false;
+ const status=(message,type="")=>{$("status").className=type;$("status").textContent=message;};
+ async function api(path,method="GET",body){
+  const res=await fetch(path,{method,cache:"no-store",credentials:"same-origin",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error(data.error||("Anfrage fehlgeschlagen (HTTP "+res.status+")"));
+  return data;
+ }
+ function action(label,fn,disabled=false,cls=""){
+  const b=el("button",cls,label);b.type="button";b.disabled=busy||disabled;b.onclick=fn;return b;
+ }
+ function render(){
+  const q=$("search").value.trim().toLocaleLowerCase("de-AT"),filter=$("filter").value;
+  const filtered=users.filter(u=>(!q||[u.display_name,u.email,u.initials].join(" ").toLocaleLowerCase("de-AT").includes(q))&&(filter==="all"||filter==="active"&&u.active||filter==="inactive"&&!u.active||filter==="admin"&&u.role==="admin"));
+  $("userCount").textContent=filtered.length+" von "+users.length;
+  const list=$("users");list.replaceChildren();
+  if(!filtered.length){list.append(el("p","hint","Keine passenden Benutzer vorhanden."));return;}
+  for(const u of filtered){
+   const own=u.id===me?.id,isAdmin=u.role==="admin";
+   const row=el("article","user"),top=el("div","user-top"),info=el("div","user-info"),badges=el("div","badges");
+   info.append(el("strong","",u.display_name),el("small","",u.email+" · Kürzel: "+u.initials));
+   badges.append(el("span","badge",isAdmin?"Administrator":"Standardbenutzer"),el("span","badge "+(u.active?"active":"inactive"),u.active?"Aktiv":"Gesperrt"));
+   if(own)badges.append(el("span","badge","Eigenes Konto"));
+   top.append(el("span","avatar",u.initials),info,badges);
+   const actions=el("div","actions");
+   actions.append(action("Kürzel ändern",()=>manage(u,"initials")));
+   if(!own){
+    actions.append(action(u.active?"Sperren":"Aktivieren",()=>manage(u,"active"),false,u.active?"danger":""));
+    if(u.active)actions.append(action(isAdmin?"Adminrechte entziehen":"Adminrechte vergeben",()=>manage(u,"permanent-admin")));
+    actions.append(action("Löschen",()=>manage(u,"delete"),false,"danger"));
+   }
+   row.append(top,actions);list.append(row);
+  }
+ }
+ async function refresh(){
+  users=(await api("/api/users")).users;render();
+ }
+ function locked(value){
+  busy=value;$("createUser").querySelector("button").disabled=value;render();
+ }
+ async function mutate(path,method,body,success,after){
+  if(busy)return;locked(true);status("Änderung wird gespeichert …");
+  try{
+   await api(path,method,body);
+   after?.();
+   try{await refresh();status(success,"success");}
+   catch(e){status(success+" Liste konnte nicht aktualisiert werden: "+e.message+" Bitte Seite neu laden.","error");}
+  }catch(e){status(e.message,"error");}
+  finally{locked(false);}
+ }
+ function dialog({title,description,label="Bestätigen",danger=false,initials=null}){
+  const d=$("actionDialog"),input=$("initials"),button=$("actionConfirm");
+  $("actionTitle").textContent=title;$("actionDescription").textContent=description;
+  $("initialsLabel").hidden=initials===null;input.required=initials!==null;input.value=initials??"";
+  button.textContent=label;button.className=danger?"danger":"primary";
+  d.returnValue="cancel";
+  return new Promise(resolve=>{
+   d.addEventListener("close",()=>resolve(d.returnValue==="confirm"?{initials:input.value.trim()}:null),{once:true});
+   d.showModal();
+  });
+ }
+ async function manage(u,kind){
+  if(busy||$("actionDialog").open)return;
+  const path="/api/users/"+encodeURIComponent(u.id)+"/"+kind,who=u.display_name+" ("+u.email+")";
+  if(kind==="initials"){
+   const answer=await dialog({title:"Kürzel ändern",description:who,initials:u.initials,label:"Speichern"});
+   if(answer)await mutate(path,"PUT",{initials:answer.initials},"Kürzel geändert.");
+  }else if(kind==="active"){
+   const active=!u.active;
+   const answer=await dialog({title:active?"Benutzer aktivieren":"Benutzer sperren",description:who+"\n"+(active?"Das Prüfungskonto wird wieder aktiviert. Eine Cloudflare-Freigabe ist weiterhin notwendig.":"Der Prüfungszugang wird gesperrt. Eine etwaige Redaktionsfreigabe und Cloudflare-Freigabe sind separat zu prüfen."),label:active?"Aktivieren":"Sperren",danger:!active});
+   if(answer)await mutate(path,"PUT",{active},active?"Benutzer aktiviert.":"Prüfungszugang gesperrt.");
+  }else if(kind==="permanent-admin"){
+   const enabled=u.role!=="admin";
+   const answer=await dialog({title:enabled?"Dauerhafte Adminrechte vergeben":"Adminrechte entziehen",description:who+"\n"+(enabled?"Diese Person erhält globale Verwaltungsrechte für alle Prüfungstermine und die Benutzerverwaltung. E-Mail-Adresse vorher prüfen.":"Die globale Administratorberechtigung wird entzogen. Bestehende terminbezogene Zuteilungen bleiben erhalten."),label:enabled?"Adminrechte vergeben":"Adminrechte entziehen",danger:true});
+   if(answer)await mutate(path,"PUT",{enabled,confirm:enabled?"ADMIN FREIGEBEN":"ADMIN ENTZIEHEN"},enabled?"Administratorrechte vergeben.":"Administratorrechte entzogen.");
+  }else if(kind==="delete"){
+   const answer=await dialog({title:"Benutzer dauerhaft entfernen",description:who+"\nDas Prüfungskonto wird gesperrt und anonymisiert. Historische Prüfungs- und Auditdaten bleiben erhalten. Cloudflare- und mögliche Redaktionsfreigaben separat entfernen.",label:"Benutzer entfernen",danger:true});
+   if(answer)await mutate(path,"DELETE",{confirm:"BENUTZER LÖSCHEN"},"Prüfungskonto entfernt. Cloudflare-Freigabe separat prüfen.");
+  }
+ }
+ $("createUser").addEventListener("submit",async e=>{
+  e.preventDefault();const form=e.currentTarget,fields=new FormData(form);
+  const data={email:String(fields.get("email")).trim().toLowerCase(),display_name:String(fields.get("display_name")).trim(),initials:String(fields.get("initials")).trim()};
+  if(!data.initials||data.display_name.length<2){status("Bitte Name und Kürzel vollständig eintragen.","error");return;}
+  await mutate("/api/users","POST",data,"Benutzer angelegt. Jetzt die E-Mail-Adresse manuell in Cloudflare Access freigeben.",()=>form.reset());
+ });
+ $("search").oninput=render;$("filter").onchange=render;
+ (async()=>{
+  try{
+   me=(await api("/api/me")).user;
+   if(me?.role!=="admin")throw Error("Administratorberechtigung erforderlich");
+   await refresh();$("adminContent").hidden=false;status("");
+  }catch(e){status(e.message,"error");}
+ })();
+})();

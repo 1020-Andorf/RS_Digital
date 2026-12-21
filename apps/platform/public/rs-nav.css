@@ -19,3 +19,5 @@
 @media print{.rs-platform-nav{display:none!important}}
 
 @media(max-width:480px){.rs-platform-nav .rs-nav-links{gap:4px}.rs-platform-nav .rs-nav-links a{padding:8px 9px}}
+
+.rs-platform-nav .rs-nav-account a[aria-current=page]{background:#dceaf2;border-color:#a9c5d5;color:#176a84!important}
