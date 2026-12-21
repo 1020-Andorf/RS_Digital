@@ -103,7 +103,7 @@ class ConnectorTests(unittest.TestCase):
         transmitted=[x[0]["hr"] for x in writes[:3]]
         self.assertEqual(transmitted, sorted(set(transmitted)))
         self.assertGreaterEqual(transmitted[-1],82)
-        self.assertTrue(all(not x[1] for x in writes))
+        self.assertTrue(all(x[1] for x in writes))
         self.assertEqual(disconnects,[True])
         self.assertTrue(any("Raumzustand empfangen" in m for m in messages))
 

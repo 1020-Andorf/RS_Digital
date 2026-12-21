@@ -23,18 +23,34 @@ class Client:
         self.writes.append((char, data, response))
 
 class TransportTests(unittest.IsolatedAsyncioTestCase):
-    async def test_value_changes_and_periodic_refresh(self):
+    async def test_confirmed_default_drops_duplicates_and_rate_limited_values(self):
         client = Client(["write", "write-without-response"])
         messages = []
         writer = transport.GattWriter(client, "test", "POX", messages.append)
-        values = [b"V1|POX|98|80|SIM\n", b"V1|POX|90|115|SIM\n"]
-        for value in values:
-            self.assertTrue(await writer.send(value))
-            self.assertFalse(await writer.send(value))
-        writer.last_at -= transport.REFRESH_SECONDS + 1
-        self.assertTrue(await writer.send(values[-1]))
-        self.assertEqual([(x[1],x[2]) for x in client.writes], [(values[0],False),(values[1],False),(values[1],False)])
-        self.assertIn("ohne GATT-Antwort",messages[0])
+        values = [b"V1|POX|98|80|SIM\n", b"V1|POX|92|90|SIM\n", b"V1|POX|90|115|SIM\n"]
+        self.assertTrue(await writer.send(values[0]))
+        self.assertFalse(await writer.send(values[1]))
+        writer.last_at -= transport.CONFIRMED_INTERVAL + 1
+        self.assertTrue(await writer.send(values[2]))
+        writer.last_at -= 300
+        self.assertFalse(await writer.send(values[2]))
+        self.assertEqual([(x[1],x[2]) for x in client.writes], [(values[0],True),(values[2],True)])
+        self.assertIn("mit GATT-Antwort",messages[0])
+
+    async def test_unconfirmed_is_explicit_and_does_not_refresh(self):
+        client = Client(["write", "write-without-response"])
+        writer = transport.GattWriter(client, "test", "POX", lambda _:None, mode="unconfirmed")
+        self.assertTrue(await writer.send(b"first"))
+        self.assertFalse(await writer.send(b"second"))
+        writer.last_at -= transport.UNCONFIRMED_INTERVAL + 1
+        self.assertTrue(await writer.send(b"latest"))
+        writer.last_at -= 300
+        self.assertFalse(await writer.send(b"latest"))
+        self.assertEqual([(x[1],x[2]) for x in client.writes], [(b"first",False),(b"latest",False)])
+
+    async def test_no_silent_mode_downgrade(self):
+        with self.assertRaisesRegex(transport.GattError, "Bestätigtes Schreiben"):
+            transport.GattWriter(Client(["write-without-response"]), "test", "POX", lambda _:None)
 
     async def test_write_only_uses_response(self):
         client = Client(["write"])
@@ -50,7 +66,7 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         await writer.send(b"V1|RR|120|80|SIM\n")
         self.assertTrue(client.writes[0][2])
         restricted = Client(["write-without-response"],max_bytes=10)
-        writer = transport.GattWriter(restricted, "test", "RR", lambda _:None)
+        writer = transport.GattWriter(restricted, "test", "RR", lambda _:None, mode="unconfirmed")
         with self.assertRaisesRegex(transport.GattError, "Schreibgröße"):
             await writer.send(b"V1|RR|120|80|SIM\n")
         self.assertEqual(restricted.writes, [])

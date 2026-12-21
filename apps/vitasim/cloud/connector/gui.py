@@ -16,6 +16,8 @@ from connect import (origin_from, login, values_at, PREFIXES, FIELDS,
                      BleakScanner, BleakClient, connect, protocol, DEFAULT_URL)
 
 
+WRITE_MODES = {"Bestätigt (empfohlen)": "confirmed", "Ohne Bestätigung (Kompatibilität)": "unconfirmed"}
+
 def select_devices(found, indices):
     selected = [found[i] for i in indices]
     if not selected or len({d[1] for d in selected}) != len(selected):
@@ -31,7 +33,7 @@ async def scan_devices():
             found.append((dev, kind, name))
     return sorted(found, key=lambda x: (x[1], x[2], x[0].address))
 
-async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None):
+async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None, write_mode="confirmed"):
     clients, writers = {}, {}
     stage = "Cloud-Anmeldung"
     try:
@@ -52,7 +54,7 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
             await asyncio.wait_for(client.connect(), timeout=20)
             emit("log", name + " verbunden.")
             stage = "BLE-GATT-Charakteristik: " + name
-            writers[kind] = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message))
+            writers[kind] = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=write_mode)
         stage = "Live-Übertragung"
         emit("log", "Öffne Cloud-Live-Kanal und HTTPS-Abgleich …")
         await run_live(origin, room, cookie, deadline, stop, writers, FIELDS, protocol.wire, values_at, connect, emit)
@@ -73,7 +75,7 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
                 pass
         emit("log", "Lokale BLE-Verbindungen getrennt.")
 
-async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False):
+async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False, write_mode="confirmed"):
     # Authenticate once per explicitly started session. Reconnect using the same
     # limited-lived cookie; never silently extend the four-hour grant.
     cookie = await asyncio.to_thread(login, origin, room, code)
@@ -97,7 +99,7 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
                     raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
             if stop.is_set() or time.monotonic() >= deadline:
                 return
-            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline)
+            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode)
             return
         except Exception as exc:
             if stop.is_set():
@@ -123,13 +125,14 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung – BLE Connector · 1.2")
-        root.geometry("720x640")
-        root.minsize(600, 560)
+        root.title("RS-Ausbildung – BLE Connector · 1.3")
+        root.geometry("720x680")
+        root.minsize(600, 600)
         self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
         self.room = tk.StringVar(value=self.settings.get("room", "1"))
         self.code = tk.StringVar()
         self.remember = tk.BooleanVar(value=False)
+        self.write_mode = tk.StringVar(value=next(iter(WRITE_MODES)))
         self.status = tk.StringVar(value="Nicht verbunden")
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
@@ -148,21 +151,24 @@ class Panel:
         self.remember_box.grid(row=4, column=1, sticky="w")
         self.forget_button = ttk.Button(frame, text="Code vergessen", command=self.forget)
         self.forget_button.grid(row=4, column=0, sticky="w")
+        ttk.Label(frame, text="BLE-Schreibmodus").grid(row=5, column=0, sticky="w")
+        self.mode_box = ttk.Combobox(frame, textvariable=self.write_mode, values=tuple(WRITE_MODES), state="readonly")
+        self.mode_box.grid(row=5, column=1, sticky="ew", pady=4)
         self.scan_button = ttk.Button(frame, text="Geräte suchen", command=self.scan)
-        self.scan_button.grid(row=5, columnspan=2, sticky="w", pady=(12, 4))
-        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=6, columnspan=2, sticky="w")
+        self.scan_button.grid(row=6, columnspan=2, sticky="w", pady=(12, 4))
+        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=7, columnspan=2, sticky="w")
         self.listbox = tk.Listbox(frame, selectmode=tk.MULTIPLE, height=7, exportselection=False)
-        self.listbox.grid(row=7, columnspan=2, sticky="nsew", pady=7)
-        frame.rowconfigure(7, weight=1)
+        self.listbox.grid(row=8, columnspan=2, sticky="nsew", pady=7)
+        frame.rowconfigure(8, weight=1)
         controls = ttk.Frame(frame)
-        controls.grid(row=8, columnspan=2, sticky="ew")
+        controls.grid(row=9, columnspan=2, sticky="ew")
         self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start)
         self.connect_button.pack(side="left")
         self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled")
         self.stop_button.pack(side="left", padx=8)
-        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=9, columnspan=2, sticky="w", pady=8)
+        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=10, columnspan=2, sticky="w", pady=8)
         self.output = tk.Text(frame, height=6, wrap="word", state="disabled", font=("Consolas", 10))
-        self.output.grid(row=10, columnspan=2, sticky="nsew")
+        self.output.grid(row=11, columnspan=2, sticky="nsew")
         self.room_box.bind("<<ComboboxSelected>>", self.scope_changed)
         self.url_entry.bind("<FocusOut>", self.scope_changed)
         self.active_scope = None
@@ -209,6 +215,7 @@ class Panel:
         for widget in (self.scan_button, self.connect_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button):
             widget.configure(state="disabled" if active else "normal")
         self.room_box.configure(state="disabled" if active else "readonly")
+        self.mode_box.configure(state="disabled" if active else "readonly")
         self.listbox.configure(state="disabled" if active else "normal")
         self.stop_button.configure(state="normal" if can_stop else "disabled")
 
@@ -247,6 +254,7 @@ class Panel:
             self.emit("log", str(exc))
             return
         remember = self.remember.get()
+        write_mode = WRITE_MODES[self.write_mode.get()]
         self.settings.setdefault("devices", {})[preferences.scope(origin, room)] = [dev.address for dev, _, _ in selected]
         self.settings.update(origin=origin, room=room)
         try:
@@ -256,7 +264,7 @@ class Panel:
         if not remember:
             self.code.set("")
         self.status.set("Verbinde …")
-        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember), True)
+        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember, write_mode), True)
 
     def request_stop(self):
         self.stop.set()
