@@ -29,7 +29,7 @@ copy(join(vs,"training/home.js"),join(out,"vitasim/home.js"));
 withNav(join(out,"vitasim/index.html"),"vitasim");
 for(const name of readdirSync(join(out,"training")).filter(x=>x.endsWith(".html")))withNav(join(out,"training",name),"vitasim",s=>s.replace('href="/library.html"','href="/vitasim/"').replace(/<title>([^<]*)<\/title>/i,(_,t)=>'<title>'+t.replace(/VitaSim/g,'Szenarientrainings')+'</title>'));
 const w=join(apps,"wissen");
-for(const name of readdirSync(w))if(/\.(html|css|js)$/.test(name)||["assets","data"].includes(name))copy(join(w,name),join(out,"wissen",name));
+for(const name of readdirSync(w))if(/\.(html|css|js|mjs)$/.test(name)||["assets","data"].includes(name))copy(join(w,name),join(out,"wissen",name));
 writeFileSync(join(out,"wissen/config.js"),'window.WISSEN_API_URL = "/api/wissen";\nwindow.WISSEN_PLATFORM_AUTH = true;\n');
 copy(join(out,"wissen/praxisanleiter.html"),join(out,"praxisanleiter/index.html"));
 rmSync(join(out,"wissen/praxisanleiter.html"));

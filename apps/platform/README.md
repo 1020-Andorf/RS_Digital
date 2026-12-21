@@ -123,3 +123,23 @@ Vier-Stunden-Berechtigung sind unverändert. Kein Worker-Deployment für dieses
 Update. Details zu den vier V2-Sketches in hardware/esp32/README-GERAETE.md.
 Der POX-Sketch ist unverändert gegenüber dem erfolgreichen Test; RR, BZ, TEMP
 müssen einzeln kompiliert und hardwaregetestet werden.
+
+## Praxisanleiter: Ausbildungsfortschritt
+
+Die Kachel Ausbildungsfortschritt ersetzt die Kachel Simulationssoftware.
+Die bisherige Bedienungsanleitung bleibt über den früheren direkten Link
+`/praxisanleiter/?tab=simulation` verfügbar.
+
+Kurse haben zwei Kalenderdaten (Beginn und Prüfung) und kursbezogene
+Checkpoints in Tagen/Wochen nach Beginn oder vor der Prüfung. Die
+Beispiel-Checkpoints (6 und 2 Wochen vor Prüfung) sind frei anpassbar,
+keine verbindlichen Ausbildungsfristen. Terminänderungen berechnen die
+Fälligkeiten neu, behalten aber den abgehakten Status bei. Der Fortschritt
+bezieht sich auf den Kurs, nicht auf einzelne Teilnehmer.
+
+Die API `/api/wissen/progress` setzt ein aktives Plattformkonto voraus;
+Schreiben erfordert die bestehende Redaktionsfreigabe. Daten werden
+versioniert in der bestehenden WISSEN_DB gespeichert und beim ersten
+Zugriff als leere Sammlung initialisiert (keine neue Migration oder Bindung).
+D1-Backups der Wissenssammlung enthalten die neue Sammlung, sobald vorhanden.
+Keine Teilnehmer- oder Personaldaten in Kursnamen oder Checkpoints eintragen.

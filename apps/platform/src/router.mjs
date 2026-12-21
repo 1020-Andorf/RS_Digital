@@ -166,9 +166,13 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/api/wissen/")){
     const sub=p.slice("/api/wissen".length);
-    let editor;
-    if(knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
-    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;
+    let editor,progressMember;
+    if(sub==="/progress"){
+     progressMember=await optionalAccount(req,env,identity);
+     if(!progressMember)return error("Anmeldung erforderlich",401);
+    }
+    if(!(sub==="/progress"&&req.method==="GET")&&knowledgeWrite(sub,req.method)){editor=await optionalAccount(req,env,identity);if(!editor?.redaktion)return error("Redaktionsberechtigung erforderlich",403);}
+    const e=knowledgeEnv(env);e.ALLOWED_ORIGIN=u.origin;e.EDITOR_EMAIL=editor?.email;e.PROGRESS_MEMBER=!!progressMember;
     if(!e.CONTENT_DB)return error("Wissensdatenbank fehlt",503);
     const h=new Headers(req.headers);h.delete("Cookie");h.delete("Cf-Access-Jwt-Assertion");h.delete("Authorization");h.delete("X-Admin-Pin");
     return await knowledge.fetch(pathRequest(req,sub,h),e,ctx);
