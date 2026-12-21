@@ -7,8 +7,9 @@ import time
 import sys
 from pathlib import Path
 import preferences
-from transport import GattWriter, diagnostic_error
+from transport import GattWriter, diagnostic_error, GattConfigurationError
 from room_feed import run_live
+from windows_ble import WindowsClient
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -16,7 +17,25 @@ from connect import (origin_from, login, values_at, PREFIXES, FIELDS,
                      BleakScanner, BleakClient, connect, protocol, DEFAULT_URL)
 
 
-WRITE_MODES = {"Bestätigt (empfohlen)": "confirmed", "Ohne Bestätigung (Kompatibilität)": "unconfirmed"}
+WRITE_MODES = {"Bestätigt (V1)": "confirmed", "Anzeige bestätigt (POX V2)": "display", "Ohne Bestätigung (nur Diagnose)": "unconfirmed"}
+BACKENDS = {"Windows direkt · Durchsatzprofil": "native", "Windows direkt · Standardprofil": "standard", "Bisherige BLE-Bibliothek": "legacy"}
+
+
+def make_client(dev, emit, backend):
+    if backend in ("native", "standard"):
+        return WindowsClient(dev, lambda message: emit("log", message), profile="throughput" if backend == "native" else "standard")
+    return BleakClient(dev)
+
+
+async def make_writer(client, kind, name, emit, mode):
+    # The optional POX V2 firmware is the only one with display acknowledgements.
+    # Other device types keep the established V1 protocol.
+    if mode == "display" and kind != "pulseox":
+        mode = "confirmed"
+        emit("log", f"{name}: V1 bestätigt (V2 nur beim POX).")
+    writer = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=mode)
+    await writer.prepare()
+    return writer
 
 def select_devices(found, indices):
     selected = [found[i] for i in indices]
@@ -42,10 +61,10 @@ def test_values(kind, step):
     }[kind]
 
 
-async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20, interval=2.0):
+async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20, interval=2.0, backend="legacy"):
     """Isolate Windows-to-ESP32 BLE; never authenticate or contact the cloud."""
     dev, kind, name = device
-    client = BleakClient(dev)
+    client = make_client(dev, emit, backend)
     writer = None
     completed = 0
     durations = []
@@ -55,7 +74,7 @@ async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20
         started = time.monotonic()
         await asyncio.wait_for(client.connect(), timeout=20)
         emit("log", f"{name}: verbunden nach {round((time.monotonic()-started)*1000)} ms.")
-        writer = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=write_mode)
+        writer = await make_writer(client, kind, name, emit, write_mode)
         for step in range(count):
             if stop.is_set():
                 break
@@ -67,7 +86,7 @@ async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20
             duration = round((time.monotonic()-started)*1000)
             durations.append(duration)
             completed += 1
-            reply = "GATT bestätigt" if writer.last_response else "nur lokaler Schreibaufruf"
+            reply = "ESP32-Anzeige bestätigt" if writer.last_display else "GATT bestätigt" if writer.last_response else "nur lokaler Schreibaufruf"
             emit("log", f"{time.strftime('%H:%M:%S')} Test {step+1}/{count}: {reply} nach {duration} ms.")
             if step + 1 < count:
                 until = time.monotonic() + interval
@@ -96,7 +115,7 @@ async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20
         emit("log", summary + ". Anzeige am Gerät separat prüfen.")
         emit("log", "Lokale BLE-Verbindung getrennt.")
 
-async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None, write_mode="confirmed"):
+async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None, write_mode="confirmed", backend="legacy"):
     clients, writers = {}, {}
     stage = "Cloud-Anmeldung"
     try:
@@ -111,13 +130,13 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
             if stop.is_set():
                 return
             stage = "BLE-Verbindungsaufbau: " + name
-            client = BleakClient(dev)
+            client = make_client(dev, emit, backend)
             # Track even a partially connected client for cleanup.
             clients[kind] = client
             await asyncio.wait_for(client.connect(), timeout=20)
             emit("log", name + " verbunden.")
             stage = "BLE-GATT-Charakteristik: " + name
-            writers[kind] = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=write_mode)
+            writers[kind] = await make_writer(client, kind, name, emit, write_mode)
         stage = "Live-Übertragung"
         emit("log", "Öffne Cloud-Live-Kanal und HTTPS-Abgleich …")
         await run_live(origin, room, cookie, deadline, stop, writers, FIELDS, protocol.wire, values_at, connect, emit)
@@ -138,7 +157,7 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
                 pass
         emit("log", "Lokale BLE-Verbindungen getrennt.")
 
-async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False, write_mode="confirmed"):
+async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False, write_mode="confirmed", backend="legacy"):
     # Authenticate once per explicitly started session. Reconnect using the same
     # limited-lived cookie; never silently extend the four-hour grant.
     cookie = await asyncio.to_thread(login, origin, room, code)
@@ -162,10 +181,13 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
                     raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
             if stop.is_set() or time.monotonic() >= deadline:
                 return
-            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode)
+            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode, backend=backend)
             return
         except Exception as exc:
             if stop.is_set():
+                return
+            if isinstance(exc, GattConfigurationError):
+                emit("log", "BLE-Konfiguration prüfen: " + diagnostic_error(exc))
                 return
             # Authentication/protocol failure requires user action, not repeated login.
             if isinstance(exc, (ValueError, PermissionError)) or "Berechtigung" in str(exc) or getattr(getattr(exc, "response", None), "status_code", None) in (401, 403) or getattr(getattr(exc, "rcvd", None), "code", None) == 1008:
@@ -188,14 +210,15 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung – BLE Connector · 1.4")
-        root.geometry("720x680")
-        root.minsize(600, 600)
+        root.title("RS-Ausbildung – BLE Connector · 1.5")
+        root.geometry("780x720")
+        root.minsize(650, 640)
         self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
         self.room = tk.StringVar(value=self.settings.get("room", "1"))
         self.code = tk.StringVar()
         self.remember = tk.BooleanVar(value=False)
         self.write_mode = tk.StringVar(value=next(iter(WRITE_MODES)))
+        self.backend = tk.StringVar(value=next(iter(BACKENDS)) if sys.platform == "win32" else list(BACKENDS)[-1])
         self.status = tk.StringVar(value="Nicht verbunden")
         frame = ttk.Frame(root, padding=18)
         frame.pack(fill="both", expand=True)
@@ -217,23 +240,26 @@ class Panel:
         ttk.Label(frame, text="BLE-Schreibmodus").grid(row=5, column=0, sticky="w")
         self.mode_box = ttk.Combobox(frame, textvariable=self.write_mode, values=tuple(WRITE_MODES), state="readonly")
         self.mode_box.grid(row=5, column=1, sticky="ew", pady=4)
+        ttk.Label(frame, text="BLE-Anbindung").grid(row=6, column=0, sticky="w")
+        self.backend_box = ttk.Combobox(frame, textvariable=self.backend, values=tuple(BACKENDS) if sys.platform == "win32" else (list(BACKENDS)[-1],), state="readonly")
+        self.backend_box.grid(row=6, column=1, sticky="ew", pady=4)
         self.scan_button = ttk.Button(frame, text="Geräte suchen", command=self.scan)
-        self.scan_button.grid(row=6, columnspan=2, sticky="w", pady=(12, 4))
-        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=7, columnspan=2, sticky="w")
+        self.scan_button.grid(row=7, columnspan=2, sticky="w", pady=(12, 4))
+        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=8, columnspan=2, sticky="w")
         self.listbox = tk.Listbox(frame, selectmode=tk.MULTIPLE, height=7, exportselection=False)
-        self.listbox.grid(row=8, columnspan=2, sticky="nsew", pady=7)
-        frame.rowconfigure(8, weight=1)
+        self.listbox.grid(row=9, columnspan=2, sticky="nsew", pady=7)
+        frame.rowconfigure(9, weight=1)
         controls = ttk.Frame(frame)
-        controls.grid(row=9, columnspan=2, sticky="ew")
+        controls.grid(row=10, columnspan=2, sticky="ew")
         self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start)
         self.connect_button.pack(side="left")
         self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled")
         self.stop_button.pack(side="left", padx=8)
         self.test_button = ttk.Button(controls, text="BLE-Test (ohne Cloud)", command=self.start_test)
         self.test_button.pack(side="left", padx=8)
-        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=10, columnspan=2, sticky="w", pady=8)
+        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=11, columnspan=2, sticky="w", pady=8)
         self.output = tk.Text(frame, height=6, wrap="word", state="disabled", font=("Consolas", 10))
-        self.output.grid(row=11, columnspan=2, sticky="nsew")
+        self.output.grid(row=12, columnspan=2, sticky="nsew")
         self.room_box.bind("<<ComboboxSelected>>", self.scope_changed)
         self.url_entry.bind("<FocusOut>", self.scope_changed)
         self.active_scope = None
@@ -281,6 +307,7 @@ class Panel:
             widget.configure(state="disabled" if active else "normal")
         self.room_box.configure(state="disabled" if active else "readonly")
         self.mode_box.configure(state="disabled" if active else "readonly")
+        self.backend_box.configure(state="disabled" if active else "readonly")
         self.listbox.configure(state="disabled" if active else "normal")
         self.stop_button.configure(state="normal" if can_stop else "disabled")
 
@@ -320,6 +347,10 @@ class Panel:
             return
         remember = self.remember.get()
         write_mode = WRITE_MODES[self.write_mode.get()]
+        if write_mode == "unconfirmed":
+            self.emit("log", "Unbestätigtes Schreiben ist nur für den lokalen Diagnosetest vorgesehen. Bitte V1 oder POX V2 auswählen.")
+            return
+        backend = BACKENDS[self.backend.get()]
         self.settings.setdefault("devices", {})[preferences.scope(origin, room)] = [dev.address for dev, _, _ in selected]
         self.settings.update(origin=origin, room=room)
         try:
@@ -329,7 +360,7 @@ class Panel:
         if not remember:
             self.code.set("")
         self.status.set("Verbinde …")
-        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember, write_mode), True)
+        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember, write_mode, backend), True)
 
     def start_test(self):
         try:
@@ -342,7 +373,8 @@ class Panel:
         if not messagebox.askyesno("Lokaler BLE-Test", "Nur außerhalb eines laufenden Trainings starten. Der Test sendet 20 künstliche Werte direkt an das ausgewählte Gerät. Andere Connectoren vorher trennen. Fortfahren?"):
             return
         mode = WRITE_MODES[self.write_mode.get()]
-        self.launch(lambda: local_ble_test(selected[0], self.stop, self.emit, mode), True)
+        backend = BACKENDS[self.backend.get()]
+        self.launch(lambda: local_ble_test(selected[0], self.stop, self.emit, mode, backend=backend), True)
 
     def request_stop(self):
         self.stop.set()
@@ -394,6 +426,8 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         from bleak.backends.winrt.client import BleakClientWinRT
         from keyring.backends.Windows import WinVaultKeyring
+        from windows_ble import load_api
+        load_api()
         root = tk.Tk()
         root.withdraw()
         root.update_idletasks()

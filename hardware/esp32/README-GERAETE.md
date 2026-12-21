@@ -18,3 +18,30 @@ Arduino-Bibliotheken: Arduino-ESP32, ESP32 BLEDevice/BLEUtils/BLEServer, Adafrui
 Alle Sketches benutzen den aus dem funktionierenden POX bekannten GATT-Service und Characteristic, mit `PROPERTY_WRITE | PROPERTY_WRITE_NR`. Für den POX wurde die erfolgreich getestete Callback-Struktur übernommen und nur die fortlaufende serielle Diagnose abschaltbar gemacht (`VITASIM_DEBUG`).
 
 **Status:** POX basiert auf dem vom Nutzer erfolgreich getesteten Diagnose-Sketch. RR, BZ und TEMP wurden aus dem tatsächlich vorhandenen VitaSim-Protokoll neu abgeleitet und sind **nicht hardwaregetestet**.
+
+
+## Experimenteller POX-V2-Transport für Windows
+
+Die Originalfirmware `VitaSim_POX/VitaSim_POX.ino` bleibt unverändert. Den
+separaten Sketch `VitaSim_POX_V2/VitaSim_POX_V2.ino` nur zum Test auf dem
+Pulsoximeter flashen (gleiches Board, Pins und Display). Der V2-Sketch behält
+den Namen und die V1-Schreibcharakteristik bei, sodass der Pi weiterhin V1
+senden kann. Nicht gleichzeitig V1 und V2 von verschiedenen Hosts senden.
+V2 ergänzt die Notify-Charakteristik 7e570003-7a6d-4e66-9c8a-564954415349:
+
+- Schreiben: 16 ASCII-Zeichen, `V2` + 8-stellige Hex-Paketnummer + 2-stellige
+  Hex-SpO2 + 4-stelliger Hex-Puls. `FF`/ `FFFF` bedeuten NA.
+- Rückmeldung: 10 ASCII-Zeichen, `A2` + dieselbe 8-stellige Hex-Paketnummer.
+  Sie wird erst nach Rückkehr der Display-Zeichenbefehle aus der Hauptschleife
+  gesendet (kein Nachweis der physischen Pixel, bei defektem Display).
+- Connector sendet ohne ATT-Schreibantwort, wartet aber auf exakt diese
+  V2-Notify-Rückmeldung und verwirft veraltete/abweichende ACKs. Kein
+  Folgepaket während des Wartens, bei 5 s ohne ACK Verbindungsfehler.
+- V1-Rückwärtskompatibilität: alte Firmware und andere Geräte bleiben auf V1.
+  V2 wird nur bei ausdrücklicher Auswahl am POX aktiviert. Rückkehr durch
+  Flashen des unveränderten Original-Sketches möglich.
+
+Der neue Sketch ist experimentell; Hardware- und Arduino-Kompilierung sind
+vor der Freigabe erforderlich. Zunächst den nativen Windows-Transport mit
+der alten Firmware und V1 testen. Das Verbindungstuning ist unabhängig von
+diesem optionalen Protokollwechsel.

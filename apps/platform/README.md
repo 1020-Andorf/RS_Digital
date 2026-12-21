@@ -83,3 +83,27 @@ Zentrale HTTPS-Adresse und Raum wählen, langen BLE-Zugangscode des Raums eingeb
 **BLE Connector 1.3 – GATT-Rückstau:** Standardmäßig bestätigt der BLE-Empfänger jeden Schreibvorgang (Write With Response, maximal ein laufender Schreibvorgang je Gerät). Nach dem Abschluss werden frühestens nach 250 ms die neuesten geänderten Werte übertragen; unveränderte Pakete werden nicht periodisch wiederholt. Ein ausbleibender GATT-Reply führt nach fünf Sekunden zum Verbindungsfehler mit automatischem Wiederverbindungsversuch im GUI. Nur bei Bedarf ist der unbestätigte Kompatibilitätsmodus auswählbar (maximal ein Schreibvorgang pro Sekunde, keine Wiederholung unveränderter Pakete); dort kann der Treiber weiterhin intern puffern. Eine GATT-Antwort bestätigt die Annahme durch das BLE-Gerät, nicht die tatsächliche Anzeige. Für den Umstieg bisherigen Connector schließen und BLE-Geräte neu starten. Für den Hardwaretest Zeitverlauf 0 s wählen und mindestens 20 Wertänderungen über mehrere Minuten beobachten. Cloud-Worker und Firmware unverändert.
 
 **BLE Connector 1.4 – lokaler Diagnosetest:** Außerhalb eines Trainings genau ein Simulationsgerät auswählen und „BLE-Test (ohne Cloud)“ starten. Der Test benötigt keinen Raumzugangscode, kommuniziert nicht mit dem Worker und sendet 20 unterschiedliche synthetische Werte mit mindestens zwei Sekunden Pause nach jedem Schreibaufruf. Jeder Aufruf wird mit Startzeit, Wert und Dauer protokolliert. Nach Timeout stoppt der Test ohne automatische Wiederholung und trennt das Gerät; bei normalem Ende wird die Anzeige zurückgesetzt. GATT-Bestätigung und tatsächliche Displayanzeige sind getrennt zu beurteilen. Dasselbe Gerät anschließend mit demselben Testmodus und einer anderen BLE-Schnittstelle vergleichen.
+
+
+**BLE Connector 1.5 – Windows Native / POX V2:** Die GUI hat eine neue
+Auswahl der BLE-Anbindung: „Windows direkt · Durchsatzprofil“ (Voreinstellung
+unter Windows), „Windows direkt · Standardprofil“ und die bisherige Bibliothek.
+Der native WinRT-Adapter öffnet ausschließlich den VitaSim-Service ohne
+Windows-Service-Cache, hält eine GATT-Sitzung, fordert auf unterstützten
+Windows-11-Systemen ein ThroughputOptimized-Profil an und protokolliert
+angeforderte Profilantwort, tatsächliches Linkintervall, Peripheral Latency,
+Link-Timeout und ATT-MTU, sofern das OS sie bereitstellt. Windows kann die
+Profilanfrage ablehnen oder mit anderen Anforderungen kombinieren. Das ist
+keine Garantie einer fehlerfreien Funkstrecke. Native Handles und
+Eventregistrierungen werden bei Verbindungstrennung freigegeben.
+
+Zuerst mit bestehender Firmware „Bestätigt (V1)“ und dem nativen Durchsatzprofil
+den lokalen Test durchführen. Falls nötig das Standardprofil vergleichen.
+Beim POX kann der separate experimentelle V2-Sketch aus
+`hardware/esp32/VitaSim_POX_V2` geflasht und „Anzeige bestätigt (POX V2)“ gewählt
+werden. Nur dieses Gerät nutzt dann das neue quittierte Anwendungsprotokoll,
+andere Gerätetypen bleiben auf V1. Details und Rückfallweg siehe
+`hardware/esp32/README-GERAETE.md`. Keine Änderung am Worker, Cloud-Zugang,
+Pi-Protokoll oder bestehenden Firmware-Sketch. Der alte unbestätigte
+Schreibmodus ist nur noch für lokale Diagnosen auswählbar. Windows- und
+Hardwareabnahme weiterhin erforderlich.

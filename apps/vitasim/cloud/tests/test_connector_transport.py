@@ -86,3 +86,54 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         client.services.get_characteristic=lambda uuid:None
         with self.assertRaisesRegex(transport.GattError,"nicht gefunden"):
             transport.GattWriter(client,"test","POX",lambda _:None)
+
+    async def test_v2_only_matching_display_ack_counts(self):
+        client = Client(["write", "write-without-response"])
+        ack = types.SimpleNamespace(properties=["notify"])
+        client.services.get_characteristic = lambda uuid: ack if uuid == transport.DISPLAY_ACK_UUID else client.char
+        async def subscribe(char, callback):
+            client.callback = callback
+        client.start_notify = subscribe
+        writer = transport.GattWriter(client, "test", "POX", lambda _:None, mode="display")
+        await writer.prepare()
+        payload = b"V1|POX|98|80|SIM\n"
+        sending = asyncio.create_task(writer.send(payload))
+        while not client.writes:
+            await asyncio.sleep(0)
+        _, frame, response = client.writes[0]
+        self.assertFalse(response)
+        self.assertEqual(len(frame), 16)
+        self.assertEqual(frame[:2], b"V2")
+        self.assertEqual(frame[10:], b"620050")
+        expected = b"A2" + frame[2:10]
+        client.callback(ack, b"A200BADBAD")
+        await asyncio.sleep(0)
+        self.assertFalse(sending.done())
+        self.assertIsNone(writer.last)
+        client.callback(ack, expected)
+        self.assertTrue(await sending)
+        self.assertTrue(writer.last_display)
+        self.assertEqual(writer.last, payload)
+        self.assertFalse(await writer.send(payload))
+
+    async def test_v2_timeout_never_counts_local_write(self):
+        client = Client(["write", "write-without-response"])
+        ack = types.SimpleNamespace(properties=["notify"])
+        client.services.get_characteristic = lambda uuid: ack if uuid == transport.DISPLAY_ACK_UUID else client.char
+        async def subscribe(char, callback):
+            pass
+        client.start_notify = subscribe
+        writer = transport.GattWriter(client, "test", "POX", lambda _:None, mode="display")
+        await writer.prepare()
+        with self.assertRaisesRegex(transport.GattError, "V2-Anzeigebestätigung.*TimeoutError"):
+            await writer.send(b"V1|POX|98|80|SIM\n", timeout=.02)
+        self.assertEqual(len(client.writes), 1)
+        self.assertIsNone(writer.last)
+        self.assertIsNone(writer.ack_future)
+        self.assertTrue(writer.failed)
+
+    async def test_v2_requires_new_characteristic(self):
+        client = Client(["write","write-without-response"])
+        writer = transport.GattWriter(client, "test", "POX", lambda _:None, mode="display")
+        with self.assertRaises(transport.GattConfigurationError):
+            await writer.prepare()

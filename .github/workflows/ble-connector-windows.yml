@@ -7,6 +7,7 @@ on:
       - 'apps/vitasim/cloud/connector/**'
       - 'apps/vitasim/cloud/tests/test_connector*.py'
       - 'apps/vitasim/pi/ble/ble_bridge.py'
+      - 'hardware/esp32/VitaSim_POX_V2/**'
 permissions:
   contents: read
 jobs:
@@ -40,3 +41,16 @@ jobs:
           name: RS-Ausbildung-BLE-Connector-Windows-x64
           path: dist/RS-Ausbildung-BLE-Connector.exe
           if-no-files-found: error
+
+  pox-v2-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: ESP32-C3 Arduino-Core und Display-Bibliotheken installieren
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.2.1 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install "Adafruit GFX Library" "Adafruit ST7735 and ST7789 Library"
+      - name: Experimentelle POX-V2-Firmware kompilieren
+        run: arduino-cli compile --fqbn esp32:esp32:esp32c3 hardware/esp32/VitaSim_POX_V2

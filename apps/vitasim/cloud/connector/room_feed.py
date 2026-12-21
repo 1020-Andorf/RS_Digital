@@ -145,7 +145,7 @@ async def run_live(origin, room, cookie, deadline, stop, writers, fields, wire, 
                 if sent and changed and ended-logged_at>=1:
                     frame = data.decode("ascii",errors="replace").strip() if isinstance(data,bytes) else str(data)
                     response = getattr(writer, "last_response", None)
-                    result = "GATT bestätigt" if response is True else "BLE-Aufruf (unbestätigt)" if response is False else "BLE-Aufruf"
+                    result = "ESP32-Anzeige bestätigt" if getattr(writer, "last_display", False) else "GATT bestätigt" if response is True else "BLE-Aufruf (unbestätigt)" if response is False else "BLE-Aufruf"
                     emit("log",f"{timestamp()} {writer.name}: {frame} · Stand {state['version']} · {result} {round((ended-started)*1000)} ms.")
                     logged_at=ended
             await asyncio.sleep(WRITE_TICK)
