@@ -2,7 +2,7 @@
 
 Live: https://rs-digital-platform.simon-halas-sh.workers.dev/
 
-Der Nutzer hat Portal, Wissen, Prüfung, VitaSim und die Datenmigration live bestätigt. BLE-Hardwaretest und GUI sind offen. Dieses Cleanup verändert weder UI-Design noch Datenbanken oder Zugangscodes.
+Der Nutzer hat Portal, Wissen, Prüfung, VitaSim und die Datenmigration live bestätigt. Windows-POX-V2 wurde live erfolgreich getestet; weitere Geräte und Gesamtfreigabe sind offen. Dieses Cleanup verändert weder UI-Design noch Datenbanken oder Zugangscodes.
 
 ## Einmalig: bestehende erfolgreiche Konfiguration übernehmen
 
@@ -85,7 +85,7 @@ Zentrale HTTPS-Adresse und Raum wählen, langen BLE-Zugangscode des Raums eingeb
 **BLE Connector 1.4 – lokaler Diagnosetest:** Außerhalb eines Trainings genau ein Simulationsgerät auswählen und „BLE-Test (ohne Cloud)“ starten. Der Test benötigt keinen Raumzugangscode, kommuniziert nicht mit dem Worker und sendet 20 unterschiedliche synthetische Werte mit mindestens zwei Sekunden Pause nach jedem Schreibaufruf. Jeder Aufruf wird mit Startzeit, Wert und Dauer protokolliert. Nach Timeout stoppt der Test ohne automatische Wiederholung und trennt das Gerät; bei normalem Ende wird die Anzeige zurückgesetzt. GATT-Bestätigung und tatsächliche Displayanzeige sind getrennt zu beurteilen. Dasselbe Gerät anschließend mit demselben Testmodus und einer anderen BLE-Schnittstelle vergleichen.
 
 
-**BLE Connector 1.5 – Windows Native / POX V2:** Die GUI hat eine neue
+**Historisch: BLE Connector 1.5 – Windows Native / POX V2 (durch 2.0 ersetzt):** Die GUI hat eine neue
 Auswahl der BLE-Anbindung: „Windows direkt · Durchsatzprofil“ (Voreinstellung
 unter Windows), „Windows direkt · Standardprofil“ und die bisherige Bibliothek.
 Der native WinRT-Adapter öffnet ausschließlich den VitaSim-Service ohne
@@ -107,3 +107,19 @@ andere Gerätetypen bleiben auf V1. Details und Rückfallweg siehe
 Pi-Protokoll oder bestehenden Firmware-Sketch. Der alte unbestätigte
 Schreibmodus ist nur noch für lokale Diagnosen auswählbar. Windows- und
 Hardwareabnahme weiterhin erforderlich.
+
+
+**BLE Connector 2.0 – konsolidierte GUI:** Im Normalbetrieb gibt es keine
+Auswahl der BLE-Anbindung oder des Schreibmodus. Die erfolgreiche
+Bleak-Anbindung wird verwendet; der direkte WinRT-Versuch mit PermissionError
+ist entfernt. Der Connector erkennt bei jedem angeschlossenen Gerät das
+V2-ACK-Merkmal. V1-Geräte werden mit GATT-Bestätigung angesprochen, V2-Geräte
+mit nummerierten Paketen und quittierter Anzeige. Keine stille Herabstufung
+bei defektem ACK. Serveradresse kann eingeblendet werden, Geräte werden beim
+Start gesucht und explizit ausgewählt; bekannte Geräte werden pro Server/Raum
+vorausgewählt. Diagnose ohne Cloud und kopierbares Protokoll bleiben erhalten.
+Rückwärtskompatibilität zum Pi und V1; die Authentifizierung und die
+Vier-Stunden-Berechtigung sind unverändert. Kein Worker-Deployment für dieses
+Update. Details zu den vier V2-Sketches in hardware/esp32/README-GERAETE.md.
+Der POX-Sketch ist unverändert gegenüber dem erfolgreichen Test; RR, BZ, TEMP
+müssen einzeln kompiliert und hardwaregetestet werden.

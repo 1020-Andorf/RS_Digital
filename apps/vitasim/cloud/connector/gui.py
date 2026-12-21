@@ -1,6 +1,5 @@
 """Room-PC gateway. Explicit room/device selection, optional Windows vault."""
 import asyncio
-import json
 import queue
 import threading
 import time
@@ -9,7 +8,6 @@ from pathlib import Path
 import preferences
 from transport import GattWriter, diagnostic_error, GattConfigurationError
 from room_feed import run_live
-from windows_ble import WindowsClient
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -17,22 +15,10 @@ from connect import (origin_from, login, values_at, PREFIXES, FIELDS,
                      BleakScanner, BleakClient, connect, protocol, DEFAULT_URL)
 
 
-WRITE_MODES = {"Bestätigt (V1)": "confirmed", "Anzeige bestätigt (POX V2)": "display", "Ohne Bestätigung (nur Diagnose)": "unconfirmed"}
-BACKENDS = {"Windows direkt · Durchsatzprofil": "native", "Windows direkt · Standardprofil": "standard", "Bisherige BLE-Bibliothek": "legacy"}
+DEVICE_LABELS = {"pulseox": "Pulsoximeter", "bloodpressure": "Blutdruck", "glucose": "Blutzucker", "thermometer": "Thermometer"}
 
 
-def make_client(dev, emit, backend):
-    if backend in ("native", "standard"):
-        return WindowsClient(dev, lambda message: emit("log", message), profile="throughput" if backend == "native" else "standard")
-    return BleakClient(dev)
-
-
-async def make_writer(client, kind, name, emit, mode):
-    # The optional POX V2 firmware is the only one with display acknowledgements.
-    # Other device types keep the established V1 protocol.
-    if mode == "display" and kind != "pulseox":
-        mode = "confirmed"
-        emit("log", f"{name}: V1 bestätigt (V2 nur beim POX).")
+async def make_writer(client, kind, name, emit, mode="auto"):
     writer = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=mode)
     await writer.prepare()
     return writer
@@ -61,10 +47,10 @@ def test_values(kind, step):
     }[kind]
 
 
-async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20, interval=2.0, backend="legacy"):
+async def local_ble_test(device, stop, emit, write_mode="auto", *, count=20, interval=2.0):
     """Isolate Windows-to-ESP32 BLE; never authenticate or contact the cloud."""
     dev, kind, name = device
-    client = make_client(dev, emit, backend)
+    client = BleakClient(dev)
     writer = None
     completed = 0
     durations = []
@@ -115,7 +101,7 @@ async def local_ble_test(device, stop, emit, write_mode="confirmed", *, count=20
         emit("log", summary + ". Anzeige am Gerät separat prüfen.")
         emit("log", "Lokale BLE-Verbindung getrennt.")
 
-async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None, write_mode="confirmed", backend="legacy"):
+async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadline=None, write_mode="auto"):
     clients, writers = {}, {}
     stage = "Cloud-Anmeldung"
     try:
@@ -130,13 +116,14 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
             if stop.is_set():
                 return
             stage = "BLE-Verbindungsaufbau: " + name
-            client = make_client(dev, emit, backend)
+            client = BleakClient(dev)
             # Track even a partially connected client for cleanup.
             clients[kind] = client
             await asyncio.wait_for(client.connect(), timeout=20)
             emit("log", name + " verbunden.")
             stage = "BLE-GATT-Charakteristik: " + name
             writers[kind] = await make_writer(client, kind, name, emit, write_mode)
+        emit("protocols", " · ".join(f"{DEVICE_LABELS.get(kind, kind)}: {'V2' if writer.mode == 'display' else 'V1'}" for kind, writer in writers.items()))
         stage = "Live-Übertragung"
         emit("log", "Öffne Cloud-Live-Kanal und HTTPS-Abgleich …")
         await run_live(origin, room, cookie, deadline, stop, writers, FIELDS, protocol.wire, values_at, connect, emit)
@@ -155,9 +142,10 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
                 await asyncio.wait_for(client.disconnect(), timeout=4)
             except Exception:
                 pass
+        emit("protocols", "")
         emit("log", "Lokale BLE-Verbindungen getrennt.")
 
-async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False, write_mode="confirmed", backend="legacy"):
+async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember=False, write_mode="auto"):
     # Authenticate once per explicitly started session. Reconnect using the same
     # limited-lived cookie; never silently extend the four-hour grant.
     cookie = await asyncio.to_thread(login, origin, room, code)
@@ -181,7 +169,7 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
                     raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
             if stop.is_set() or time.monotonic() >= deadline:
                 return
-            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode, backend=backend)
+            await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode)
             return
         except Exception as exc:
             if stop.is_set():
@@ -210,62 +198,143 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung – BLE Connector · 1.5")
-        root.geometry("780x720")
-        root.minsize(650, 640)
+        root.title("RS-Ausbildung · BLE Connector 2.0")
+        root.geometry("800x710")
+        root.minsize(650, 625)
+        root.configure(background="#eaf1f5")
         self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
         self.room = tk.StringVar(value=self.settings.get("room", "1"))
         self.code = tk.StringVar()
         self.remember = tk.BooleanVar(value=False)
-        self.write_mode = tk.StringVar(value=next(iter(WRITE_MODES)))
-        self.backend = tk.StringVar(value=next(iter(BACKENDS)) if sys.platform == "win32" else list(BACKENDS)[-1])
         self.status = tk.StringVar(value="Nicht verbunden")
-        frame = ttk.Frame(root, padding=18)
+        self.protocols = tk.StringVar(value="")
+        self.selected_count = tk.StringVar(value="Keine Geräte ausgewählt")
+        self.advanced_visible = False
+
+        style = ttk.Style(root)
+        style.theme_use("clam")
+        style.configure("TFrame", background="#eaf1f5")
+        style.configure("Card.TFrame", background="#ffffff")
+        style.configure("TLabel", background="#eaf1f5", foreground="#15384e", font=("Segoe UI", 10))
+        style.configure("Card.TLabel", background="#ffffff", foreground="#15384e")
+        style.configure("Section.TLabel", background="#ffffff", foreground="#15384e", font=("Segoe UI", 12, "bold"))
+        style.configure("Muted.TLabel", background="#ffffff", foreground="#536b79", font=("Segoe UI", 9))
+        style.configure("Card.TCheckbutton", background="#ffffff", foreground="#15384e")
+        style.configure("TButton", font=("Segoe UI", 10), padding=(12, 8), background="#f7fafb", foreground="#15384e", bordercolor="#cedce3")
+        style.configure("Connect.TButton", font=("Segoe UI", 10, "bold"), background="#087d70", foreground="#ffffff", padding=(18, 9), bordercolor="#087d70")
+        style.map("Connect.TButton", background=[("disabled", "#b2ccc8"), ("active", "#096c62")], foreground=[("disabled", "#edf3f2")])
+        style.configure("TEntry", padding=6)
+        style.configure("TCombobox", padding=5, fieldbackground="#ffffff")
+
+        header = tk.Frame(root, bg="#102f46", padx=22, pady=17)
+        header.pack(fill="x")
+        tk.Label(header, text="RS-Ausbildung", bg="#102f46", fg="#ffffff", font=("Segoe UI", 20, "bold")).pack(anchor="w")
+        tk.Label(header, text="VitaSim · BLE Connector 2.0", bg="#102f46", fg="#c7e4ea", font=("Segoe UI", 10)).pack(anchor="w")
+        frame = ttk.Frame(root, padding=(18, 14))
         frame.pack(fill="both", expand=True)
-        frame.columnconfigure(1, weight=1)
-        ttk.Label(frame, text="RS-Ausbildung · BLE Connector", font=("Segoe UI", 19, "bold")).grid(row=0, columnspan=2, sticky="w", pady=(0, 12))
-        ttk.Label(frame, text="Serveradresse").grid(row=1, column=0, sticky="w")
-        self.url_entry = ttk.Entry(frame, textvariable=self.url)
-        self.url_entry.grid(row=1, column=1, sticky="ew", pady=4)
-        ttk.Label(frame, text="Trainingsraum").grid(row=2, column=0, sticky="w")
-        self.room_box = ttk.Combobox(frame, textvariable=self.room, values=("1", "2"), state="readonly", width=8)
-        self.room_box.grid(row=2, column=1, sticky="w", pady=4)
-        ttk.Label(frame, text="BLE-Zugangscode").grid(row=3, column=0, sticky="w")
-        self.code_entry = ttk.Entry(frame, textvariable=self.code, show="•")
-        self.code_entry.grid(row=3, column=1, sticky="ew", pady=4)
-        self.remember_box = ttk.Checkbutton(frame, text="Zugangscode sicher auf diesem PC merken", variable=self.remember, command=self.toggle_remember)
-        self.remember_box.grid(row=4, column=1, sticky="w")
-        self.forget_button = ttk.Button(frame, text="Code vergessen", command=self.forget)
-        self.forget_button.grid(row=4, column=0, sticky="w")
-        ttk.Label(frame, text="BLE-Schreibmodus").grid(row=5, column=0, sticky="w")
-        self.mode_box = ttk.Combobox(frame, textvariable=self.write_mode, values=tuple(WRITE_MODES), state="readonly")
-        self.mode_box.grid(row=5, column=1, sticky="ew", pady=4)
-        ttk.Label(frame, text="BLE-Anbindung").grid(row=6, column=0, sticky="w")
-        self.backend_box = ttk.Combobox(frame, textvariable=self.backend, values=tuple(BACKENDS) if sys.platform == "win32" else (list(BACKENDS)[-1],), state="readonly")
-        self.backend_box.grid(row=6, column=1, sticky="ew", pady=4)
-        self.scan_button = ttk.Button(frame, text="Geräte suchen", command=self.scan)
-        self.scan_button.grid(row=7, columnspan=2, sticky="w", pady=(12, 4))
-        ttk.Label(frame, text="Geräte dieses Raums anklicken (maximal eines je Typ).").grid(row=8, columnspan=2, sticky="w")
-        self.listbox = tk.Listbox(frame, selectmode=tk.MULTIPLE, height=7, exportselection=False)
-        self.listbox.grid(row=9, columnspan=2, sticky="nsew", pady=7)
-        frame.rowconfigure(9, weight=1)
+        frame.columnconfigure(0, weight=1)
+        frame.rowconfigure(1, weight=1)
+        frame.rowconfigure(3, weight=1)
+
+        room_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 12))
+        room_card.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+        room_card.columnconfigure(1, weight=1)
+        ttk.Label(room_card, text="Trainingsraum", style="Section.TLabel").grid(row=0, column=0, sticky="w")
+        self.room_box = ttk.Combobox(room_card, textvariable=self.room, values=("1", "2"), state="readonly", width=9)
+        self.room_box.grid(row=0, column=1, sticky="w", padx=10)
+        self.server_toggle = ttk.Button(room_card, text="Server einstellen", command=self.toggle_server)
+        self.server_toggle.grid(row=0, column=2, sticky="e")
+        self.advanced = ttk.Frame(room_card, style="Card.TFrame")
+        self.advanced.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(8, 0))
+        self.advanced.columnconfigure(1, weight=1)
+        ttk.Label(self.advanced, text="Serveradresse", style="Card.TLabel").grid(row=0, column=0, sticky="w", padx=(0, 10))
+        self.url_entry = ttk.Entry(self.advanced, textvariable=self.url)
+        self.url_entry.grid(row=0, column=1, sticky="ew")
+        self.advanced.grid_remove()
+        ttk.Label(room_card, text="BLE-Zugangscode", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=(10, 4))
+        self.code_entry = ttk.Entry(room_card, textvariable=self.code, show="•")
+        self.code_entry.grid(row=2, column=1, columnspan=2, sticky="ew", padx=(10, 0), pady=(10, 4))
+        self.remember_box = ttk.Checkbutton(room_card, text="Zugangscode sicher auf diesem PC merken", variable=self.remember, command=self.toggle_remember, style="Card.TCheckbutton")
+        self.remember_box.grid(row=3, column=0, columnspan=2, sticky="w")
+        self.forget_button = ttk.Button(room_card, text="Code vergessen", command=self.forget)
+        self.forget_button.grid(row=3, column=2, sticky="e")
+
+        device_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 12))
+        device_card.grid(row=1, column=0, sticky="nsew", pady=(0, 10))
+        device_card.columnconfigure(0, weight=1)
+        device_card.rowconfigure(2, weight=1)
+        ttk.Label(device_card, text="Simulationsgeräte", style="Section.TLabel").grid(row=0, column=0, sticky="w")
+        self.scan_button = ttk.Button(device_card, text="Geräte suchen", command=self.scan)
+        self.scan_button.grid(row=0, column=1, sticky="e")
+        ttk.Label(device_card, text="Geräte dieses Raums auswählen · V2 wird automatisch erkannt", style="Muted.TLabel").grid(row=1, column=0, columnspan=2, sticky="w", pady=(3, 7))
+        listing = ttk.Frame(device_card, style="Card.TFrame")
+        listing.grid(row=2, column=0, columnspan=2, sticky="nsew")
+        listing.columnconfigure(0, weight=1)
+        listing.rowconfigure(0, weight=1)
+        self.listbox = tk.Listbox(listing, selectmode=tk.MULTIPLE, height=4, exportselection=False,
+                                  font=("Segoe UI", 11), bg="#f1f6f8", fg="#15384e", relief="flat",
+                                  highlightthickness=1, highlightbackground="#d3e1e6",
+                                  selectbackground="#cbe8e2", selectforeground="#0e5148", activestyle="none")
+        self.listbox.grid(row=0, column=0, sticky="nsew")
+        device_scroll = ttk.Scrollbar(listing, orient="vertical", command=self.listbox.yview)
+        device_scroll.grid(row=0, column=1, sticky="ns")
+        self.listbox.configure(yscrollcommand=device_scroll.set)
+        ttk.Label(device_card, textvariable=self.selected_count, style="Muted.TLabel").grid(row=3, column=0, columnspan=2, sticky="w", pady=(6, 0))
+
         controls = ttk.Frame(frame)
-        controls.grid(row=10, columnspan=2, sticky="ew")
-        self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start)
+        controls.grid(row=2, column=0, sticky="ew", pady=(0, 10))
+        self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start, style="Connect.TButton")
         self.connect_button.pack(side="left")
         self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled")
         self.stop_button.pack(side="left", padx=8)
         self.test_button = ttk.Button(controls, text="BLE-Test (ohne Cloud)", command=self.start_test)
-        self.test_button.pack(side="left", padx=8)
-        ttk.Label(frame, textvariable=self.status, font=("Segoe UI", 11, "bold")).grid(row=11, columnspan=2, sticky="w", pady=8)
-        self.output = tk.Text(frame, height=6, wrap="word", state="disabled", font=("Consolas", 10))
-        self.output.grid(row=12, columnspan=2, sticky="nsew")
+        self.test_button.pack(side="right")
+
+        log_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 10))
+        log_card.grid(row=3, column=0, sticky="nsew")
+        log_card.columnconfigure(0, weight=1)
+        log_card.rowconfigure(2, weight=1)
+        ttk.Label(log_card, textvariable=self.status, style="Section.TLabel").grid(row=0, column=0, sticky="w")
+        self.copy_button = ttk.Button(log_card, text="Protokoll kopieren", command=self.copy_log)
+        self.copy_button.grid(row=0, column=1, sticky="e")
+        ttk.Label(log_card, textvariable=self.protocols, style="Muted.TLabel", wraplength=600).grid(row=1, column=0, columnspan=2, sticky="w")
+        log_area = ttk.Frame(log_card, style="Card.TFrame")
+        log_area.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(5, 0))
+        log_area.columnconfigure(0, weight=1)
+        log_area.rowconfigure(0, weight=1)
+        self.output = tk.Text(log_area, height=6, wrap="word", state="disabled", font=("Consolas", 10),
+                              bg="#f1f6f8", fg="#15384e", relief="flat", padx=8, pady=6)
+        self.output.grid(row=0, column=0, sticky="nsew")
+        log_scroll = ttk.Scrollbar(log_area, orient="vertical", command=self.output.yview)
+        log_scroll.grid(row=0, column=1, sticky="ns")
+        self.output.configure(yscrollcommand=log_scroll.set)
+
         self.room_box.bind("<<ComboboxSelected>>", self.scope_changed)
         self.url_entry.bind("<FocusOut>", self.scope_changed)
+        self.listbox.bind("<<ListboxSelect>>", self.update_selection)
         self.active_scope = None
         self.scope_changed()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
+        root.after(350, self.scan)
+
+    def toggle_server(self):
+        self.advanced_visible = not self.advanced_visible
+        if self.advanced_visible:
+            self.advanced.grid()
+            self.server_toggle.configure(text="Server ausblenden")
+        else:
+            self.scope_changed()
+            self.advanced.grid_remove()
+            self.server_toggle.configure(text="Server einstellen")
+
+    def copy_log(self):
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.output.get("1.0", "end-1c"))
+
+    def update_selection(self, event=None):
+        n = len(self.listbox.curselection())
+        self.selected_count.set(f"{n} Gerät{'e' if n != 1 else ''} ausgewählt" if n else "Keine Geräte ausgewählt")
 
     def scope_changed(self, event=None):
         try:
@@ -279,6 +348,7 @@ class Panel:
         self.remember.set(False)
         self.found = []
         self.listbox.delete(0, tk.END)
+        self.update_selection()
         if key and sys.platform == "win32":
             try:
                 code = preferences.get_code(key)
@@ -303,11 +373,9 @@ class Panel:
         self.events.put((kind, value))
 
     def busy(self, active, can_stop=False):
-        for widget in (self.scan_button, self.connect_button, self.test_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button):
+        for widget in (self.scan_button, self.connect_button, self.test_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button, self.server_toggle):
             widget.configure(state="disabled" if active else "normal")
         self.room_box.configure(state="disabled" if active else "readonly")
-        self.mode_box.configure(state="disabled" if active else "readonly")
-        self.backend_box.configure(state="disabled" if active else "readonly")
         self.listbox.configure(state="disabled" if active else "normal")
         self.stop_button.configure(state="normal" if can_stop else "disabled")
 
@@ -328,9 +396,12 @@ class Panel:
         self.worker.start()
 
     def scan(self):
+        if self.worker and self.worker.is_alive():
+            return
         self.status.set("Suche BLE-Geräte …")
         self.listbox.delete(0, tk.END)
         self.found = []
+        self.update_selection()
         async def task():
             self.emit("devices", await scan_devices())
         self.launch(task)
@@ -346,11 +417,6 @@ class Panel:
             self.emit("log", str(exc))
             return
         remember = self.remember.get()
-        write_mode = WRITE_MODES[self.write_mode.get()]
-        if write_mode == "unconfirmed":
-            self.emit("log", "Unbestätigtes Schreiben ist nur für den lokalen Diagnosetest vorgesehen. Bitte V1 oder POX V2 auswählen.")
-            return
-        backend = BACKENDS[self.backend.get()]
         self.settings.setdefault("devices", {})[preferences.scope(origin, room)] = [dev.address for dev, _, _ in selected]
         self.settings.update(origin=origin, room=room)
         try:
@@ -360,7 +426,7 @@ class Panel:
         if not remember:
             self.code.set("")
         self.status.set("Verbinde …")
-        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember, write_mode, backend), True)
+        self.launch(lambda: reconnecting_bridge(origin, room, code, selected, self.stop, self.emit, remember), True)
 
     def start_test(self):
         try:
@@ -372,9 +438,7 @@ class Panel:
             return
         if not messagebox.askyesno("Lokaler BLE-Test", "Nur außerhalb eines laufenden Trainings starten. Der Test sendet 20 künstliche Werte direkt an das ausgewählte Gerät. Andere Connectoren vorher trennen. Fortfahren?"):
             return
-        mode = WRITE_MODES[self.write_mode.get()]
-        backend = BACKENDS[self.backend.get()]
-        self.launch(lambda: local_ble_test(selected[0], self.stop, self.emit, mode, backend=backend), True)
+        self.launch(lambda: local_ble_test(selected[0], self.stop, self.emit), True)
 
     def request_stop(self):
         self.stop.set()
@@ -399,12 +463,15 @@ class Panel:
                 self.listbox.configure(state="normal")
                 saved = self.settings.get("devices", {}).get(self.active_scope, [])
                 for i, (dev, typ, name) in enumerate(value):
-                    self.listbox.insert(tk.END, f"{name} | {typ} | {dev.address}")
+                    self.listbox.insert(tk.END, f"  {name}  ·  {DEVICE_LABELS.get(typ,typ)}  ·  {dev.address}")
                     if dev.address in saved:
                         self.listbox.selection_set(i)
+                self.update_selection()
                 self.status.set(f"{len(value)} VitaSim-Geräte gefunden")
             elif kind == "state":
                 self.status.set(value)
+            elif kind == "protocols":
+                self.protocols.set(value)
             elif kind == "log":
                 self.output.configure(state="normal")
                 self.output.insert(tk.END, value + "\n")
@@ -426,10 +493,9 @@ if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--self-test":
         from bleak.backends.winrt.client import BleakClientWinRT
         from keyring.backends.Windows import WinVaultKeyring
-        from windows_ble import load_api
-        load_api()
         root = tk.Tk()
         root.withdraw()
+        Panel(root)
         root.update_idletasks()
         root.destroy()
         Path(sys.argv[2]).write_text("OK", encoding="utf-8")

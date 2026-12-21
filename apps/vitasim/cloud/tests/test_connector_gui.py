@@ -42,7 +42,7 @@ class ConnectorTests(unittest.TestCase):
         client.connect = AsyncMock()
         client.disconnect = AsyncMock()
         char = types.SimpleNamespace(properties=["write", "write-without-response"], max_write_without_response_size=20)
-        client.services = types.SimpleNamespace(get_characteristic=lambda _:char)
+        client.services = types.SimpleNamespace(get_characteristic=lambda uuid:char if uuid == "test" else None)
         async def write(char, data, response):
             writes.append((data, response))
         client.write_gatt_char = write
@@ -58,7 +58,7 @@ class ConnectorTests(unittest.TestCase):
         messages = []
         client = types.SimpleNamespace(is_connected=True, connect=AsyncMock(), disconnect=AsyncMock())
         char = types.SimpleNamespace(properties=["write"], max_write_without_response_size=20)
-        client.services = types.SimpleNamespace(get_characteristic=lambda _:char)
+        client.services = types.SimpleNamespace(get_characteristic=lambda uuid:char if uuid == "test" else None)
         client.write_gatt_char = AsyncMock(side_effect=TimeoutError())
         with patch.object(gui, "BleakClient", return_value=client):
             asyncio.run(gui.local_ble_test(("a", "pulseox", "POX"), threading.Event(), lambda kind,value: messages.append(value), count=3, interval=0))
@@ -81,7 +81,7 @@ class ConnectorTests(unittest.TestCase):
             def __init__(self, dev):
                 self.dev = dev
                 characteristic = types.SimpleNamespace(properties=["write", "write-without-response"], max_write_without_response_size=20)
-                self.services = types.SimpleNamespace(get_characteristic=lambda uuid: characteristic)
+                self.services = types.SimpleNamespace(get_characteristic=lambda uuid: characteristic if uuid == "test" else None)
             async def connect(self):
                 self.is_connected = True
             async def write_gatt_char(self, uuid, data, response):
@@ -113,7 +113,7 @@ class ConnectorTests(unittest.TestCase):
             is_connected = False
             def __init__(self, dev):
                 char=types.SimpleNamespace(properties=["write","write-without-response"], max_write_without_response_size=20)
-                self.services=types.SimpleNamespace(get_characteristic=lambda _:char)
+                self.services=types.SimpleNamespace(get_characteristic=lambda uuid:char if uuid == "test" else None)
             async def connect(self):self.is_connected=True
             async def write_gatt_char(self, char, data, response):
                 writes.append((data,response))

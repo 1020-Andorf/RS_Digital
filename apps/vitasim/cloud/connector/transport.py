@@ -2,6 +2,7 @@
 import asyncio
 import time
 import secrets
+from decimal import Decimal, InvalidOperation
 
 WRITE_TIMEOUT = 5
 CONFIRMED_INTERVAL = .25
@@ -36,6 +37,11 @@ class GattWriter:
         properties = set(self.characteristic.properties)
         self.with_response = "write" in properties
         self.without_response = "write-without-response" in properties
+        if mode == "auto":
+            ack = client.services.get_characteristic(DISPLAY_ACK_UUID)
+            mode = "display" if ack is not None else "confirmed"
+            if mode == "confirmed":
+                emit(f"{name}: V1-Firmware erkannt – empfohlenes Update auf V2.")
         if mode not in ("confirmed", "unconfirmed", "display"):
             raise ValueError("Ungültiger BLE-Schreibmodus.")
         self.mode = mode
@@ -61,27 +67,41 @@ class GattWriter:
             return
         self.ack_char = self.client.services.get_characteristic(DISPLAY_ACK_UUID)
         if self.ack_char is None or "notify" not in self.ack_char.properties:
-            raise GattConfigurationError(f"{self.name}: V2-Anzeigebestätigung fehlt. POX-V2-Firmware erforderlich.")
+            raise GattConfigurationError(f"{self.name}: V2-Anzeigebestätigung fehlt. V2-Firmware erforderlich.")
         def received(_char, data):
             if self.ack_future is not None and not self.ack_future.done() and bytes(data) == self.ack_expected:
                 self.ack_future.set_result(None)
         await asyncio.wait_for(self.client.start_notify(self.ack_char, received), timeout=WRITE_TIMEOUT)
 
     def display_frame(self, wire):
-        # Compact V2 POX packet fits even the default ATT payload of 20 bytes.
-        # Bypass neither parsing nor size checks for old or unsupported devices.
+        # POX's proven 16-byte layout is preserved. RR/BZ/TEMP use two
+        # 16-bit words (18 ASCII bytes), with FFFF = unavailable/unused.
+        def number(text, maximum, scale=1):
+            if text == "NA":
+                return maximum
+            value = Decimal(text) * scale
+            if not value.is_finite() or value != value.to_integral_value() or not 0 <= value < maximum:
+                raise ValueError
+            return int(value)
         try:
-            version, kind, spo2, pulse, suffix = wire.decode("ascii").strip().split("|")
-            if (version, kind, suffix) != ("V1", "POX", "SIM"):
+            version, kind, *fields, suffix = wire.decode("ascii").strip().split("|")
+            if version != "V1" or suffix != "SIM":
                 raise ValueError
-            s = 255 if spo2 == "NA" else int(spo2)
-            p = 65535 if pulse == "NA" else int(pulse)
-            if not (0 <= s <= 255 and 0 <= p <= 65535):
+            if kind == "POX" and len(fields) == 2:
+                payload = f"{number(fields[0],255):02X}{number(fields[1],65535):04X}"
+            elif kind in ("RR","BZ","TEMP") and len(fields) == (2 if kind == "RR" else 1):
+                a = number(fields[0],65535,10 if kind == "TEMP" else 1)
+                b = number(fields[1],65535) if kind == "RR" else 65535
+                # Preserve the accepted range of the original firmware.
+                if (a != 65535 and a > (5000 if kind == "TEMP" else 500)) or (b != 65535 and b > 500):
+                    raise ValueError
+                payload = f"{a:04X}{b:04X}"
+            else:
                 raise ValueError
-        except (ValueError, UnicodeError, AttributeError) as exc:
-            raise GattError(f"{self.name}: ungültiges POX-Paket für V2.") from exc
+        except (ValueError, InvalidOperation, UnicodeError, AttributeError) as exc:
+            raise GattError(f"{self.name}: ungültiges Vitalwertpaket für V2.") from exc
         self.seq = (self.seq + 1) & 0xFFFFFFFF
-        return f"V2{self.seq:08X}{s:02X}{p:04X}".encode("ascii")
+        return f"V2{self.seq:08X}{payload}".encode("ascii")
 
     async def display_write(self, frame):
         if self.ack_char is None:

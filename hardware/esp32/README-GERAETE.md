@@ -20,28 +20,36 @@ Alle Sketches benutzen den aus dem funktionierenden POX bekannten GATT-Service u
 **Status:** POX basiert auf dem vom Nutzer erfolgreich getesteten Diagnose-Sketch. RR, BZ und TEMP wurden aus dem tatsächlich vorhandenen VitaSim-Protokoll neu abgeleitet und sind **nicht hardwaregetestet**.
 
 
-## Experimenteller POX-V2-Transport für Windows
+## V2-Firmware für Windows und Pi
 
-Die Originalfirmware `VitaSim_POX/VitaSim_POX.ino` bleibt unverändert. Den
-separaten Sketch `VitaSim_POX_V2/VitaSim_POX_V2.ino` nur zum Test auf dem
-Pulsoximeter flashen (gleiches Board, Pins und Display). Der V2-Sketch behält
-den Namen und die V1-Schreibcharakteristik bei, sodass der Pi weiterhin V1
-senden kann. Nicht gleichzeitig V1 und V2 von verschiedenen Hosts senden.
-V2 ergänzt die Notify-Charakteristik 7e570003-7a6d-4e66-9c8a-564954415349:
+| Gerät | V2-Sketch | Stand |
+|---|---|---|
+| Pulsoximeter | VitaSim_POX_V2/VitaSim_POX_V2.ino | Lokal und im Training vom Nutzer erfolgreich getestet |
+| Blutdruck | VitaSim_RR_V2/VitaSim_RR_V2.ino | Neu, Hardwareabnahme offen |
+| Blutzucker | VitaSim_BZ_V2/VitaSim_BZ_V2.ino | Neu, Hardwareabnahme offen |
+| Temperatur | VitaSim_TEMP_V2/VitaSim_TEMP_V2.ino | Neu, Hardwareabnahme offen |
 
-- Schreiben: 16 ASCII-Zeichen, `V2` + 8-stellige Hex-Paketnummer + 2-stellige
-  Hex-SpO2 + 4-stelliger Hex-Puls. `FF`/ `FFFF` bedeuten NA.
+Die ursprünglichen V1-Sketches bleiben unverändert und können jederzeit
+wieder geflasht werden. Die V2-Sketches behalten Namen, Anzeige und
+V1-Schreibcharakteristik bei, sodass der bisherige Pi-Bridge weiterhin V1
+senden kann. Nicht gleichzeitig zwei Connectors an dasselbe Gerät anschließen.
+Connector 2.0 erkennt die ACK-Charakteristik 7e570003-7a6d-4e66-9c8a-564954415349
+automatisch; ohne sie bleibt das Gerät auf V1. Wenn eine vorhandene
+V2-Charakteristik nicht funktioniert, wird nicht still auf V1 gewechselt.
+
+- POX: 16 ASCII-Zeichen, `V2` + 8-stellige Hex-Paketnummer + 2-stellige
+  Hex-SpO2 + 4-stelliger Hex-Puls. `FF`/`FFFF` bedeuten NA. Unverändert
+  gegenüber der hardwaregetesteten POX-V2-Firmware.
+- RR/BZ/TEMP: 18 ASCII-Zeichen, `V2` + 8-stellige Hex-Paketnummer +
+  4-stelliger Hex-Wert A + 4-stelliger Hex-Wert B. `FFFF` bedeutet NA oder
+  unbenutztes zweites Feld; bei TEMP wird in Zehntelgrad übertragen.
 - Rückmeldung: 10 ASCII-Zeichen, `A2` + dieselbe 8-stellige Hex-Paketnummer.
-  Sie wird erst nach Rückkehr der Display-Zeichenbefehle aus der Hauptschleife
-  gesendet (kein Nachweis der physischen Pixel, bei defektem Display).
-- Connector sendet ohne ATT-Schreibantwort, wartet aber auf exakt diese
-  V2-Notify-Rückmeldung und verwirft veraltete/abweichende ACKs. Kein
-  Folgepaket während des Wartens, bei 5 s ohne ACK Verbindungsfehler.
-- V1-Rückwärtskompatibilität: alte Firmware und andere Geräte bleiben auf V1.
-  V2 wird nur bei ausdrücklicher Auswahl am POX aktiviert. Rückkehr durch
-  Flashen des unveränderten Original-Sketches möglich.
+  Sie wird nach Rückkehr der Display-Zeichenbefehle gesendet (kein Nachweis
+  der physischen Pixel bei defektem Display).
+- Connector sendet ohne ATT-Schreibantwort und wartet auf die passende
+  V2-Notify-Rückmeldung. Keine Folgepakete während des Wartens, bei 5 s ohne
+  ACK Verbindungsfehler. Der zuletzt empfangene Raumzustand bleibt maßgeblich.
 
-Der neue Sketch ist experimentell; Hardware- und Arduino-Kompilierung sind
-vor der Freigabe erforderlich. Zunächst den nativen Windows-Transport mit
-der alten Firmware und V1 testen. Das Verbindungstuning ist unabhängig von
-diesem optionalen Protokollwechsel.
+Die GitHub-Action BLE Connector – Windows EXE kompiliert alle vier V2-Sketches.
+Vor Einsatz die jeweilige Firmware einzeln flashen und den lokalen
+20-Werte-Test sowie ein echtes Training mit dem Gerät durchführen.

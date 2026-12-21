@@ -39,7 +39,7 @@ def login(origin, room, code):
         headers={
             "Content-Type": "application/json",
             "Origin": origin,
-            "User-Agent": "VitaSim-Connector/1.0"
+            "User-Agent": "VitaSim-Connector/2.0"
         },
         method="POST"
     )
@@ -115,7 +115,8 @@ async def main():
             clients[kind]=client
             await asyncio.wait_for(client.connect(),timeout=20)
             print(f"{name} verbunden")
-            writers[kind]=GattWriter(client,protocol.WRITE_UUID,name,print)
+            writers[kind]=GattWriter(client,protocol.WRITE_UUID,name,print,mode="auto")
+            await writers[kind].prepare()
         print("Cloud-Live-Kanal und HTTPS-Abgleich starten. Strg+C beendet die Verbindung.")
         await run_live(origin,room,cookie,deadline,threading.Event(),writers,FIELDS,protocol.wire,values_at,connect,
                        lambda kind,message:print(message))

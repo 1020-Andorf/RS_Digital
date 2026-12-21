@@ -22,7 +22,7 @@ def read_room_state(origin, room, cookie):
     request = urllib.request.Request(
         f"{origin}/api/room/{room}/state",
         headers={"Cookie": cookie, "Origin": origin, "Accept": "application/json",
-                 "Cache-Control": "no-cache", "User-Agent": "VitaSim-Connector/1.2"},
+                 "Cache-Control": "no-cache", "User-Agent": "VitaSim-Connector/2.0"},
     )
     try:
         with urllib.request.build_opener(NoRedirect()).open(request, timeout=POLL_TIMEOUT) as response:

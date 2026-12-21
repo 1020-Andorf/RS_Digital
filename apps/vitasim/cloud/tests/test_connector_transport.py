@@ -137,3 +137,48 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
         writer = transport.GattWriter(client, "test", "POX", lambda _:None, mode="display")
         with self.assertRaises(transport.GattConfigurationError):
             await writer.prepare()
+
+    async def test_auto_selects_v1_or_v2_without_downgrade(self):
+        old = Client(["write","write-without-response"])
+        old.services.get_characteristic = lambda uuid: None if uuid == transport.DISPLAY_ACK_UUID else old.char
+        writer = transport.GattWriter(old, "test", "POX", lambda _:None, mode="auto")
+        self.assertEqual(writer.mode, "confirmed")
+        await writer.prepare()
+        new = Client(["write","write-without-response"])
+        ack = types.SimpleNamespace(properties=["notify"])
+        new.services.get_characteristic = lambda uuid: ack if uuid == transport.DISPLAY_ACK_UUID else new.char
+        async def subscribe(ch, callback):
+            new.callback = callback
+        new.start_notify = subscribe
+        writer = transport.GattWriter(new, "test", "RR", lambda _:None, mode="auto")
+        self.assertEqual(writer.mode, "display")
+        await writer.prepare()
+        # A broken V2 subscription must fail, not silently revert to V1.
+        async def fail(ch, callback):
+            raise TimeoutError()
+        new.start_notify = fail
+        with self.assertRaises(TimeoutError):
+            await writer.prepare()
+        self.assertEqual(writer.mode, "display")
+
+    async def test_v2_frames_for_all_devices_and_clear(self):
+        writer = transport.GattWriter(Client(["write","write-without-response"]), "test", "VitaSim", lambda _:None, mode="display")
+        cases = [
+            (b"V1|POX|98|80|SIM\n", b"620050", 16),
+            (b"V1|POX|NA|NA|SIM\n", b"FFFFFF", 16),
+            (b"V1|RR|120|80|SIM\n", b"00780050", 18),
+            (b"V1|RR|NA|NA|SIM\n", b"FFFFFFFF", 18),
+            (b"V1|BZ|100|SIM\n", b"0064FFFF", 18),
+            (b"V1|BZ|NA|SIM\n", b"FFFFFFFF", 18),
+            (b"V1|TEMP|36.8|SIM\n", b"0170FFFF", 18),
+            (b"V1|TEMP|NA|SIM\n", b"FFFFFFFF", 18),
+        ]
+        for wire, payload, length in cases:
+            frame = writer.display_frame(wire)
+            self.assertEqual(len(frame), length)
+            self.assertEqual(frame[10:], payload)
+            self.assertEqual(frame[:2], b"V2")
+        with self.assertRaises(transport.GattError):
+            writer.display_frame(b"V1|TEMP|nan|SIM\n")
+        with self.assertRaises(transport.GattError):
+            writer.display_frame(b"V1|RR|501|80|SIM\n")
