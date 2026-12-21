@@ -36,6 +36,37 @@ def mock_live(*args, **kwargs):
     return run_live(*args, **kwargs, read_state=lambda *a:snapshot())
 
 class ConnectorTests(unittest.TestCase):
+    def test_local_diagnostic_never_contacts_cloud(self):
+        writes, messages = [], []
+        client = types.SimpleNamespace(is_connected=True)
+        client.connect = AsyncMock()
+        client.disconnect = AsyncMock()
+        char = types.SimpleNamespace(properties=["write", "write-without-response"], max_write_without_response_size=20)
+        client.services = types.SimpleNamespace(get_characteristic=lambda _:char)
+        async def write(char, data, response):
+            writes.append((data, response))
+        client.write_gatt_char = write
+        with patch.object(gui, "BleakClient", return_value=client), patch.object(gui, "login", side_effect=AssertionError("unexpected cloud login")), patch.object(gui, "run_live", side_effect=AssertionError("unexpected cloud feed")):
+            asyncio.run(gui.local_ble_test(("a", "pulseox", "POX"), threading.Event(), lambda kind,value: messages.append(value), count=3, interval=0))
+        self.assertEqual([x[0]["hr"] for x in writes[:-1]], [80,81,82])
+        self.assertTrue(all(x[1] for x in writes))
+        self.assertEqual(writes[-1][0], {"type":"pulseox"})
+        client.disconnect.assert_awaited_once()
+        self.assertTrue(any("3/3 Schreibaufrufe" in m for m in messages))
+
+    def test_local_diagnostic_stops_on_write_failure(self):
+        messages = []
+        client = types.SimpleNamespace(is_connected=True, connect=AsyncMock(), disconnect=AsyncMock())
+        char = types.SimpleNamespace(properties=["write"], max_write_without_response_size=20)
+        client.services = types.SimpleNamespace(get_characteristic=lambda _:char)
+        client.write_gatt_char = AsyncMock(side_effect=TimeoutError())
+        with patch.object(gui, "BleakClient", return_value=client):
+            asyncio.run(gui.local_ble_test(("a", "pulseox", "POX"), threading.Event(), lambda kind,value: messages.append(value), count=3, interval=0))
+        self.assertTrue(any("Test 1/3 fehlgeschlagen" in m for m in messages))
+        self.assertTrue(any("0/3 Schreibaufrufe" in m for m in messages))
+        client.write_gatt_char.assert_awaited_once()
+        client.disconnect.assert_awaited_once()
+
     def test_device_selection(self):
         found = [("a", "pulseox", "A"), ("b", "pulseox", "B"), ("c", "thermometer", "C")]
         self.assertEqual(len(gui.select_devices(found, [0, 2])), 2)
