@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 import preferences
 from transport import GattWriter, diagnostic_error
+from room_feed import run_live
 import tkinter as tk
 from tkinter import ttk
 
@@ -52,52 +53,9 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
             emit("log", name + " verbunden.")
             stage = "BLE-GATT-Charakteristik: " + name
             writers[kind] = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message))
-        ws_url = origin.replace("https://", "wss://").replace("http://", "ws://") + f"/api/room/{room}/socket"
-        stage = "Cloud-Live-Kanal (WebSocket)"
-        emit("log", "Öffne Cloud-Live-Kanal …")
-        async with connect(ws_url, origin=origin, additional_headers={"Cookie": cookie},
-                           ping_interval=10, ping_timeout=5, open_timeout=10, max_size=131072) as ws:
-            emit("log", "Cloud-Live-Kanal verbunden.")
-            emit("state", "Verbunden – warte auf Training")
-            snapshot, received, last_phase = None, 0, None
-            initial_deadline = time.monotonic() + 10
-            while not stop.is_set() and time.monotonic() < deadline:
-                stage = "Cloud-Live-Kanal (Empfang)"
-                try:
-                    raw = await asyncio.wait_for(ws.recv(), timeout=.25)
-                    b = json.loads(raw)
-                    if b.get("type") == "state":
-                        s = b["data"]
-                        if s.get("audience") != "ble":
-                            raise RuntimeError("Unerwartete Raum-Berechtigung")
-                        first_snapshot = snapshot is None
-                        snapshot, received = s, time.monotonic()
-                        if first_snapshot:
-                            emit("log", "Raumzustand empfangen.")
-                except asyncio.TimeoutError:
-                    pass
-                # Wait for the authenticated initial room state before sending.
-                if snapshot is None:
-                    if time.monotonic() >= initial_deadline:
-                        raise TimeoutError("Kein initialer Raumzustand")
-                    await asyncio.sleep(.2)
-                    continue
-                stage = "Cloud-Raumzustand auswerten"
-                dt = (time.monotonic() - received) * 1000
-                vals = values_at(snapshot, dt)
-                phase = (snapshot or {}).get("phase", "idle")
-                if phase != last_phase:
-                    emit("state", {"running": "Verbunden – Training läuft", "paused": "Verbunden – Training pausiert",
-                                   "stopped": "Verbunden – Training beendet", "idle": "Verbunden – warte auf Training"}.get(phase, "Verbunden"))
-                    last_phase = phase
-                for kind, writer in writers.items():
-                    stage = "BLE-Wertübertragung: " + writer.name
-                    wire = protocol.wire({"type": kind, **{k: vals.get(k) for k in FIELDS[kind]}})
-                    await writer.send(wire)
-                stage = "Cloud-Live-Kanal"
-                await asyncio.sleep(.2)
-            if not stop.is_set():
-                emit("log", "Vier-Stunden-Zugang abgelaufen. Bitte erneut verbinden.")
+        stage = "Live-Übertragung"
+        emit("log", "Öffne Cloud-Live-Kanal und HTTPS-Abgleich …")
+        await run_live(origin, room, cookie, deadline, stop, writers, FIELDS, protocol.wire, values_at, connect, emit)
     except Exception as exc:
         emit("log", stage + ": " + diagnostic_error(exc))
         raise
@@ -165,7 +123,7 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung – BLE Connector · 1.1")
+        root.title("RS-Ausbildung – BLE Connector · 1.2")
         root.geometry("720x640")
         root.minsize(600, 560)
         self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
@@ -332,6 +290,9 @@ class Panel:
             elif kind == "log":
                 self.output.configure(state="normal")
                 self.output.insert(tk.END, value + "\n")
+                lines = int(self.output.index("end-1c").split(".")[0])
+                if lines > 300:
+                    self.output.delete("1.0", f"{lines-300}.0")
                 self.output.see(tk.END)
                 self.output.configure(state="disabled")
             elif kind == "done":

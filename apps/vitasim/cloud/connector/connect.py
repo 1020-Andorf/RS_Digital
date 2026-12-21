@@ -1,11 +1,12 @@
 """VitaSim Cloud pilot: authorized room feed to local ESP32 training simulators."""
-import asyncio, json, ssl, time, sys, getpass, urllib.request, urllib.parse, urllib.error
+import asyncio, json, ssl, time, sys, getpass, urllib.request, urllib.parse, urllib.error, threading
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"pi"/"ble"))
 import ble_bridge as protocol
 from bleak import BleakClient,BleakScanner
 from websockets.asyncio.client import connect
 from transport import GattWriter, diagnostic_error
+from room_feed import run_live
 
 DEFAULT_URL = "https://rs-digital-platform.simon-halas-sh.workers.dev"
 
@@ -115,24 +116,9 @@ async def main():
             await asyncio.wait_for(client.connect(),timeout=20)
             print(f"{name} verbunden")
             writers[kind]=GattWriter(client,protocol.WRITE_UUID,name,print)
-        ws_url=origin.replace("https://","wss://").replace("http://","ws://")+f"/api/room/{room}/socket"
-        async with connect(ws_url,origin=origin,additional_headers={"Cookie":cookie},ping_interval=10,ping_timeout=5,open_timeout=10,max_size=131072) as ws:
-            print("Live-Kanal verbunden. Strg+C beendet und trennt alle Geräte.")
-            snapshot=None; received=0
-            while time.monotonic()<deadline:
-                try:
-                    raw=await asyncio.wait_for(ws.recv(),timeout=.25)
-                    b=json.loads(raw)
-                    if b.get("type")=="state":snapshot=b["data"];received=time.monotonic()
-                except asyncio.TimeoutError:pass
-                if snapshot is None:
-                    await asyncio.sleep(.2);continue
-                if snapshot.get("audience")!="ble":raise ValueError("Unerwartete Raum-Berechtigung")
-                vals=values_at(snapshot,(time.monotonic()-received)*1000)
-                for kind,writer in writers.items():
-                    payload={"type":kind,**{k:vals.get(k) for k in FIELDS[kind]}}
-                    await writer.send(protocol.wire(payload))
-                await asyncio.sleep(.2)
+        print("Cloud-Live-Kanal und HTTPS-Abgleich starten. Strg+C beendet die Verbindung.")
+        await run_live(origin,room,cookie,deadline,threading.Event(),writers,FIELDS,protocol.wire,values_at,connect,
+                       lambda kind,message:print(message))
     finally:
         for kind,client in clients.items():
             try:

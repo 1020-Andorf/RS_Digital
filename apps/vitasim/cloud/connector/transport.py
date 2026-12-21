@@ -61,6 +61,9 @@ class GattWriter:
         first = self.last is None
         try:
             await asyncio.wait_for(self.client.write_gatt_char(self.characteristic, wire, response=response), timeout=timeout)
+        except asyncio.CancelledError:
+            self.failed = True
+            raise
         except Exception as exc:
             self.failed = True
             mode = "mit" if response else "ohne"

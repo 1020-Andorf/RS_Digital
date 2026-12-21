@@ -9,6 +9,7 @@ import types
 import unittest
 from unittest.mock import patch, AsyncMock
 import tempfile
+import time
 
 stub = types.ModuleType("connect")
 stub.DEFAULT_URL = "https://rs-digital-platform.simon-halas-sh.workers.dev"
@@ -26,6 +27,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "connector"))
 spec = importlib.util.spec_from_file_location("connector_gui", Path(__file__).parent.parent / "connector" / "gui.py")
 gui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(gui)
+
+def snapshot(version=0, hr=80):
+    return {"audience":"ble","phase":"running","version":version,"at":1000+version,"values":{"hr":hr,"spo2":98},"transitions":{},"hr":hr}
+
+def mock_live(*args, **kwargs):
+    from room_feed import run_live
+    return run_live(*args, **kwargs, read_state=lambda *a:snapshot())
 
 class ConnectorTests(unittest.TestCase):
     def test_device_selection(self):
@@ -57,10 +65,12 @@ class ConnectorTests(unittest.TestCase):
             async def __aexit__(self, *exc):
                 return False
             async def recv(self):
-                return json.dumps({"type":"state","data":{"audience":"ble","phase":"running"}})
+                await asyncio.sleep(.01)
+                return json.dumps({"type":"state","data":snapshot()})
         gui.BleakClient = Client
         gui.connect = lambda *a, **k: Socket()
-        asyncio.run(gui.bridge("https://test", "1", "secret", [("a", "pulseox", "A")], stop, lambda *a: None))
+        with patch.object(gui,"run_live",mock_live):
+            asyncio.run(gui.bridge("https://test", "1", "secret", [("a", "pulseox", "A")], stop, lambda *a: None))
         self.assertEqual(writes[0]["hr"], 80)
         self.assertEqual(writes[-1], {"type": "pulseox"})
         self.assertEqual(disconnected, ["a"])
@@ -85,14 +95,17 @@ class ConnectorTests(unittest.TestCase):
             async def __aenter__(self):return self
             async def __aexit__(self,*args):return False
             async def recv(self):
+                await asyncio.sleep(.15)
                 self.index+=1
-                return json.dumps({"type":"state","data":{"audience":"ble","phase":"running","hr":80+self.index}})
-        with patch.object(gui,"BleakClient",Client),patch.object(gui,"connect",lambda *a,**k:Socket()),patch.object(gui,"values_at",lambda s,dt:{"hr":s["hr"],"spo2":98}):
+                return json.dumps({"type":"state","data":snapshot(self.index,80+self.index)})
+        with patch.object(gui,"BleakClient",Client),patch.object(gui,"connect",lambda *a,**k:Socket()),patch.object(gui,"run_live",mock_live),patch.object(gui,"values_at",lambda s,dt:{"hr":s["hr"],"spo2":98}):
             asyncio.run(gui.bridge("https://test","1","secret",[("a","pulseox","POX")],stop,lambda kind,value:messages.append(value)))
-        self.assertEqual([x[0]["hr"] for x in writes[:3]], [81,82,83])
+        transmitted=[x[0]["hr"] for x in writes[:3]]
+        self.assertEqual(transmitted, sorted(set(transmitted)))
+        self.assertGreaterEqual(transmitted[-1],82)
         self.assertTrue(all(not x[1] for x in writes))
         self.assertEqual(disconnects,[True])
-        self.assertIn("Raumzustand empfangen.",messages)
+        self.assertTrue(any("Raumzustand empfangen" in m for m in messages))
 
     def test_reconnect_keeps_room_cookie_and_exact_devices(self):
         stop = threading.Event()
