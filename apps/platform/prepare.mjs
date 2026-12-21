@@ -10,12 +10,13 @@ cpSync(join(root,"public"),out,{recursive:true});
 const copy=(from,to)=>{mkdirSync(dirname(to),{recursive:true});cpSync(from,to,{recursive:true});};
 const nav=(current,file)=>{
  const item=(key,href,label,extra="")=>`<a href="${href}"${extra}${current===key?' aria-current="page"':''}>${label}</a>`;
- return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><span data-rs-account hidden></span><a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></nav>`;
+ return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><span data-rs-account hidden></span>${item("admin","/verwaltung/","Verwaltung"," data-rs-admin hidden")}<a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></nav>`;
 };
 function withNav(file,current,change=x=>x){
  let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)));writeFileSync(file,s);
 }
 withNav(join(out,"index.html"),"home");
+withNav(join(out,"verwaltung/index.html"),"admin");
 const vs=join(apps,"vitasim/cloud/public");
 for(const name of ["index.html","app.js","style.css","training-panel.js"])copy(join(vs,name),join(out,"vitasim",name));
 copy(join(vs,"training"),join(out,"training"));

@@ -49,6 +49,6 @@ node scripts/remote-ble-test.js
 
 Tests verwenden Mocks; echtes Windows-BLE und alle vier Geräte, Netzwerkunterbrechung,
 Latenz und den längeren Parallelbetrieb bitte separat testen.
-Kein fertiges .exe: der Connector wird zunächst als Python-Skript gestartet.
+Für den zentralen Cloud-Connector kann GitHub Actions eine eigenständige Windows-EXE bauen (siehe apps/platform/README.md). Der alte lokale Pi-Connector bleibt davon unberührt.
 Die beiden anderen Webapps sowie Rollen, Login und Raumtrennung folgen nach
 Bereitstellung der Quelldateien und Festlegung des Zielbetriebs.

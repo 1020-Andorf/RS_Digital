@@ -10,6 +10,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "cloud/connector"))
 modules = {
     "ble_bridge": types.ModuleType("ble_bridge"),
     "bleak": types.SimpleNamespace(BleakClient=None, BleakScanner=None),
@@ -36,7 +37,7 @@ class CloudConnectorLoginTests(unittest.TestCase):
             self.assertEqual(connector.login(connector.DEFAULT_URL, "2", " "+code+" "), "vs_cloud_room_2=mock")
             req = opener.return_value.open.call_args.args[0]
             self.assertEqual(req.full_url, connector.DEFAULT_URL + "/api/room/2/login")
-            self.assertEqual(req.get_header("User-agent"), "VitaSim-Connector/1.0")
+            self.assertEqual(req.get_header("User-agent"), "VitaSim-Connector/2.0")
             self.assertEqual(json.loads(req.data), {"role":"ble","code":code})
             self.assertIn("rs-digital-platform", connector.DEFAULT_URL)
 

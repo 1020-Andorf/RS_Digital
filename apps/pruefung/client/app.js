@@ -74,12 +74,11 @@ async function archiveSession(id){
  try{await api(`/api/sessions/${id}/archive`,'POST',{confirm:'ARCHIVIEREN'});await loadSessions();notice('Termin archiviert. Daten bleiben für die Nachvollziehbarkeit gespeichert.')}catch(e){notice(e.message)}
 }
 function changeHomeTab(which){
- for(const [tabId,panelId] of [['appointments','homeAppointments'],['sessions','homeSessions'],['catalog','homeCatalog'],['users','homeUsers'],['archive','homeArchive']]){
+ for(const [tabId,panelId] of [['appointments','homeAppointments'],['archive','homeArchive']]){
   $(panelId).hidden=which!==tabId;
   document.querySelector(`[data-home-tab="${tabId}"]`)?.classList.toggle('active',which===tabId);
  }
  if(which==='archive')loadArchive().catch(e=>notice(e.message));
- if(which==='users')showUsers().catch(e=>notice(e.message));
 }
 async function loadArchive(){if(!isAdmin())return;const data=await api('/api/sessions/archived');
  $('archivedSessions').innerHTML=data.sessions.map(x=>`<div class="report-entry"><div><strong>${esc(x.title)}</strong><span class="meta">${esc(x.exam_date)} · ${esc(x.venue)} · archiviert</span></div><button data-archived="${esc(x.id)}" type="button">Protokolle anzeigen</button></div>`).join('')||'<p>Keine archivierten Termine.</p>';
@@ -336,49 +335,6 @@ async function showDrawing(){if(!drawCandidate)return;
  }catch(e){notice(e.message)}};
  const ready=$('markReady');if(ready)ready.onclick=async()=>{try{await api(`/api/attempts/${id}/preparation/ready`,'POST',{status:'ready'});notice('Prüfling für Kommission freigegeben.');await reload();await showDrawing()}catch(e){notice(e.message)}};
 }
-async function showUsers(){
- if(!isAdmin())return;
- try{
-  const users=(await api('/api/users')).users;
-  $('usersList').innerHTML=users.map(u=>`<div class="rowitem"><div><strong>${esc(u.display_name)}</strong><p class="meta">${esc(u.email)} · <strong>${u.role==='admin'?'Dauerhafter Administrator':'Standardbenutzer'}</strong> · Kürzel: ${esc(u.initials)}</p></div><div class="user-actions"><button type="button" data-edit-initials="${esc(u.id)}" class="secondary-button">Kürzel ändern</button><button data-user-id="${esc(u.id)}" data-enabled="${u.active?1:0}" ${u.id===me.id?'disabled':''}>${u.active?'Sperren':'Aktivieren'}</button>${u.id!==me.id&&u.active?`<button type="button" data-permanent-admin="${esc(u.id)}" data-admin-enabled="${u.role==='admin'?'1':'0'}" class="${u.role==='admin'?'secondary-button':''}">${u.role==='admin'?'Adminrechte entziehen':'Dauerhaft als Admin freigeben'}</button>`:''}${u.id!==me.id?`<button type="button" data-delete-user="${esc(u.id)}" class="danger-button">Löschen</button>`:''}</div></div>`).join('');
-  $('usersList').querySelectorAll('[data-user-id]').forEach(b=>b.onclick=async()=>{try{await api(`/api/users/${b.dataset.userId}/active`,'PUT',{active:b.dataset.enabled!=='1'});await showUsers()}catch(e){notice(e.message)}});
-  $('usersList').querySelectorAll('[data-edit-initials]').forEach(b=>b.onclick=async()=>{
-   const subject=users.find(x=>x.id===b.dataset.editInitials);if(!subject)return;
-   const initials=await askPrompt(`Neues Kürzel für ${subject.display_name} (${subject.email}) eingeben.\nBisheriges Kürzel: ${subject.initials}\n\n1–12 Zeichen:`);
-   if(initials===null)return;
-   try{await api(`/api/users/${subject.id}/initials`,'PUT',{initials:initials.trim()});notice('Kürzel geändert.');await showUsers()}catch(e){notice(e.message)}
-  });
-  $('usersList').querySelectorAll('[data-delete-user]').forEach(b=>b.onclick=async()=>{
-   const subject=users.find(x=>x.id===b.dataset.deleteUser);if(!subject)return;
-   if(!await askConfirm(`Benutzer ${subject.display_name} (${subject.email}) wirklich entfernen?\n\nDer Login wird dauerhaft gesperrt, die Person verschwindet aus der Benutzerliste. Historische Prüfungs- und Audit-Daten bleiben aus Nachweisgründen bestehen.\n\nDie Freigabe in Cloudflare Access sollte gegebenenfalls ebenfalls entfernt werden.`,{danger:true}))return;
-   b.disabled=true;
-   try{await api(`/api/users/${subject.id}/delete`,'DELETE',{confirm:'BENUTZER LÖSCHEN'});notice('Benutzer entfernt.');await showUsers()}catch(e){notice(e.message);b.disabled=false}
-  });
-  $('usersList').querySelectorAll('[data-permanent-admin]').forEach(b=>b.onclick=async()=>{
-   const enabling=b.dataset.adminEnabled!=='1';const subject=users.find(x=>x.id===b.dataset.permanentAdmin);
-   const message=enabling?`Soll ${subject?.display_name} (${subject?.email}) DAUERHAFT Administrator werden? Die Person erhält nach ihrer E-Mail-Einmalcode-Anmeldung globalen Verwaltungszugriff auf alle Termine und Benutzer. Nur fortfahren, wenn du die E-Mail-Adresse geprüft hast.`:`Administratorrechte von ${subject?.display_name} dauerhaft entziehen?`;
-   if(!await askConfirm(message,{danger:true}))return;
-   b.disabled=true;
-   try{await api(`/api/users/${b.dataset.permanentAdmin}/permanent-admin`,'PUT',{enabled:enabling,confirm:enabling?'ADMIN FREIGEBEN':'ADMIN ENTZIEHEN'});notice(enabling?'Dauerhafte Administratorrechte freigegeben.':'Administratorrechte entzogen.');await showUsers()}catch(e){notice(e.message);b.disabled=false}
-  });
- }catch(e){notice(e.message)}
-}
-async function createUser(){
- const button=$('addUser'), feedback=$('userCreateStatus');
- const report=(message,isError=false)=>{if(feedback){feedback.textContent=message;feedback.style.color=isError?'#b42318':'#176b47';}else notice(message);};
- const data={email:$('userEmail')?.value.trim().toLowerCase()||'',display_name:$('userName')?.value.trim()||'',initials:$('userInitials')?.value.trim()||''};
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)){report('Bitte eine gültige E-Mail-Adresse eintragen.',true);return;}
- if(data.display_name.length<2||data.display_name.length>100){report('Bitte den Namen (2–100 Zeichen) eintragen.',true);return;}
- if(!data.initials||data.initials.length>12){report('Bitte ein Kürzel mit 1–12 Zeichen eintragen.',true);return;}
- button.disabled=true;report('Benutzer wird angelegt …');
- try{
-  await api('/api/users','POST',data);
-  await showUsers();
-  report('Benutzer erfolgreich angelegt. Zusätzlich die E-Mail in der Cloudflare-Access-Allow-Regel freigeben.');
-  $('userEmail').value='';$('userName').value='';$('userInitials').value='';
- }catch(e){report('Benutzer konnte nicht angelegt werden: '+e.message,true)}
- finally{button.disabled=false}
-}
 const fields=[['first_name','Vorname'],['last_name','Nachname'],['birth_date','Geburtsdatum (JJJJ-MM-TT)'],['personnel_no','Personalnummer'],['street_address','Adresse'],['postal_code','PLZ'],['city','Ort'],['social_insurance_no','SVNr'],['email','E-Mail-Adresse']];
 function fillPerson(){const a=adminCandidates.find(x=>x.attempt_id===$('adminCandidate').value);$('personFields').innerHTML=fields.map(([key,title])=>`<label>${title}<input data-person="${key}" value="${esc(a?.[key]||'')}" ${key==='birth_date'?'placeholder="JJJJ-MM-TT"':''}></label>`).join('')}
 function personData(){return Object.fromEntries(fields.map(([key])=>[key,document.querySelector(`[data-person="${key}"]`).value.trim()]))}
@@ -505,10 +461,33 @@ async function loadMailRecipients(){
  };
  }catch(e){notice(e.message)}
 }
+function setupHomeDialogs(){
+ const sessionDialog=$('sessionDialog'),catalogDialog=$('catalogDialog');
+ const status=(id,message='',error=false)=>{const el=$(id);el.textContent=message;el.classList.toggle('error',error)};
+ const busy=(dialog,value)=>{dialog.dataset.busy=String(value);dialog.querySelectorAll('button,input').forEach(el=>el.disabled=value)};
+ for(const dialog of [sessionDialog,catalogDialog]){
+  dialog.addEventListener('cancel',e=>{if(dialog.dataset.busy==='true')e.preventDefault()});
+  dialog.querySelector('[data-close-dialog]').onclick=()=>dialog.close();
+ }
+ $('manageSessions').onclick=()=>{if(!isAdmin())return;$('createSession').reset();status('sessionStatus');sessionDialog.showModal()};
+ $('manageCatalog').onclick=async()=>{if(!isAdmin())return;$('globalCatalog').reset();status('catalogStatus','Katalogstatus wird geladen …');catalogDialog.showModal();busy(catalogDialog,true);try{const result=await api('/api/question-catalog/status');status('catalogStatus',result.count?result.count+' Fragen vorhanden. Ein bestehender Katalog ist vor unversioniertem Überschreiben geschützt.':'Noch kein Fragenkatalog vorhanden.')}catch(e){status('catalogStatus',e.message,true)}finally{busy(catalogDialog,false)}};
+ $('createSession').onsubmit=async e=>{
+  e.preventDefault();if(!isAdmin()||sessionDialog.dataset.busy==='true')return;
+  const title=$('newTitle').value.trim(),venue=$('newVenue').value.trim(),exam_date=$('newDate').value;
+  if(!title||!venue||!exam_date){status('sessionStatus','Bitte alle Felder ausfüllen.',true);return}
+  busy(sessionDialog,true);status('sessionStatus','Termin wird angelegt …');
+  try{await api('/api/sessions','POST',{title,exam_date,venue});sessionDialog.close();changeHomeTab('appointments');$('yearFilter').value='all';$('sessionSearch').value='';try{await loadSessions();notice('Prüfungstermin angelegt')}catch{notice('Termin angelegt. Liste konnte nicht aktualisiert werden.')}}catch(e){status('sessionStatus',e.message,true)}finally{busy(sessionDialog,false)}
+ };
+ $('globalCatalog').onsubmit=async e=>{
+  e.preventDefault();if(!isAdmin()||catalogDialog.dataset.busy==='true')return;busy(catalogDialog,true);status('catalogStatus','Katalog wird geprüft …');
+  try{const file=$('catalogFile').files[0];if(!file)throw Error('JSON-Export auswählen');if(file.size>800000)throw Error('Maximal 800 KB JSON');const data=JSON.parse(await file.text());const result=await api('/api/question-catalog/import','POST',data);$('catalogFile').value='';status('catalogStatus',result.count+' Fragen importiert.');notice('Katalog übernommen.')}catch(e){status('catalogStatus',e.message,true)}finally{busy(catalogDialog,false)}
+ };
+}
+
 async function init(){try{baseMe=me=(await api('/api/me')).user;$('who').textContent=`${me.display_name} · ${me.role}`;await loadSessions()}catch(e){notice('Anmeldung fehlgeschlagen: '+e.message);return}
-document.querySelectorAll('[data-home-tab]').forEach(b=>b.onclick=()=>changeHomeTab(b.dataset.homeTab));$('manageSessions').onclick=()=>changeHomeTab('sessions');$('manageCatalog').onclick=()=>changeHomeTab('catalog');$('yearFilter').onchange=showSessions;$('sessionSearch').oninput=showSessions;
+document.querySelectorAll('[data-home-tab]').forEach(b=>b.onclick=()=>changeHomeTab(b.dataset.homeTab));setupHomeDialogs();$('yearFilter').onchange=showSessions;$('sessionSearch').oninput=showSessions;
  
- $('addSession').onclick=async()=>{try{await api('/api/sessions','POST',{title:$('newTitle').value,exam_date:$('newDate').value,venue:$('newVenue').value});await loadSessions();notice('Prüfungstermin angelegt')}catch(e){notice(e.message)}};
+
 $('back').onclick=()=>{changeHomeTab('appointments');session=null;me=baseMe;$('who').textContent=`${me.display_name} · ${me.role}`;$('workspace').hidden=true;$('home').hidden=false;$('context').textContent='Prüfungstermine';loadSessions()};$('search').oninput=showOverview;$('reportSearch').oninput=showReports;$('negativeOnly').onchange=showOverview;
 $('commissionCandidate').onchange=()=>{commissionVerifiedId='';showCommission().catch(e=>notice(e.message))};$('adminCandidate').onchange=fillPerson;
 document.querySelectorAll('#stationBody1,#stationBody2').forEach(root=>{
@@ -519,9 +498,8 @@ document.querySelectorAll('#stationBody1,#stationBody2').forEach(root=>{
  });
  root.addEventListener('change',e=>{if(e.target.matches('[name=ko]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 });
-$('addUser').onclick=createUser;
  $('saveAssignment').onclick=saveAssignment; $('loadCorrection').onclick=loadCorrection; $('openGradeRevision').onclick=reopenGradeRevision; $('refreshMail').onclick=loadMailRecipients;$('savePerson').onclick=savePerson;$('addPerson').onclick=addPerson;$('removePerson').onclick=removePerson;$('file').onchange=fileSelected;$('doImport').onclick=doImport;
-$('catalogStatus').textContent='Zentraler Fragenkatalog; unabhängig vom Prüfungstermin (SQL-Import aus V1.4).';$('catalogImport').onclick=async()=>{try{const f=$('catalogFile').files[0];if(!f)throw Error('JSON-Export auswählen');if(f.size>800000)throw Error('Maximal 800 KB JSON');const j=JSON.parse(await f.text());const out=await api('/api/question-catalog/import','POST',j);$('catalogStatus').textContent=`${out.count} Fragen importiert`;notice('Katalog übernommen. Fachbereiche werden anhand der Originalnummern geprüft.')}catch(e){notice(e.message)}};$('oneQr').onclick=oneQr;$('allQr').onclick=allQr;
+$('oneQr').onclick=oneQr;$('allQr').onclick=allQr;
 
 }init();
 setInterval(async()=>{if(document.hidden)return;try{if(!session){if(!$('homeAppointments').hidden){sessions=(await api('/api/sessions')).sessions;showSessions();}}else if(!(canObserve()&&!isAdmin()&&me.role==='reader')){const currentSession=session.id;const updated=await api(`/api/sessions/${currentSession}/attempts`);if(session?.id!==currentSession)return;attempts=updated.attempts;if(tab==='overview')showOverview();if(tab==='reports')showReports();}const e=$('lastSync');if(e)e.textContent='Zuletzt aktualisiert '+new Date().toLocaleTimeString('de-AT');}catch{const e=$('lastSync');if(e)e.textContent='Verbindung prüfen';}},15000);

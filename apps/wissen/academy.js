@@ -184,6 +184,17 @@
     function recordCard(r){return `<article class="ac-record ac-learning-record"><a class="ac-record-link" href="${esc(knowledgeUrl(r.chapter,r.store,r.x.id))}"><span class="ac-record-icon ac-chapter-${r.chapter}">${icon(r.kind==='Lerneinheit'?'brain':'book')}</span><span class="ac-record-copy">${isArchived(r.x)||r.draft?`<span class="ac-record-status">${isArchived(r.x)?'Archiviert':'Entwurf'}</span>`:''}<strong>${esc(learningTitle(r))}</strong></span>${icon('arrow')}</a>${editButton('edit-learning',r.store+':'+r.x.id)}</article>`;}
     const backLink=href=>`<a class="ac-back" href="${esc(href)}" aria-label="Zurück" title="Zurück">${icon('back')}</a>`;
     const learnNav=()=>`<nav class="ac-library-nav">${backLink('index.html')}</nav>`;
+    // Move the existing, route-specific back link beside the page title.
+    function alignBackWithHeading(){
+      const page=content();
+      const back=$(':scope > .ac-back, :scope > .ac-library-nav > .ac-back',page);
+      const title=$(':scope > .ac-page-heading > h1, :scope > .ac-chapter-banner h2, :scope > .ac-article-head > h1, :scope > .ac-literature-detail > h1',page);
+      if(!back||!title)return;
+      const nav=back.closest('.ac-library-nav');
+      const row=document.createElement('div');row.className='ac-title-row';
+      title.before(row);row.append(back,title);
+      if(nav&&!nav.children.length)nav.remove();
+    }
     function chapterNav(active){const main=chapters.slice(0,5);return `<nav class="ac-chapters" aria-label="Lernkapitel">${main.map(([id,en,de])=>`<a class="ac-chapter ac-chapter-${id}${id===active?' is-active':''}" href="${knowledgeUrl(id)}"${id===active?' aria-current="page"':''}><span class="ac-letter">${id}</span><strong>${esc(en)}</strong>${icon('arrow')}</a>`).join('')}<a class="ac-chapter ac-chapter-X" href="${literatureUrl()}"><span class="ac-letter">${icon('book')}</span><strong>Literatursammlung</strong>${icon('arrow')}</a></nav>`;}
     function extraNav(){return `<section class="ac-extra-categories"><div class="ac-toolbar">${section('Weitere Lernkapitel')}${addButton('add-chapter','Kategorie hinzufügen')}</div><div class="ac-extra-grid">${chapters.slice(6).concat([chapters[5]]).map(([id,en])=>`<a class="ac-extra-tile" href="${knowledgeUrl(id)}">${icon(id==='R'?'monitor':id==='CRM'?'brain':'book')}<strong>${esc(en)}</strong>${icon('arrow')}</a>`).join('')}</div></section>`;}
     async function home(){
@@ -261,7 +272,7 @@
     const refMatch=(ref,r)=>ref.type===r.store&&String(ref.id)===String(r.x.id);
     const litChapters=r=>{const explicit=list(r.x.academyChapters);if(explicit.length)return explicit;const linked=knowledgeRecords(currentData).filter(k=>list(k.x.related).some(ref=>refMatch(ref,r))||list(r.x.related).some(ref=>refMatch(ref,k))).map(k=>k.chapter);return linked.length?[...new Set(linked)]:[moduleChapter(r.x)];};
     const litCard=r=>`<article class="ac-record"><a class="ac-record-link" href="${literatureUrl(r.store==='articles'?'articles':'guidelines',r.x.id)}"><span class="ac-record-icon">${icon('book')}</span><span class="ac-record-copy">${isArchived(r.x)||isDraft(r.x,r.store)?`<span class="ac-record-status">${isArchived(r.x)?'Archiviert':'Entwurf'}</span>`:''}<strong>${esc(r.x.title)}</strong><small>${esc(plain(r.x.why||r.x.explanation||r.x.authors||'').slice(0,150))}</small></span>${icon('arrow')}</a>${editButton(r.store==='articles'?'edit-literature':'edit-guideline',r.x.id)}</article>`;
-    function recentBlock(records){const rows=[...records.filter(r=>!r.draft&&!isArchived(r.x)),...litRows().filter(r=>!isDraft(r.x,r.store)&&!isArchived(r.x))].filter(r=>r.x.publishedAt).sort((a,b)=>String(b.x.publishedAt).localeCompare(String(a.x.publishedAt))).slice(0,5);return `<section>${section('Neu in der Bibliothek','Zuletzt veröffentlichte Beiträge')}<div class="ac-stack">${rows.map(r=>r.chapter?recordCard(r):litCard(r)).join('')||empty('Neue Veröffentlichungen erscheinen automatisch hier.')}</div></section>`;}
+    function recentBlock(records){const rows=[...records.filter(r=>!r.draft&&!isArchived(r.x)),...litRows().filter(r=>!isDraft(r.x,r.store)&&!isArchived(r.x))].filter(r=>r.x.publishedAt).sort((a,b)=>String(b.x.publishedAt).localeCompare(String(a.x.publishedAt))).slice(0,5);return `<section class="ac-recent-section">${section('Neu in der Bibliothek','Zuletzt veröffentlichte Beiträge')}<div class="ac-stack">${rows.map(r=>r.chapter?recordCard(r):litCard(r)).join('')||empty('Neue Veröffentlichungen erscheinen automatisch hier.')}</div></section>`;}
     async function knowledge(){
       shell('wissen');currentData=await load(['knowledgeModules','differential','algorithms','articles','literatureCategories','changes']);
       if(params.get('tab')==='literatur'){renderLiterature();updateStatus();return;}
@@ -503,7 +514,7 @@
       if(action==='add-guideline'||action==='edit-guideline')return guidelineEditor(id?existing('algorithms',id):null);
       if(action==='edit-categories')return categoryEditor();
     }
-    return {start:async active=>{try{if(active==='home')await home();else if(active==='practice')await practice();else if(active==='wissen')await knowledge();else if(active==='changes')await changes();}catch(e){console.error('OST Academy:',e);const out=content()||root;out.innerHTML=empty('Inhalte konnten nicht vollständig geladen werden. Bitte Seite neu laden.');updateStatus();}}};
+    return {start:async active=>{try{if(active==='home')await home();else if(active==='practice')await practice();else if(active==='wissen')await knowledge();else if(active==='changes')await changes();alignBackWithHeading();}catch(e){console.error('OST Academy:',e);const out=content()||root;out.innerHTML=empty('Inhalte konnten nicht vollständig geladen werden. Bitte Seite neu laden.');updateStatus();}}};
   }
   window.OSTAcademy={start:(ctx,active)=>create(ctx).start(active)};
 })();

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verwaltung | RS-Ausbildung</title><link rel="stylesheet" href="/verwaltung/admin.css"><script defer src="/verwaltung/admin.js"></script></head>
+<body>
+<main class="admin-shell">
+  <header class="admin-heading"><a class="back" href="/" aria-label="Zur Übersicht">←</a><h1>Plattformverwaltung</h1></header>
+  <p id="status" role="status" aria-live="polite">Benutzer werden geladen …</p>
+  <div class="admin-grid" id="adminContent" hidden>
+    <section class="panel create-panel" aria-labelledby="createTitle">
+      <h2 id="createTitle">Benutzer hinzufügen</h2>
+      <form id="createUser">
+        <label>E-Mail <input type="email" name="email" autocomplete="off" placeholder="name@beispiel.at" maxlength="254" required></label>
+        <label>Name <input name="display_name" autocomplete="off" minlength="2" maxlength="100" required></label>
+        <label>Kürzel <input name="initials" autocomplete="off" maxlength="12" required></label>
+        <button class="primary" type="submit">Benutzer hinzufügen</button>
+      </form>
+      <aside class="notice"><strong>Cloudflare Access</strong><p>Die E-Mail-Adresse anschließend manuell in der bestehenden Allow-Policy freigeben. Die Freigabe eines Prüfungstermins erfolgt in der Digitalen RS Prüfung.</p><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare-Dashboard öffnen ↗</a></aside>
+    </section>
+    <section class="panel users-panel" aria-labelledby="usersTitle">
+      <div class="section-title"><h2 id="usersTitle">Benutzerverwaltung</h2><span id="userCount" class="count"></span></div>
+      <div class="filters"><label><span class="sr-only">Benutzer suchen</span><input id="search" type="search" placeholder="Name, E-Mail oder Kürzel suchen …"></label><label><span class="sr-only">Kontostatus</span><select id="filter"><option value="all">Alle Benutzer</option><option value="active">Aktiv</option><option value="inactive">Gesperrt</option><option value="admin">Administratoren</option></select></label></div>
+      <p class="hint">Prüferfunktionen werden weiterhin je Termin zugewiesen. Redaktionsfreigaben sind davon unabhängig.</p>
+      <div id="users" class="user-list"></div>
+    </section>
+  </div>
+  <dialog id="actionDialog" aria-labelledby="actionTitle" aria-describedby="actionDescription">
+    <form method="dialog" id="actionForm"><h2 id="actionTitle"></h2><p id="actionDescription"></p><label id="initialsLabel" hidden>Neues Kürzel<input id="initials" maxlength="12" autocomplete="off"></label><div class="dialog-actions"><button value="cancel" type="submit" formnovalidate>Abbrechen</button><button id="actionConfirm" class="primary" value="confirm" type="submit">Bestätigen</button></div></form>
+  </dialog>
+</main>
+</body></html>

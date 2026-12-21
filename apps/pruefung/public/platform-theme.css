@@ -16,3 +16,4 @@ body[data-rs-exam-page] .footnote{color:#60798b}
 body[data-rs-exam-page]:has(#workspace:not([hidden])) .exam-legacy-header{display:block!important;background:transparent;color:#12324a;max-width:1500px;margin:12px auto 0;padding:0 clamp(16px,3vw,34px)}
 body[data-rs-exam-page] .exam-legacy-header h1,body[data-rs-exam-page] .exam-legacy-header .account-actions{display:none!important}
 body[data-rs-exam-page] .exam-legacy-header #context{color:#12324a;font-size:clamp(20px,2vw,28px);font-weight:800;margin:0}
+body[data-rs-exam-page] .home-tabs .new-session-button{background:#147d70;color:#fff;border-color:#147d70}

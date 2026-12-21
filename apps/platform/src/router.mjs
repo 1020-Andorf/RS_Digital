@@ -104,7 +104,7 @@ async function account(req,env,identity,{login=false}={}){
  // Retain existing editorial authorization only, never a second exam user list.
  const editor=await env.DB.prepare("SELECT redaktion FROM platform_members WHERE email=? COLLATE NOCASE AND active=1 AND redaktion=1").bind(email).first();
  if(!user&&!editor)fail("Dieses Konto ist nicht freigeschaltet",403);
- return {email,name:user?.display_name||email,pruefung:!!user,redaktion:!!editor};
+ return {email,name:user?.display_name||email,pruefung:!!user,redaktion:!!editor,admin:user?.role==="admin"};
 }
 async function optionalAccount(req,env,identity){
  if(!cookie(req,loginCookie))return null;
@@ -126,7 +126,22 @@ export function createRouter({identity,exam,knowledge}){
    }
    if((p==="/account-status"||p==="/api/platform/me")&&req.method==="GET"){
     const m=await optionalAccount(req,env,identity);
-    return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion},wissenLive:!!env.WISSEN_DB});
+    return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion,admin:!!m?.admin},wissenLive:!!env.WISSEN_DB});
+   }
+   if(p==="/verwaltung"||p.startsWith("/verwaltung/")){
+    const m=await optionalAccount(req,env,identity);
+    const page=["/verwaltung","/verwaltung/","/verwaltung/index.html"].includes(p);
+    if(!m)return page?redirect("/login"):error("Anmeldung erforderlich",401);
+    if(!m.admin)return error("Administratorberechtigung erforderlich",403);
+    if(!["GET","HEAD"].includes(req.method))return error("Methode nicht erlaubt",405);
+    if(p==="/verwaltung")return redirect("/verwaltung/");
+    if(!page&&!["/verwaltung/admin.css","/verwaltung/admin.js"].includes(p))return error("Nicht gefunden",404);
+    return secureAsset(await env.ASSETS.fetch(pathRequest(req,page?"/verwaltung/index.html":p)));
+   }
+   // The existing user APIs also serve the exam assignment picker. All remain admin-only.
+   if(p==="/api/users"||p.startsWith("/api/users/")||p==="/pruefung/api/users"||p.startsWith("/pruefung/api/users/")){
+    const m=await optionalAccount(req,env,identity);
+    if(!m?.admin)return error("Administratorberechtigung erforderlich",m?403:401);
    }
    if(p==="/"&&u.searchParams.get("resume")==="control"&&validRoom(u.searchParams.get("room")))return redirect("/vitasim/"+u.search);
    if(p==="/vitasim")return redirect("/vitasim/");

@@ -2,7 +2,7 @@
 
 Live: https://rs-digital-platform.simon-halas-sh.workers.dev/
 
-Der Nutzer hat Portal, Wissen, Prüfung, VitaSim und die Datenmigration live bestätigt. BLE-Hardwaretest und GUI sind offen. Dieses Cleanup verändert weder UI-Design noch Datenbanken oder Zugangscodes.
+Der Nutzer hat Portal, Wissen, Prüfung, VitaSim und die Datenmigration live bestätigt. Windows-POX-V2 wurde live erfolgreich getestet; weitere Geräte und Gesamtfreigabe sind offen. Dieses Cleanup verändert weder UI-Design noch Datenbanken oder Zugangscodes.
 
 ## Einmalig: bestehende erfolgreiche Konfiguration übernehmen
 
@@ -67,3 +67,59 @@ Prüfung: Ein aktives Konto in app_users und eine zugelassene Access-E-Mail-Adre
 ## Praxisanleiter und Mehrgeräte-Training
 Praxisanleiter ist unter /praxisanleiter/ öffentlich, nutzt dieselbe Wissens-D1 und dieselbe Redaktion; alte /wissen/praxisanleiter.html-Links leiten mit Unterseitenparameter weiter. Übungschecklisten und guide bleiben in ihren bisherigen Sammlungen; Skilltraining nutzt skills, Ausbildungsliteratur wird aus vorhandenen Artikeln nach Themen gefiltert.
 Im Windows-Raum-PC apps/vitasim/START-CONNECTOR-WINDOWS.bat (Cloud-Weiterleitung) oder apps/vitasim/START-CONNECTOR-GUI-WINDOWS.bat starten (zentrale HTTPS-Origin, Raum 1/2, dessen langer BLE-Code, lokale Geräte auswählen). Das Tablet meldet sich mit dem kurzen Zahlencode im selben Raum an. Mehrere Steuergeräte empfangen denselben Raumzustand; die Notizansicht speichert freie Texte zentral und zeigt Maßnahmen und Notizen live. Sie ist eine Ansicht für den Ausbilder-Zugang, keine neue Berechtigungsrolle oder exklusive Steuerungsübergabe. Das bisherige persönliche Beobachtungsraster bleibt lokal; alle tatsächlich gespeicherten Cloud-Notizen landen im Archiv. PC und Tablet brauchen Internet; die BLE-Geräte müssen in Reichweite des PC sein. Der bestehende Connector hat eine 4-Stunden-Sitzungsgrenze. Live-Abnahme mit echter Hardware weiterhin erforderlich.
+
+## Zentrale Plattformverwaltung
+Der Navigationspunkt Verwaltung (`/verwaltung/`) ist nur für aktive, dauerhafte Administratoren aus `app_users` verfügbar. Die bestehende Benutzerverwaltung (Anlegen, Kürzel, Sperren/Aktivieren, dauerhafte Administratorrechte, Löschen) befindet sich dort statt in der Digitalen RS Prüfung. Die bestehenden Benutzer-APIs und ihre Audit-/Schutzlogik bleiben erhalten; die Prüfung benutzt weiterhin die Benutzerliste für ihre terminbezogenen Zuteilungen. Cloudflare Access bleibt manuell: Nach dem Anlegen die E-Mail-Adresse in der bestehenden Allow-Policy für /login ergänzen. Redaktionsfreigaben in platform_members bleiben separat und unverändert. Kein neuer Worker, kein neuer Identity Provider, keine D1-Migration.
+
+### Windows-EXE für das Cloud-BLE-Gateway
+Der Workflow **BLE Connector – Windows EXE** baut nach Änderungen am Connector auf Windows x64 die eigenständige Anwendung und prüft ihren Start. In GitHub unter Actions den erfolgreichen Lauf öffnen, das Artefakt `RS-Ausbildung-BLE-Connector-Windows-x64` herunterladen, ZIP entpacken und `RS-Ausbildung-BLE-Connector.exe` starten. Auf dem Raum-PC sind weder Python noch pip erforderlich. Bluetooth LE, Internet und Windows 10/11 x64 sind weiterhin nötig. Die EXE ist nicht digital signiert; Windows kann deshalb eine Warnung anzeigen. Nur eigene vertrauenswürdige Builds verwenden. Der Quellcode und die bisherigen BAT-Dateien bleiben als Entwicklungs-/Fallback-Variante erhalten.
+
+Zentrale HTTPS-Adresse und Raum wählen, langen BLE-Zugangscode des Raums eingeben (`ROOM1_BLE` bzw. `ROOM2_BLE`), Geräte suchen, passende Geräte anklicken und verbinden. Server, Raum und Geräteauswahl werden lokal je Server/Raum gemerkt. Optional speichert der Windows-Anmeldeinformationsmanager den Code pro Server/Raum; „Code vergessen“ entfernt ihn für diese Kombination. Keine Zugangsdaten in GitHub oder die EXE einbauen. Bei Verbindungsabbruch versucht die Anwendung innerhalb derselben vierstündigen Berechtigung erneut zu verbinden. Nach Ablauf muss bewusst neu verbunden werden. Der Raum-PC muss eingeschaltet bleiben; Tablet und PC brauchen Internet. Keine automatische Hardware-Auswahl nach Namen und kein Autostart. Echte BLE-Geräte müssen vor dem produktiven Training geprüft werden.
+
+**Historisch: BLE Connector 1.1 – Wertübertragung (durch 1.3 ersetzt):** Die GATT-Schreibcharakteristik wird nach dem Verbinden geprüft. Bei Unterstützung von Write Without Response und ausreichender Paketgröße werden absolute Vitalwerte ohne GATT-Antwort geschrieben und spätestens alle drei Sekunden erneut gesendet. Sonst wird, sofern unterstützt, mit GATT-Antwort geschrieben. Die Pakete werden niemals aufgeteilt. Die lokale Erfolgsmeldung bedeutet nur, dass der Schreibaufruf abgeschlossen ist; den Empfang am Display prüfen. Das Protokoll unterscheidet Cloud-Live-Kanal, initialen Raumzustand und BLE-Schreibfehler inklusive Gerät und Timeout. Bei Abbruch erfolgt Wiederverbindung mit demselben Gerät und derselben Raumberechtigung. Firmware und Worker bleiben unverändert. Hardwaretest mit realen Geräten erforderlich.
+
+**BLE Connector 1.2 – Live-Latenz:** WebSocket-Empfang läuft unabhängig von den BLE-Schreibvorgängen. Ein authentifizierter HTTPS-Leseabgleich (alle zwei Sekunden, ein Request gleichzeitig) liefert den zuletzt gültigen Raumzustand auch bei stockendem WebSocket; ältere Zustände werden anhand Version und Serverzeit verworfen. Pro Gerät wird nur der neueste Zustand übertragen, nicht eine Warteschlange veralteter Werte. Nach zehn Sekunden ohne gültigen Zustand trennt der Connector und versucht die Wiederverbindung. Der Log zeigt Cloud-Version/Quelle sowie simuliertes Datenpaket und Dauer des BLE-Aufrufs; diese Dauer ist keine Empfangsbestätigung des Displays. Der HTTPS-Abgleich verursacht zusätzliche Worker-/DO-Leseanfragen, solange der Connector verbunden ist. Für einen direkten Wertänderungstest Zeitverlauf in der Fernbedienung auf 0 s stellen.
+
+**BLE Connector 1.3 – GATT-Rückstau:** Standardmäßig bestätigt der BLE-Empfänger jeden Schreibvorgang (Write With Response, maximal ein laufender Schreibvorgang je Gerät). Nach dem Abschluss werden frühestens nach 250 ms die neuesten geänderten Werte übertragen; unveränderte Pakete werden nicht periodisch wiederholt. Ein ausbleibender GATT-Reply führt nach fünf Sekunden zum Verbindungsfehler mit automatischem Wiederverbindungsversuch im GUI. Nur bei Bedarf ist der unbestätigte Kompatibilitätsmodus auswählbar (maximal ein Schreibvorgang pro Sekunde, keine Wiederholung unveränderter Pakete); dort kann der Treiber weiterhin intern puffern. Eine GATT-Antwort bestätigt die Annahme durch das BLE-Gerät, nicht die tatsächliche Anzeige. Für den Umstieg bisherigen Connector schließen und BLE-Geräte neu starten. Für den Hardwaretest Zeitverlauf 0 s wählen und mindestens 20 Wertänderungen über mehrere Minuten beobachten. Cloud-Worker und Firmware unverändert.
+
+**BLE Connector 1.4 – lokaler Diagnosetest:** Außerhalb eines Trainings genau ein Simulationsgerät auswählen und „BLE-Test (ohne Cloud)“ starten. Der Test benötigt keinen Raumzugangscode, kommuniziert nicht mit dem Worker und sendet 20 unterschiedliche synthetische Werte mit mindestens zwei Sekunden Pause nach jedem Schreibaufruf. Jeder Aufruf wird mit Startzeit, Wert und Dauer protokolliert. Nach Timeout stoppt der Test ohne automatische Wiederholung und trennt das Gerät; bei normalem Ende wird die Anzeige zurückgesetzt. GATT-Bestätigung und tatsächliche Displayanzeige sind getrennt zu beurteilen. Dasselbe Gerät anschließend mit demselben Testmodus und einer anderen BLE-Schnittstelle vergleichen.
+
+
+**Historisch: BLE Connector 1.5 – Windows Native / POX V2 (durch 2.0 ersetzt):** Die GUI hat eine neue
+Auswahl der BLE-Anbindung: „Windows direkt · Durchsatzprofil“ (Voreinstellung
+unter Windows), „Windows direkt · Standardprofil“ und die bisherige Bibliothek.
+Der native WinRT-Adapter öffnet ausschließlich den VitaSim-Service ohne
+Windows-Service-Cache, hält eine GATT-Sitzung, fordert auf unterstützten
+Windows-11-Systemen ein ThroughputOptimized-Profil an und protokolliert
+angeforderte Profilantwort, tatsächliches Linkintervall, Peripheral Latency,
+Link-Timeout und ATT-MTU, sofern das OS sie bereitstellt. Windows kann die
+Profilanfrage ablehnen oder mit anderen Anforderungen kombinieren. Das ist
+keine Garantie einer fehlerfreien Funkstrecke. Native Handles und
+Eventregistrierungen werden bei Verbindungstrennung freigegeben.
+
+Zuerst mit bestehender Firmware „Bestätigt (V1)“ und dem nativen Durchsatzprofil
+den lokalen Test durchführen. Falls nötig das Standardprofil vergleichen.
+Beim POX kann der separate experimentelle V2-Sketch aus
+`hardware/esp32/VitaSim_POX_V2` geflasht und „Anzeige bestätigt (POX V2)“ gewählt
+werden. Nur dieses Gerät nutzt dann das neue quittierte Anwendungsprotokoll,
+andere Gerätetypen bleiben auf V1. Details und Rückfallweg siehe
+`hardware/esp32/README-GERAETE.md`. Keine Änderung am Worker, Cloud-Zugang,
+Pi-Protokoll oder bestehenden Firmware-Sketch. Der alte unbestätigte
+Schreibmodus ist nur noch für lokale Diagnosen auswählbar. Windows- und
+Hardwareabnahme weiterhin erforderlich.
+
+
+**BLE Connector 2.0 – konsolidierte GUI:** Im Normalbetrieb gibt es keine
+Auswahl der BLE-Anbindung oder des Schreibmodus. Die erfolgreiche
+Bleak-Anbindung wird verwendet; der direkte WinRT-Versuch mit PermissionError
+ist entfernt. Der Connector erkennt bei jedem angeschlossenen Gerät das
+V2-ACK-Merkmal. V1-Geräte werden mit GATT-Bestätigung angesprochen, V2-Geräte
+mit nummerierten Paketen und quittierter Anzeige. Keine stille Herabstufung
+bei defektem ACK. Serveradresse kann eingeblendet werden, Geräte werden beim
+Start gesucht und explizit ausgewählt; bekannte Geräte werden pro Server/Raum
+vorausgewählt. Diagnose ohne Cloud und kopierbares Protokoll bleiben erhalten.
+Rückwärtskompatibilität zum Pi und V1; die Authentifizierung und die
+Vier-Stunden-Berechtigung sind unverändert. Kein Worker-Deployment für dieses
+Update. Details zu den vier V2-Sketches in hardware/esp32/README-GERAETE.md.
+Der POX-Sketch ist unverändert gegenüber dem erfolgreichen Test; RR, BZ, TEMP
+müssen einzeln kompiliert und hardwaregetestet werden.

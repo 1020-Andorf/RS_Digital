@@ -57,6 +57,29 @@ test("Login verwendet bestehende app_users ohne Plattform-Zweitkonto",async()=>{
  assert.equal((await (await request("/api/platform/me",{cookie:session("editor@example.org")})).json()).permissions.pruefung,false);
  const logout=await request("/logout",{cookie});assert.match(logout.headers.get("Set-Cookie"),/Max-Age=0/);
 });
+test("Plattformverwaltung und Benutzer-API nur für aktive dauerhafte Admins",async()=>{
+ const admin=session("admin@example.org");
+ assert.equal((await request("/verwaltung/")).headers.get("Location"),"/login");
+ for(const p of ["/verwaltung/admin.js","/verwaltung/admin.css","/api/users","/api/users/example/active"])assert.equal((await request(p)).status,401,p);
+ for(const email of ["examiner@example.org","editor@example.org"]){
+  const cookie=session(email);
+  const account=await (await request("/account-status",{cookie})).json();assert.equal(account.permissions.admin,false);
+  for(const p of ["/verwaltung","/verwaltung/","/verwaltung/index.html","/verwaltung/admin.js","/verwaltung/admin.css","/api/users","/pruefung/api/users"])assert.equal((await request(p,{cookie})).status,403,p);
+  assert.equal((await request("/api/users",{cookie,body:{email:"someone@example.org"}})).status,403);
+  assert.equal((await request("/api/users/target/permanent-admin",{cookie,method:"PUT",body:{enabled:true}})).status,403);
+ }
+ assert.equal((await request("/account-status")).status,200);
+ assert.equal((await (await request("/account-status")).json()).permissions.admin,false);
+ assert.equal((await (await request("/account-status",{cookie:admin})).json()).permissions.admin,true);
+ assert.equal((await request("/verwaltung",{cookie:admin})).headers.get("Location"),"/verwaltung/");
+ const page=await request("/verwaltung/",{cookie:admin});assert.equal(page.status,200);assert.equal(await page.text(),"/verwaltung/index.html");assert.match(page.headers.get("Cache-Control"),/no-store/);
+ for(const p of ["/verwaltung/admin.css","/verwaltung/admin.js"])assert.equal((await request(p,{cookie:admin})).status,200);
+ assert.equal((await request("/verwaltung/private.json",{cookie:admin})).status,404);
+ assert.equal((await request("/api/users",{cookie:admin,origin:"https://bad.example",body:{}})).status,403);
+ const forwarded=await (await request("/api/users",{cookie:admin,body:{email:"new@example.org"}})).json();assert.equal(forwarded.actor,"original-id");assert.equal(forwarded.exam,"/api/users");
+ assert.equal((await request("/api/sessions",{cookie:session("examiner@example.org")})).status,200);
+ assert.equal((await request("/verwaltung/",{cookie:session("disabled@example.org")})).headers.get("Location"),"/login");
+});
 test("PIN ist serverseitig, keine stillschweigende Raumfreigabe; echte VitaSim-API",async()=>{
  assert.equal((await request("/api/platform/room",{body:{room:"1"}})).status,404);
  assert.equal((await request("/api/room/1/login",{body:{role:"control",code:"111111"}})).status,401);
