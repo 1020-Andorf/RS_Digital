@@ -1,7 +1,12 @@
-export const CONTENT_NAMES=['articles','abcde','differential','skills','news','algorithms','changes','events','guide','materials','meetings','knowledgeModules','organSystems','literatureCategories'];
+export const CONTENT_NAMES=['articles','abcde','differential','skills','news','algorithms','changes','events','guide','materials','meetings','knowledgeModules','organSystems','literatureCategories','trainingProgress'];
 const fail=(message,status=500)=>{throw Object.assign(Error(message),{status});};
 const nameOf=file=>{const m=/^data\/([a-zA-Z]+)\.json$/.exec(file);if(!m||!CONTENT_NAMES.includes(m[1]))fail("Ungültige Sammlung",400);return m[1]};
 const revision=()=>Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>b.toString(16).padStart(2,'0')).join('');
+// New optional collection: initialise idempotently in the existing D1 tables.
+export async function ensureProgress(env){
+ if(await env.CONTENT_DB.prepare("SELECT name FROM knowledge_content WHERE name=?").bind("trainingProgress").first())return;
+ await env.CONTENT_DB.prepare("INSERT OR IGNORE INTO knowledge_content VALUES(?,?,?,?,?,?)").bind("trainingProgress",revision(),"[]",new Date().toISOString(),"Ausbildungsfortschritt initialisiert","system").run();
+}
 export async function readContent(env,file,withSha=false){
  const name=nameOf(file),r=await env.CONTENT_DB.prepare("SELECT sha,data FROM knowledge_content WHERE name=?").bind(name).first();
  if(!r)fail("Wissenssammlung noch nicht importiert: "+name,503);
@@ -20,6 +25,7 @@ export async function readHistory(env,file,sha){
  const r=await env.CONTENT_DB.prepare("SELECT data FROM knowledge_history WHERE name=? AND sha=?").bind(nameOf(file),sha).first();if(!r)fail("Version nicht gefunden",404);return JSON.parse(r.data);
 }
 export async function saveBackup(env){
+ await ensureProgress(env);
  const rows=(await env.CONTENT_DB.prepare("SELECT name,sha FROM knowledge_content ORDER BY name").all()).results;
  if(rows.length!==CONTENT_NAMES.length)fail("Import nicht vollständig",503);
  const createdAt=new Date().toISOString(),key="ost1020/"+createdAt.replace(/[:.]/g,'-')+"-"+revision().slice(0,8);

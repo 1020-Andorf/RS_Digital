@@ -73,7 +73,7 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  const portalTheme=readFileSync(join(base,"style.css"),"utf8");
  assert.match(portalTheme,/\.module h2\{max-width:100%;font-size:clamp\(16px,8cqi,34px\)/);
  assert.doesNotMatch(portalTheme,/\.module(?:\.sim|#praxisanleiter) h2/);
- assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Simulationssoftware/);assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
+ assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Ausbildungsfortschritt/);assert.doesNotMatch(academy,/Simulationssoftware/);assert.ok(existsSync(join(base,"wissen/training-progress.mjs")));assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
  const editor=readFileSync(join(base,"training/editor.html"),"utf8");for(const id of ["backToLibrary","packageOpen","jsonOpen","saveCloudCase"])assert.equal((editor.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);assert.match(editor,/class="editor-file-menu"/);
  assert.match(remote,/training\/notes.html/);
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/training\/notes.html/);

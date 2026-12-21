@@ -1,4 +1,5 @@
 import * as store from "./content-store.mjs";
+import {validateCourses} from "../training-progress.mjs";
 
 export default {
  async scheduled(event,env,ctx){if(env.CONTENT_DB||env.BACKUPS)ctx.waitUntil(backupNow(env));},
@@ -10,6 +11,18 @@ export default {
   if(env.ALLOWED_ORIGIN&&origin&&origin!==env.ALLOWED_ORIGIN)return json({error:'Origin nicht zugelassen'},403,cors);
   try{
    const media=url.pathname.match(/^\/media\/([a-f0-9]{40})$/);if(env.CONTENT_DB&&media&&["GET","HEAD"].includes(request.method))return store.mediaResponse(env,media[1],request.method);
+   if(url.pathname==="/progress"&&["GET","PUT"].includes(request.method)){
+    cors["Cache-Control"]="private, no-store";
+    if(!env.PLATFORM_MODE||!env.PROGRESS_MEMBER||!env.CONTENT_DB)return json({error:"Anmeldung erforderlich"},401,cors);
+    if(request.method==="PUT"&&!(await editorAllowed(request,env)))return json({error:"Redaktionsberechtigung erforderlich"},403,cors);
+    await store.ensureProgress(env);
+    const file="data/trainingProgress.json";
+    if(request.method==="GET")return json(await store.readContent(env,file,true),200,cors);
+    const raw=await request.text();if(raw.length>500000)return json({error:"Anfrage zu groß"},413,cors);
+    let b,items;try{b=JSON.parse(raw);if(!/^[a-f0-9]{40}$/.test(b?.sha||""))throw Error("Version fehlt");items=validateCourses(b.items);}catch(e){return json({error:e.message},400,cors);}
+    const sha=await store.saveContent(env,file,items,b.sha,"Ausbildungsfortschritt aktualisiert");
+    return json({items,sha},200,cors);
+   }
    if(url.pathname==="/articles"&&request.method==="GET")return json(await getJson(env,"data/articles.json"),200,cors);
    const m=url.pathname.match(/^\/content\/(articles|abcde|differential|skills|news|algorithms|changes|events|guide|materials|meetings|knowledgeModules|organSystems|literatureCategories)$/);
    if(m&&request.method==="GET")return json(await getJson(env,`data/${m[1]}.json`),200,cors);
