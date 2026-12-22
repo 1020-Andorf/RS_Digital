@@ -36,7 +36,7 @@ const cloudDialogFiles={
  "free-simulation.html":[],
  "js/optional-notes.js":[["function clearNotes(){","async function clearNotes(){"]],
  "js/free-observation.js":[["$('freeObservationClear')?.addEventListener('click',()=>","$('freeObservationClear')?.addEventListener('click',async()=>"]],
- "js/free-guided-review.js":[["$('fgSkipRound').onclick=()=>","$('fgSkipRound').onclick=async()=>"]],
+ "js/free-guided-review.js":[],
  "js/remote/guided-assessment.js":[["guidedEl('trainingRoundSkip').onclick=()=>","guidedEl('trainingRoundSkip').onclick=async()=>"]],
  "js/remote/debriefing.js":[],
  "js/pages/remote.js":[["function copyAlgorithmScores(","async function copyAlgorithmScores("]]

@@ -177,3 +177,35 @@ Der Prüfungsclient muss vor dem Worker-Build mit npm neu gebaut werden.
 - Vor Echtbetrieb beide Räume gleichzeitig mit fiktiven Prüflingen und echter
   Hardware testen, inklusive negativer Bewertung, Rollenwechsel, erneuter Anmeldung,
   PDF und unverändertem Kommissionsablauf. Kein produktiver Prüfungstermin als Ersttest.
+
+### Gemeinsame Bewertung und PDF (ohne neue Migration)
+
+Während eines Falls werden Maßnahmen und Kurznotizen dokumentiert. Die
+RS-Prüfung bewertet nach dem Stop in einer scrollbaren PO/GO-Liste;
+gemeinsame Punkte/Rückmeldungen sind der Standard pro Kriterium. Bereits
+abweichende Rollen bleiben getrennt. Bei CPR bleiben die rollenspezifischen
+Checklisten und QCPR-Maxima erhalten, jedoch erst beim Abschluss bewertbar.
+Die verknüpfte digitale Prüfung bietet individuelle PDF-Entwürfe aus
+derselben Servervorlage wie die später freigegebenen Originale. Die
+Freigabe ergänzt die Prüfungsentscheidung und ggf. das Negativprotokoll.
+Ungebundene freie Notizen sind nicht Teil des individuellen Prüfungs-PDF.
+Bereits freigegebene PDFs bleiben unverändert.
+
+### Prüfungstestdaten vollständig löschen (nur Testdatenbank!)
+
+Vorher alle Prüfungen abbrechen/freigeben und die beiden VitaSim-Räume auf
+freie PIN-Steuerung prüfen. Falls ein Raum noch reserviert ist, **nicht**
+löschen. Aus `apps/platform` in PowerShell, ausschließlich bei einer
+Testdatenbank ohne echte Prüfungen:
+
+```powershell
+npx wrangler@4 d1 export rs-digital-test --remote --config wrangler.platform.local.jsonc --output "$HOME\Downloads\RS-Testdaten-Backup.sql"
+npx wrangler@4 d1 execute rs-digital-test --remote --config wrangler.platform.local.jsonc --command "SELECT id,station,status FROM exam_simulations WHERE status IN ('active','review');"
+# Nur wenn keine Zeile zurückkommt und beide Räume freigegeben sind:
+npx wrangler@4 d1 execute rs-digital-test --remote --config wrangler.platform.local.jsonc --file ../pruefung/RS_Digital_V211_Testdaten_RESET.sql
+```
+
+Der Reset entfernt alle Prüfungstermine aller Jahre, Teilnehmer, Antritte
+und Prüfungsprotokolle aus D1. Konten, Zugänge, Fragenkatalog, Audit-Log,
+Wissensdaten und normale VitaSim-Fälle bleiben erhalten. Audit-Einträge
+und der private Export können weiterhin Test-Personendaten enthalten.

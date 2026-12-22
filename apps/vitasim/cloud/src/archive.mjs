@@ -4,6 +4,10 @@ export function updateArchive(old,cmd,now=Date.now()){
  if(!cmd||cmd.revision!==(old.reviewRevision??0))fail("Archiv wurde inzwischen geändert. Bitte neu laden.",409);
  const next=structuredClone(old);initEvaluation(next);
  if(cmd.type==="criticalPatch")criticalPatch(next,cmd,now);
+ else if(cmd.type==="criticalPair"){
+  if(next.trainingMeta?.purpose!=="RS-Prüfung")fail("Nur im RS-Prüfungsmodus");
+  for(const role of ["PO","GO"]){const patch=cmd.patches?.[role];if(!patch||!Number.isInteger(patch.points))fail("Ganze Punkte erforderlich");criticalPatch(next,{id:cmd.id,role,patch},now);}
+ }
  else if(cmd.type==="algorithmPatch")algorithmPatch(next,cmd,now);
  else if(cmd.type==="diagnosis"){
   if(!["unrated","full","partial","none"].includes(cmd.level)||typeof cmd.comment!=="string"||cmd.comment.length>600)fail("Ungültige Diagnosebewertung");

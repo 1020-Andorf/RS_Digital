@@ -33,3 +33,13 @@ test("Archiv-Nachbewertung bewahrt PO/GO separat, Diagnose und Reflexion; CAS ve
  assert.throws(()=>updateArchive(a,{revision:3,type:"diagnosis",level:"invalid",comment:"falsch"}),/Ungültige Diagnose/);
  assert.equal(s.guided,undefined);
 });
+
+test("Gemeinsame Bewertung speichert beide Rollen atomar und verhindert ungültige zweite Hälfte",()=>{
+ let s=step(initial(100),"setup",{purpose:"RS-Prüfung",participants:[{name:"A",role:"PO"},{name:"B",role:"GO"}]});s=step(s,"start");s=step(s,"stop");
+ const criterion=assessments.actions[0],id=criterion.id,PO={level:"full",points:criterion.maxPoints},GO={level:"partial",points:Math.round(criterion.maxPoints/2)};
+ assert.throws(()=>updateArchive(s,{revision:0,type:"criticalPair",id,patches:{PO,GO:{...GO,points:-1}}}),/Ungültige Punkte/);
+ assert.equal(s.roleAssessments.PO[id],undefined);
+ const a=updateArchive(s,{revision:0,type:"criticalPair",id,patches:{PO,GO}});
+ assert.equal(a.reviewRevision,1);assert.equal(a.roleAssessments.PO[id].points,PO.points);assert.equal(a.roleAssessments.GO[id].points,GO.points);
+ assert.throws(()=>updateArchive(a,{revision:0,type:"criticalPair",id,patches:{PO,GO}}),/inzwischen geändert/);
+});

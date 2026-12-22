@@ -138,8 +138,7 @@ remote=remote.replace('</head>',`<style>
 #presetSelect:not([hidden]){display:block!important;width:100%;margin-bottom:14px}
 #presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#remoteDeviceTopPill,#debriefMonitorBtn{display:none!important}
 body.cloud-idle .remote-patient-controls{display:none!important}
-body:not(.algorithm-case):not(.role-control) .training-ui .live-evaluation:not([hidden]){display:block!important}
-body.algorithm-case .training-ui .live-evaluation{display:none!important}
+.training-ui .live-evaluation{display:none!important}
 #cloudReopenReview[hidden]{display:none!important}
 .exam-linked .cloud-training-notes,.exam-linked #guidedSkip,.exam-linked #guidedSummarySkip{display:none!important}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
@@ -169,7 +168,7 @@ change("await saveRemoteParticipants().catch(()=>{});","/* participants saved be
 change("await saveRemoteParticipants();replaceRemoteState(await fetch('/api/state'","replaceRemoteState(await fetch('/api/state'");
 change("await flushAlgorithmCommentSaves();await saveAssessmentSession();","await flushAlgorithmCommentSaves();");
 // Restore original live evaluation and keep the original CPR layout.
-change("trainingUi.hidden=!running;prepSection.hidden=running;", "trainingUi.hidden=!running;prepSection.hidden=running;document.querySelector('.live-evaluation').hidden=!running||remoteCaseMode==='algorithm';");
+change("trainingUi.hidden=!running;prepSection.hidden=running;", "trainingUi.hidden=!running;prepSection.hidden=running;document.querySelector('.live-evaluation').hidden=true;");
 change("function algorithmQcpr(){return localStorage.getItem('vitasim.algorithm.qcpr')==='1'}","function algorithmQcpr(){return !!state.algorithmQcpr}");
 change("function toggleAlgorithmQcpr(checked){localStorage.setItem('vitasim.algorithm.qcpr',checked?'1':'0');renderAlgorithmCaseWorkspace()}","async function toggleAlgorithmQcpr(checked){try{await flushAlgorithmCommentSaves();replaceRemoteState(await VitaRemoteCloud.command({type:'algorithmQcpr',enabled:checked}));renderAlgorithmCaseWorkspace()}catch(e){vitaNotice(e.message,true);renderAlgorithmCaseWorkspace()}}");
 change("ROSC aktiviert – Vitalparameter sind auf den Monitoren sichtbar.","ROSC aktiviert – Vitalparameter können jetzt einzeln freigegeben werden.");
@@ -228,12 +227,12 @@ overlayJs=overlayJs.replace("const raw=debriefData.session.exercisePurpose||live
 // The original finish/print path must not navigate away after a failed save.
 const saveStart=overlayJs.indexOf("async function saveDebriefAssessment()"),saveEnd=overlayJs.indexOf("function evidenceForCritical",saveStart);
 if(saveStart<0||saveEnd<0)throw Error("Debriefing-Speicherfunktion fehlt");
-overlayJs=overlayJs.slice(0,saveStart)+`async function saveDebriefAssessment(){try{const r=await fetch('/api/debriefing/session/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debriefData.session)});const out=await r.json();if(!r.ok||!out.ok)throw Error(out.error||'Speichern fehlgeschlagen');debriefData.session=out.session;debriefStatus.textContent='Bewertung gespeichert.';return true;}catch(e){debriefStatus.textContent=e.message;vitaNotice(e.message,true);return false;}}\n`+overlayJs.slice(saveEnd);
+overlayJs=overlayJs.slice(0,saveStart)+`async function saveDebriefAssessment(){try{if(window.RSReview?.dirty()&&!await window.RSReview.save())return false;const r=await fetch('/api/debriefing/session/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(debriefData.session)});const out=await r.json();if(!r.ok||!out.ok)throw Error(out.error||'Speichern fehlgeschlagen');debriefData.session=out.session;debriefStatus.textContent='Bewertung gespeichert.';return true;}catch(e){debriefStatus.textContent=e.message;vitaNotice(e.message,true);return false;}}\n`+overlayJs.slice(saveEnd);
 overlayJs=overlayJs.replace("await saveDebriefAssessment();\n    const host=", "if(!await saveDebriefAssessment())return;\n    const host=");
 const finishStart=overlayJs.indexOf("async function finishDebriefFromOverlay()");
 if(finishStart<0)throw Error("Debriefing-Abschluss fehlt");
 overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if((VitaRemoteCloud.examLinked||!window.vitaSkipRsAssessment)&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}if(VitaRemoteCloud.examLinked){try{await VitaRemoteCloud.finishExam();}catch(e){if(typeof vitaNotice==="function")vitaNotice(e.message,true);const b=document.getElementById("trainingRoundNext");if(b)b.disabled=false;}return;}VitaRemoteCloud.goLibrary();}\n`;
-overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment()&&!confirm('Bewertung konnte nicht gespeichert werden. Debriefing schließen und erneut öffnen?'))return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
+overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment())return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
 overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();vitaNotice('Debriefing konnte nicht geladen werden.',true)");
 overlayJs=overlayJs.replace("const isV8=!!remoteAlgorithmPath?.rubricRows?.length;","const remoteAlgorithmPath=VitaRemoteCloud.review()?.caseDefinition?.caseMode==='algorithm'?cloudReviewAlgorithm:null;const isV8=!!remoteAlgorithmPath?.rubricRows?.length;");
 overlayJs=overlayJs.replace("const qcpr=typeof algorithmQcpr==='function'&&algorithmQcpr();","const qcpr=!!s.algorithmQcpr;");
@@ -242,6 +241,9 @@ overlayJs=overlayJs.replaceAll("state.cprRoscActive","s.cprRoscActive").replaceA
 overlayJs="let cloudReviewAlgorithm=null;\n"+overlayJs;
 overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};","debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};cloudReviewAlgorithm=(await fetch('/api/algorithms').then(r=>r.json())).paths.find(x=>x.id===preset.algorithmId)||null;");
 writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
+copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
+copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
+remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script></body>');
 // Keep the original guided overlay accessible when a stopped run is reopened.
 let openScript=`<script>
 (()=>{const b=document.getElementById('cloudReopenReview'),id=new URLSearchParams(location.search).get('review');async function open(archiveId){try{await VitaRemoteCloud.beginReview(archiveId);await openDebriefOverlay()}catch(e){vitaNotice(e.message,true)}}b.onclick=()=>open();VitaRemoteCloud.ready.then(s=>{b.hidden=s.phase!=='stopped'||s.freeMode;if(id&&id===s.runId&&s.phase==='stopped')open(id);});setInterval(()=>{try{b.hidden=VitaRemoteCloud.phase()!=="stopped"||VitaRemoteCloud.legacy().freeMode||!!VitaRemoteCloud.review()}catch{}},500)})();
@@ -277,7 +279,7 @@ free=free.replace(/<script src="\/(?:js\/core\/device-client)\.js"><\/script>/g,
 free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 free=free.replace(/<button class="cockpit-link" type="button" onclick="leaveFreeSimulation\('\/'\)">[\s\S]*?<\/button>/,'').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
-free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList:not([hidden]){display:grid!important;gap:6px;margin-top:8px}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
+free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList,#freeObservationRows{display:none!important}.doc-columns{grid-template-columns:1fr!important}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
 function fchange(old,next){if(!free.includes(old))throw Error("Freie Simulation geändert: "+old.slice(0,70));free=free.replace(old,next);}
 fchange("async function startFree(){try{const o=await post('/api/free-simulation/start');","async function startFree(result=null){try{const o=result||await post('/api/free-simulation/start');");
 fchange("await startFree();\n}\ninitDocumentation();configureFreeStart();","await startFree(result);\n}\ninitDocumentation();configureFreeStart();");
@@ -301,7 +303,7 @@ free=free.slice(0,freeFormStart)+`async function configureFreeStart(){
 
 fchange('const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(r.ok)freeState=await r.json();','const r=await fetch(\'/api/state\',{method:\'POST\',headers:{\'Content-Type\':\'application/json\'},body:JSON.stringify({monitorModules:patch})});if(!r.ok)throw Error((await r.json()).error);freeState=await r.json();');
 free=free.replace('<option value="etco2">EtCO₂</option>','<option value="etco2">EtCO₂ (kPa)</option>');
-free=free.replace('id="assessmentList" hidden','id="assessmentList"').replace('glucose:[0,1000,1]','glucose:[0,800,1]');
+free=free.replace("Steuerung + Bewertung","Steuerung + Dokumentation").replace('glucose:[0,1000,1]','glucose:[0,800,1]');
 free=free.replace('<span>Nur dieses Gerät</span>','<span>Beobachtungsraster lokal</span>');
 free=free.replace('</textarea></details><button type="button" id="freeObservationClear"','</textarea><button type="button" id="cloudFreeNote">Notiz ins Cloud-Archiv übernehmen</button></details><button type="button" id="freeObservationClear"');
 free=free.replace('</body>',`<script>
@@ -316,4 +318,4 @@ let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");
 writeFileSync(join(out,"js/free-observation.js"),freeObs);
 
-copyFileSync(join(source,"js/free-guided-review.js"),join(out,"js/free-guided-review.js"));
+writeFileSync(join(out,"js/free-guided-review.js"),'window.freeGuidedReview={async open(target){location.href=target||"/training/library.html";}};');

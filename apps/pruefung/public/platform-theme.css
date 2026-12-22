@@ -26,3 +26,12 @@ body[data-rs-exam-page] .home-tabs .new-session-button{background:#147d70;color:
 .simulation-pair .report-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 .simulation-pair #simulationStart{justify-self:end}
 .score-columns a{display:block;font-size:12px;margin-top:8px}
+
+.simulation-result-card{display:grid;align-content:start;gap:12px}
+.simulation-score{display:grid;grid-template-columns:1fr auto;align-items:center;gap:9px;padding:12px;background:white;border:1px solid #d5e2e8;border-radius:10px}
+.simulation-score strong{font-size:26px;color:#1d6078}.simulation-score small{font-size:13px;font-weight:600}
+.simulation-score progress{grid-column:1/-1;width:100%;height:9px;accent-color:#216b81}
+.simulation-negative:not([hidden]){display:grid;gap:12px}.simulation-negative[hidden]{display:none!important}
+.simulation-negative label{display:grid;gap:6px;align-items:start}
+.simulation-negative textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #b9ccd5;border-radius:9px;padding:10px;font:inherit;color:inherit;background:white;resize:vertical;min-height:84px}
+.simulation-result-card .check-row{display:flex;align-items:center;gap:8px}

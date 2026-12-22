@@ -8,6 +8,7 @@
 -- Achtung: audit_events koennen weiterhin personenbezogene Testangaben enthalten!
 -- Schutztrigger commission_grades_no_delete wird innerhalb des Batches
 -- voruebergehend entfernt und am Ende wiederhergestellt.
+-- Vorher ALLE laufenden Prüfungen abbrechen/freigeben und beide VitaSim-Räume prüfen.
 -- Keine PRAGMA foreign_keys=OFF erforderlich: Loeschreihenfolge FK-konform.
 
 DROP TRIGGER IF EXISTS commission_grades_no_delete;
@@ -26,6 +27,8 @@ DELETE FROM commission_grades;
 DELETE FROM commission_closures;
 DELETE FROM question_preparations;
 DELETE FROM candidate_qr_tokens;
+DELETE FROM exam_simulation_protocols;
+DELETE FROM exam_simulations;
 DELETE FROM station_active_slots;
 DELETE FROM team_members;
 DELETE FROM practice_teams;

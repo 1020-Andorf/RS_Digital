@@ -63,10 +63,12 @@ test("VitaSim pairing: category, identity, room isolation, retry, scores, PDF an
  await action("stop");
  assert.equal((await call(1,"collect",{},e.id)).status,409);
  let revision=0;
- for(const role of ["PO","GO"])for(const item of assessments.actions){
-  const r=await ok(call(1,"remote",{id:state.runId,revision,type:"criticalPatch",criterion:item.id,role,patch:{level:role==="PO"?"full":"none",points:role==="PO"?item.maxPoints:0,comment:role+" feedback"}},e.id,"archive-save"));
+ for(const item of assessments.actions){
+  const r=await ok(call(1,"remote",{id:state.runId,revision,type:"criticalPair",criterion:item.id,patches:{PO:{level:"full",points:item.maxPoints,comment:"PO feedback"},GO:{level:"none",points:0,comment:"GO feedback"}}},e.id,"archive-save"));
   revision=r.reviewRevision;
  }
+ const preview=await call(1,"remote",undefined,e.id,"report-pdf",u,"?role=PO");assert.equal(preview.status,200);assert.equal(preview.headers.get("content-type"),"application/pdf");assert.ok((await preview.text()).includes(Buffer.from("PO feedback").toString("hex")));
+ assert.equal(stores.get("room-1").get("exam-archive:"+e.id).examFrozen,undefined);
  assert.equal((await ok(call(1,"collect",{},e.id))).url,"/pruefung/?session=s&station=1");
  assert.equal((await ok(call(1,"collect",{},e.id))).url,"/pruefung/?session=s&station=1");
  assert.equal((await call(1,"remote",{},e.id,"archive-save")).status,409);
@@ -87,6 +89,10 @@ test("VitaSim pairing: category, identity, room isolation, retry, scores, PDF an
  select(2,["a","b"]);
  assert.equal((await call(2,"start",{po:"a",go:"b",caseId:"trauma"})).status,409);
  await ok(call(2,"start",{po:"b",go:"a",caseId:"trauma"}));
+ const last=db.prepare("SELECT id FROM exam_simulations WHERE status='active'").get();await ok(call(2,"cancel",{confirm:true},last.id));
+ db.exec(readFileSync(new URL("../../pruefung/RS_Digital_V211_Testdaten_RESET.sql",import.meta.url),"utf8"));
+ for(const table of ["exam_simulation_protocols","exam_simulations","exam_sessions","candidates","exam_attempts","station_results"])assert.equal(db.prepare("SELECT count(*) n FROM "+table).get().n,0);
+ assert.equal(db.prepare("SELECT count(*) n FROM app_users").get().n,2);
 });
 test("Exam score rejects incomplete, wrong category and noninteger assessment",()=>{
  assert.equal(examCategory({rsExamExample:true,category:"Trauma",caseMode:"algorithm"},2),false);

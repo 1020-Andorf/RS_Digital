@@ -73,7 +73,7 @@ async function collect(env,e,u){
  if(snapshot.runId!==e.run_id)bad("Falscher Simulationslauf.");
  const entries=[["PO",e.po_result],["GO",e.go_result]];
  try{await env.DB.batch([
-  ...entries.map(([role,id])=>query(env,"INSERT INTO exam_simulation_protocols(simulation_id,result_id,points,report_json) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM exam_simulations WHERE id=? AND status='active')",e.id,id,snapshot.scores[role].points,JSON.stringify({role,rows:snapshot.scores[role].rows}),e.id)),
+  ...entries.map(([role,id])=>query(env,"INSERT INTO exam_simulation_protocols(simulation_id,result_id,points,report_json) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM exam_simulations WHERE id=? AND status='active')",e.id,id,snapshot.scores[role].points,JSON.stringify({role,rows:snapshot.scores[role].rows,diagnosis:snapshot.scores[role].diagnosis,diagnosisComment:snapshot.scores[role].diagnosisComment,context:snapshot.contexts?.[role]}),e.id)),
   query(env,"UPDATE exam_simulations SET status='review' WHERE id=? AND status='active'",e.id),
   query(env,"INSERT INTO audit_events(actor_id,action,entity,entity_id) VALUES(?,'simulation_scores_imported','exam_simulation',?)",u.id,e.id)
  ]);}catch{if((await get(env,e.id))?.status!=="review")bad("Übernahme fehlgeschlagen. Bitte erneut versuchen.");}
@@ -101,7 +101,7 @@ async function release(env,e,u,b){
   const negative=input.ko||row.points<151,description=input.description.trim();
   if(negative&&description.length<15)bad("Negativprotokoll für "+role+" erforderlich (mindestens 15 Zeichen).",400);
   const stored=JSON.parse(row.report_json);
-  const report={id:row.result_id,station:e.station,name:row.first_name+" "+row.last_name,examNumber:row.exam_number,examTitle:row.title,examDate:row.exam_date,caseName:e.case_name,variant:e.variant_name,role,examiner:u.display_name||u.id,points:row.points,rows:stored.rows,ko:input.ko,description:negative?description:"",measures:negative?input.measures.trim():"",releasedAt:new Date().toISOString()};
+  const report={id:row.result_id,station:e.station,name:row.first_name+" "+row.last_name,examNumber:row.exam_number,examTitle:row.title,examDate:row.exam_date,caseName:e.case_name,variant:e.variant_name,role,examiner:u.display_name||u.id,points:row.points,rows:stored.rows,diagnosis:stored.diagnosis,diagnosisComment:stored.diagnosisComment,context:stored.context,ko:input.ko,description:negative?description:"",measures:negative?input.measures.trim():"",releasedAt:new Date().toISOString()};
   return {row,role,negative,report,pdf:protocolPdf(report)};
  });
  // D1 batch is transactional. The migration guard verifies both records before
@@ -163,6 +163,14 @@ export async function simulationApi(req,env,u,session,station,action,id,remote){
   return json({ok:true});
  }
  if(action!=="remote"||e.status!=="active")bad("Prüfung nicht mehr aktiv.");
+ if(remote==="report-pdf"&&method==="GET"){
+  const role=url.searchParams.get("role");if(!["PO","GO"].includes(role))bad("Ungültige Rolle",400);
+  const snapshot=await roomCall(env,e,"exam-preview",{});if(snapshot.runId!==e.run_id)bad("Falscher Simulationslauf.");
+  const resultId=role==="PO"?e.po_result:e.go_result;
+  const row=await one(env,`SELECT a.exam_number,c.first_name,c.last_name,s.title,s.exam_date FROM station_results r JOIN exam_attempts a ON a.id=r.attempt_id JOIN candidates c ON c.id=a.candidate_id JOIN exam_sessions s ON s.id=a.session_id WHERE r.id=?`,resultId);
+  const score=snapshot.scores[role],pdf=protocolPdf({id:resultId,station:e.station,name:row.first_name+" "+row.last_name,examNumber:row.exam_number,examTitle:row.title,examDate:row.exam_date,caseName:e.case_name,variant:e.variant_name,role,examiner:u.display_name||u.id,...score,context:snapshot.contexts?.[role],preview:true});
+  return new Response(Uint8Array.from(atob(pdf),c=>c.charCodeAt(0)),{headers:{"Content-Type":"application/pdf","Content-Disposition":'attachment; filename="RS-Praxisprotokoll-'+role+'-Entwurf.pdf"',"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+ }
  if(remote==="training-catalog"&&method==="GET")return json({assessments,measures,algorithms});
  if(remote==="cases"&&method==="GET")return json([{id:e.case_id,name:e.case_name}]);
  if(remote==="case"&&method==="GET"&&url.searchParams.get("id")===e.case_id)return json(await record(env,e.case_id));

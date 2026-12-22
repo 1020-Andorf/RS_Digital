@@ -1,4 +1,4 @@
-import {examCategory,examScores} from "./exam-score.mjs";
+import {examCategory,examScores,examReportContext} from "./exam-score.mjs";
 import {updateArchive} from "./archive.mjs";
 import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
 import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
@@ -113,14 +113,14 @@ export class TrainingRoom {
       }
       if(examId&&reserved.examId!==examId)return err("Prüfungsraum nicht mehr verfügbar",409);
       if(reserved.examId&&role==="control"&&examId!==reserved.examId)return err("Raum für digitale Prüfung reserviert",403);
-      if(path==="/exam-collect"&&examId&&role==="control"&&req.method==="POST"){
+      if(["/exam-collect","/exam-preview"].includes(path)&&examId&&role==="control"&&req.method==="POST"){
         try{
           reserved=await this.settle(reserved);
           const archive=await this.ctx.storage.get("exam-archive:"+examId);
           if(!archive||archive.runId!==reserved.runId)return err("Prüfung noch nicht beendet",409);
           const scores=examScores(archive);
-          if(!archive.examFrozen){archive.examFrozen=true;await this.ctx.storage.put("exam-archive:"+examId,archive);}
-          return json({runId:archive.runId,scores});
+          if(path==="/exam-collect"&&!archive.examFrozen){archive.examFrozen=true;await this.ctx.storage.put("exam-archive:"+examId,archive);}
+          return json({runId:archive.runId,scores,contexts:Object.fromEntries(["PO","GO"].map(r=>[r,examReportContext(archive,r)]))});
         }catch(e){return err(e.status?e.message:"Bewertung nicht verfügbar",e.status||400);}
       }
       if(path==="/archives"&&role==="control"){

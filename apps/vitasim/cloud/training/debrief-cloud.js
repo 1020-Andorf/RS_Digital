@@ -44,6 +44,7 @@ function reportAlgorithm(host,p,exam){
 }
 function renderReport(){
  session=sessionOf(archive);const host=document.getElementById("criticalAssessment"),exam=String(session.exercisePurpose).includes("RS-Prüfung"),p=cat.algorithms.paths.find(x=>x.id===archive.caseDefinition?.algorithmId);
+ if(!exam){host.closest("section").hidden=true;document.getElementById("cloudReflectionPrint").closest("section")?.setAttribute("hidden","");return;}
  if(p&&archive.caseDefinition.caseMode==="algorithm"){host.replaceChildren();reportAlgorithm(host,p,exam);}
  else if(exam){const original=session.criticalAssessments;let out="";for(const role of ["PO","GO"]){session.criticalAssessments=session.roleAssessments?.[role]||(role==="PO"?original:{});renderCriticalAssessment();out+="<h3>"+role+"</h3>"+host.innerHTML;}session.criticalAssessments=original;host.innerHTML=out;}
  else renderCriticalAssessment();
@@ -53,6 +54,7 @@ async function initialize(){
  await loaded;renderReport();
  const chart=document.getElementById("timeline"),note=el("p",!archive.vitalHistory?.length?"Keine historische Vitalwertaufzeichnung vorhanden (Training vor Phase 6).":archive.historyTruncated?"Aufzeichnungslimit erreicht: nur der aufgezeichnete Teil ist dargestellt.":"Zeitverlauf aus gespeicherten Zustandsänderungen und Verlaufskurven; keine Messung realer Vitalwerte.");note.className="neutral-note";chart.before(note);
  const editor=document.getElementById("cloudReviewEditor"),exam=String(archive.trainingMeta?.purpose).includes("RS-Prüfung"),p=cat.algorithms.paths.find(x=>x.id===archive.caseDefinition?.algorithmId);
+ if(!exam){editor.closest(".cloud-review").hidden=true;return;}
  if(p&&archive.caseDefinition.caseMode==="algorithm"){
   for(const role of ["PO","GO"]){editor.append(el("h3",role));const prefix=role.toLowerCase();for(let i=0;i<p.nodes.length;i++){const max=maxFor(p,i,role);if(!max)continue;const x=archive.algorithmAssessments?.["step-"+i]||{};formFor(editor,p.rubricRows?.[i]?.[prefix]||p.nodes[i],{level:x[prefix+"Level"],points:x[prefix+"Points"],comment:x[prefix+"Comment"]},max,patch=>({type:"algorithmPatch",criterion:"step-"+i,patch:Object.fromEntries(Object.entries(patch).map(([k,v])=>[prefix+k[0].toUpperCase()+k.slice(1),v]))}),exam);}}
  }else{
