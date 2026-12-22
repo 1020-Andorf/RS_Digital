@@ -93,3 +93,48 @@ test("Cloud-Oberflächen enthalten keine nativen Bestätigungs- oder Eingabedial
   assert.doesNotMatch(s,/(?<![\w.])(?:window\.)?(?:confirm|prompt)\(/,path);
  }
 });
+
+// Exercise the generated review with the real markup's IDs rather than assuming
+// the removed Pi assessment panel exists. Missing elements return null just as
+// in the browser. The backend is stubbed so no exam data is changed.
+test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Elemente",async()=>{
+ const {createContext,runInContext}=await import("node:vm");
+ const {assessments,algorithms,measures}=await import("../../vitasim/cloud/src/catalog.mjs");
+ const html=readFileSync(join(base,"training/remote.html"),"utf8");
+ assert.doesNotMatch(html,/<[^>]*class="[^"]*\bassessment-panel\b[^"]*"/);
+ assert.match(html,/<h3 id="guidedPanelTitle"/);
+ const nodes=new Map();
+ function markup(s){for(const m of s.matchAll(/<[a-z][^>]*\bid="([^"]+)"[^>]*>/gi))if(!nodes.has(m[1]))nodes.set(m[1],element(m[0].includes(" hidden")));}
+ function element(hidden=false){
+  let contents="";const children=new Map();
+  return {hidden,textContent:"",style:{},setAttribute(){},get innerHTML(){return contents;},set innerHTML(s){contents=s;children.clear();markup(s);for(const m of s.matchAll(/data-row="(\d+)"/g))children.set('[data-row="'+m[1]+'"]',element());},querySelector(q){return children.get(q)||null;},querySelectorAll(){return[];}};
+ }
+ markup(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,""));
+ const get=id=>nodes.get(id)||null,notices=[];
+ let session={caseName:"Test",exercisePurpose:"RS-Prüfung",criticalAssessments:{},roleAssessments:{PO:{},GO:{}},guided:{}},preset={caseMode:"scenario"},ended=false,failed=false,finished=false;
+ const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){},body:{style:{}}},addEventListener(){},console:{error(){}},fmt:String,esc:String,state:{},liveDebriefSession:{},vitaNotice:m=>notices.push(m),fetch:async path=>({ok:!failed,json:async()=>structuredClone(path==="/api/recording/analysis"?{duration:30,vitals:[],events:[]}:path==="/api/debriefing/session"?session:path==="/api/measure-catalog"?measures:path==="/api/preset"?preset:path==="/api/assessment-catalog"?assessments:path==="/api/algorithms"?algorithms:{ok:true,session})}),VitaRemoteCloud:{examLinked:false,endReview(){ended=true},goLibrary(){finished=true}}};
+ for(const id of ["debriefBackdrop","debriefMeta","debriefStatus","debriefMonitorBtn"])ctx[id]=get(id);
+ ctx.window=ctx;createContext(ctx);
+ const scripts=["js/core/utils.js","assessment-templates.js","js/rs-dual.js","js/training-round-shared.js","js/remote/guided-assessment.js","js/remote/debriefing.js","rs-review.js"];
+ for(const path of scripts)runInContext(readFileSync(join(base,"training",path),"utf8"),ctx);
+ const open=()=>runInContext("openDebriefOverlay()",ctx);
+ await open();
+ assert.equal(get("debriefBackdrop").hidden,false);
+ assert.equal(get("guidedAssessmentPanel").hidden,false);
+ assert.equal(get("guidedPanelTitle").textContent,"RS-Prüfung · Gemeinsame Bewertung");
+ assert.equal([...get("guidedAssessmentContent").innerHTML.matchAll(/data-row="/g)].length,assessments.actions.length);
+ assert.match(get("guidedAssessmentContent").querySelector('[data-row="0"]').innerHTML,/Unterschiedlich bewerten/);
+ assert.equal(runInContext("guidedRsCanFinish()",ctx),false);
+ const oldMarkup=get("guidedAssessmentContent").innerHTML;
+ runInContext("guidedNavigate(1)",ctx);assert.equal(get("guidedAssessmentContent").innerHTML,oldMarkup);
+ // Older cached markup lacks the heading too; opening still succeeds.
+ nodes.delete("guidedPanelTitle");await open();assert.equal(get("guidedAssessmentPanel").hidden,false);
+ session.exercisePurpose="Übungsabend";await open();
+ assert.match(get("guidedAssessmentContent").innerHTML,/Maßnahmen und Kurznotizen/);
+ assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/data-row/);
+ await get("rsTrainingFinish").onclick();assert.equal(finished,true);
+ session.exercisePurpose="RS-Prüfung";preset={caseMode:"algorithm",algorithmId:algorithms.paths[0].id};
+ await open();assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
+ assert.deepEqual(notices,[]);
+ failed=true;await open();assert.equal(get("debriefBackdrop").hidden,true);assert.equal(get("cloudReopenReview").hidden,false);assert.equal(ended,true);assert.match(notices.at(-1),/erneut öffnen/);
+});

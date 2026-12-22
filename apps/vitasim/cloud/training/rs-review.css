@@ -7,3 +7,5 @@
 .rs-row select:has(option[value="full"]:checked){background:#e8f5ee!important;border-color:#94c9ae!important;color:#185d3a!important}
 .rs-row select:has(option[value="partial"]:checked){background:#fff5da!important;border-color:#d6b66e!important;color:#78551a!important}
 .rs-row select:has(option[value="none"]:checked){background:#fae8e9!important;border-color:#d7a1a5!important;color:#8b2c35!important}
+
+.rs-review-heading{font-size:18px;color:#13384f;margin:0 0 12px;font-weight:800}

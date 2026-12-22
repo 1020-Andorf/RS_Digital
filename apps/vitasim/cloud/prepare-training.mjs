@@ -233,7 +233,7 @@ const finishStart=overlayJs.indexOf("async function finishDebriefFromOverlay()")
 if(finishStart<0)throw Error("Debriefing-Abschluss fehlt");
 overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if((VitaRemoteCloud.examLinked||!window.vitaSkipRsAssessment)&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}if(VitaRemoteCloud.examLinked){try{await VitaRemoteCloud.finishExam();}catch(e){if(typeof vitaNotice==="function")vitaNotice(e.message,true);const b=document.getElementById("trainingRoundNext");if(b)b.disabled=false;}return;}VitaRemoteCloud.goLibrary();}\n`;
 overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment())return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
-overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();vitaNotice('Debriefing konnte nicht geladen werden.',true)");
+overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const retry=document.getElementById('cloudReopenReview');if(retry)retry.hidden=false;vitaNotice('Debriefing konnte nicht geladen werden. Bitte erneut öffnen. Der beendete Fall bleibt gespeichert.',true)");
 overlayJs=overlayJs.replace("const isV8=!!remoteAlgorithmPath?.rubricRows?.length;","const remoteAlgorithmPath=VitaRemoteCloud.review()?.caseDefinition?.caseMode==='algorithm'?cloudReviewAlgorithm:null;const isV8=!!remoteAlgorithmPath?.rubricRows?.length;");
 overlayJs=overlayJs.replace("const qcpr=typeof algorithmQcpr==='function'&&algorithmQcpr();","const qcpr=!!s.algorithmQcpr;");
 overlayJs=overlayJs.replace("const rowMax=(i,r)=>isV8?algorithmRoleMax(i,r):algoMaximum(i);","const rowMax=(i,r)=>{if(!isV8)return algoMaximum(i);const row=remoteAlgorithmPath.rubricRows[i],k=r.toLowerCase(),label=row[k]||'';if(/^QCPR:/.test(label)&&!qcpr||/Herzdruckmassage: (?:korrekte )?Frequenz, Drucktiefe(?: und|,) Entlastung/i.test(label)&&qcpr)return 0;return Number(row[k+'Max']||0)};");
@@ -243,6 +243,7 @@ overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,pres
 writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
 copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
 copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
+remote=remote.replace('<div id="guidedRsRoleSwitch"></div>','<h3 id="guidedPanelTitle" class="rs-review-heading"></h3><div id="guidedRsRoleSwitch"></div>');
 remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script></body>');
 // Keep the original guided overlay accessible when a stopped run is reopened.
 let openScript=`<script>

@@ -6,6 +6,13 @@ const levels=[["unrated","Offen"],["full","Vollständig"],["partial","Teilweise"
 const esc=guidedEsc, copy=x=>JSON.parse(JSON.stringify(x));
 let active=false,algorithmActive=false,algorithmRows=[],algorithmChanged=new Set(),rows=[],changed=new Set(),busy=false,diagnosis={},diagnosisDirty=false;
 const host=()=>guidedEl("guidedAssessmentContent"),status=()=>guidedEl("guidedAssessmentStatus");
+// The Pi's classic assessment section and the old heading no longer exist in
+// the current remote markup. Treat them as optional, not required DOM nodes.
+function showPanel(title){
+ const classic=document.querySelector(".assessment-panel");if(classic)classic.hidden=true;
+ const heading=guidedEl("guidedPanelTitle");if(heading)heading.textContent=title;
+ guidedEl("guidedAssessmentPanel").hidden=false;
+}
 const normalize=(a,x={})=>({level:x.level||"unrated",points:x.points??0,comment:x.comment||"",subpoints:Object.fromEntries((a.subpoints||[]).map(s=>[s.id,{level:x.subpoints?.[s.id]?.level||"unrated",comment:x.subpoints?.[s.id]?.comment||""}]))});
 const dirty=()=>active&&(changed.size>0||diagnosisDirty)||algorithmActive&&algorithmChanged.size>0;
 const valid=(r,x)=>x.points!==""&&Number.isInteger(Number(x.points))&&Number(x.points)>=0&&Number(x.points)<=r.a.maxPoints;
@@ -25,7 +32,7 @@ function totals(){
 }
 function render(){
  guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
- guidedEl("guidedPanelTitle").textContent="RS-Prüfung · Gemeinsame Bewertung";
+ showPanel("RS-Prüfung · Gemeinsame Bewertung");
  host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div><section class="rs-row"><h4>Verdachtsdiagnose (ohne Punkte)</h4><div class="rs-main"><label>Bewertung'+select(diagnosis.level,'id="rsDiagnosis"')+'</label><label>Rückmeldung<textarea id="rsDiagnosisComment" rows="2" maxlength="600">'+esc(diagnosis.comment)+'</textarea></label></div></section>'+rows.map((r,i)=>'<section class="rs-row" data-row="'+i+'"></section>').join("")+'</div>';
  rows.forEach((_,i)=>renderRow(i));totals();
  host().oninput=e=>{
@@ -64,11 +71,10 @@ function openAlgorithm(){
   if(!label||rubric&&(/^QCPR:/.test(label)&&!qcpr||/Herzdruckmassage: (?:korrekte )?Frequenz, Drucktiefe(?: und|,) Entlastung/i.test(label)&&qcpr))max=0;
   if(max>0){const x=ass["step-"+index]||{};algorithmRows.push({index,role,label,max,level:x[k+"Level"]||"unrated",points:x[k+"Points"]??0,comment:x[k+"Comment"]||""});}
  }
- guidedEl("guidedPanelTitle").textContent="RS-Prüfung · CPR-Checkliste";guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
+ showPanel("RS-Prüfung · CPR-Checkliste");guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
  const total=()=>guidedEl("rsTotal").textContent=["PO","GO"].map(role=>role+": "+algorithmRows.filter(r=>r.role===role).reduce((n,r)=>n+(Number(r.points)||0),0)+" / "+algorithmRows.filter(r=>r.role===role).reduce((n,r)=>n+r.max,0)).join(" · ");
  host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div>'+algorithmRows.map((r,i)=>'<section class="rs-row" data-cpr="'+i+'"><h4>'+r.role+' · '+esc(r.label)+'</h4><div class="rs-main"><label>Bewertung'+select(r.level,'data-field="level"')+'</label><label>Punkte<div class="rs-points"><input data-field="points" type="number" min="0" max="'+r.max+'" step="1" value="'+esc(r.points)+'"> / '+r.max+'</div></label></div><label class="rs-comment">Rückmeldung<textarea data-field="comment" rows="2" maxlength="800">'+esc(r.comment)+'</textarea></label></section>').join("")+'</div>';
  total();host().oninput=e=>{const el=e.target.closest("[data-cpr]"),field=e.target.dataset.field;if(!el||!field)return;const i=Number(el.dataset.cpr),r=algorithmRows[i];r[field]=e.target.value;if(field==="level"){r.points=guidedDefaultPoints(r.max,r.level);el.querySelector('[data-field="points"]').value=r.points;}algorithmChanged.add(i);total();};
- guidedEl("guidedAssessmentPanel").hidden=false;document.querySelector(".assessment-panel").hidden=true;
  guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn" id="rsSave">Zwischenspeichern</button><button class="debrief-btn primary" id="rsFinish">Bewertung abschließen</button>';
  guidedEl("rsSave").onclick=()=>save();guidedEl("rsFinish").onclick=async()=>{if(!guidedRsCanFinish())return;if(await save())guidedShowFinish();};
 }
@@ -77,15 +83,14 @@ guidedToggle=function(on){
  if(!on)return originalToggle(on);
  if(guidedIsAlgorithmCase()&&isRsExam())return openAlgorithm();
  if(!isRsExam()){
-  originalToggle(false);guidedEl("guidedAssessmentPanel").hidden=false;document.querySelector(".assessment-panel").hidden=true;
-  guidedEl("guidedPanelTitle").textContent="Trainingsabschluss";guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
+  originalToggle(false);showPanel("Trainingsabschluss");guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
   host().innerHTML='<section class="rs-row"><h4>Maßnahmen und Kurznotizen</h4><p>Die Dokumentation kann im Vitalverlauf und Zeitstrahl nachgesehen werden.</p></section>';
   guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn primary" id="rsTrainingFinish">Fall abschließen</button>';
   guidedEl("rsTrainingFinish").onclick=finishDebriefFromOverlay;return;
  }
  active=true;changed=new Set();diagnosisDirty=false;diagnosis={level:debriefData.session.guided?.diagnosisLevel||"unrated",comment:debriefData.session.guided?.diagnosisComment||""};
  rows=debriefActions().map(a=>{const PO=normalize(a,debriefData.session.roleAssessments?.PO?.[a.id]),GO=normalize(a,debriefData.session.roleAssessments?.GO?.[a.id]);return {a,PO,GO,split:JSON.stringify(PO)!==JSON.stringify(GO)};});
- guidedEl("guidedAssessmentPanel").hidden=false;document.querySelector(".assessment-panel").hidden=true;render();
+ render();
 };
 guidedRsCanFinish=function(){if(algorithmActive){if(algorithmRows.length&&algorithmRows.every(r=>r.level!=="unrated"&&r.points!==""&&Number.isInteger(Number(r.points))&&Number(r.points)>=0&&Number(r.points)<=r.max))return true;status().textContent="Bitte alle aktiven CPR-Kriterien bewerten.";return false;}if(!active)return originalFinish();if(complete())return true;status().textContent="Bitte alle Hauptpunkte für beide Rollen vollständig bewerten.";return false;};
 printDebriefIntegrated=async function(){
@@ -95,5 +100,6 @@ printDebriefIntegrated=async function(){
  let links=guidedEl("rsPdfLinks");if(!links){links=document.createElement("div");links.id="rsPdfLinks";links.className="rs-pdf-links";guidedEl("guidedFinishOverlay").querySelector(".finish-options").append(links);}
  links.replaceChildren(...["PO","GO"].map(role=>{const a=document.createElement("a");a.className="debrief-btn";a.href=VitaRemoteCloud.examReportUrl(role);a.textContent=role+" · PDF herunterladen";return a;}));
 };
+guidedNavigate=function(){};
 window.RSReview={dirty,save};
 })();
