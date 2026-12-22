@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync,readdirSync} from "node:fs";
+import {getSlots} from "../../pruefung/src/v06.js";
 import {simulationApi,protocol} from "../../pruefung/src/exam-simulation.js";
 import {TrainingRoom} from "../../vitasim/cloud/src/index.mjs";
 import {builtin,assessments} from "../../vitasim/cloud/src/catalog.mjs";
@@ -87,6 +88,7 @@ test("VitaSim pairing: category, identity, room isolation, retry, scores, PDF an
  assert.equal(stores.get("room-2").get("snapshot").examId,e2.id);
  await ok(call(2,"cancel",{confirm:true},e2.id));
  select(2,["a","b"]);
+ const slots=await ok(getSlots(env,u,"s",2));assert.deepEqual(slots.slots.map(x=>[x.attempt_id,x.previous_role]),[["a","patient"],["b","equipment"]]);
  assert.equal((await call(2,"start",{po:"a",go:"b",caseId:"trauma"})).status,409);
  await ok(call(2,"start",{po:"b",go:"a",caseId:"trauma"}));
  const last=db.prepare("SELECT id FROM exam_simulations WHERE status='active'").get();await ok(call(2,"cancel",{confirm:true},last.id));

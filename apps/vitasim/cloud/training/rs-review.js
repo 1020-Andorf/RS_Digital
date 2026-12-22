@@ -17,10 +17,19 @@ const normalize=(a,x={})=>({level:x.level||"unrated",points:x.points??0,comment:
 const dirty=()=>active&&(changed.size>0||diagnosisDirty)||algorithmActive&&algorithmChanged.size>0;
 const valid=(r,x)=>x.points!==""&&Number.isInteger(Number(x.points))&&Number(x.points)>=0&&Number(x.points)<=r.a.maxPoints;
 function complete(){return rows.every(r=>["PO","GO"].every(role=>r[role].level!=="unrated"&&valid(r,r[role])));}
-function select(value,attr){return '<select '+attr+'>'+levels.map(([v,l])=>'<option value="'+v+'" '+(v===value?'selected':'')+'>'+l+'</option>').join("")+'</select>'}
+const levelLabel=value=>levels.find(([v])=>v===value)?.[1]||"Offen";
+const nextLevel=value=>levels[(levels.findIndex(([v])=>v===value)+1)%levels.length][0];
+function rating(value,attr,label){
+ const level=levels.some(([v])=>v===value)?value:"unrated";
+ return '<button type="button" class="rs-cycle" data-cycle data-level="'+level+'" data-label="'+esc(label)+'" '+attr+' aria-label="'+esc(label+": "+levelLabel(level))+'" title="Antippen zum Wechseln"><span class="rs-cycle-label">'+esc(label)+'</span><span class="rs-cycle-status">'+(level==="unrated"?"Antippen":levelLabel(level))+'</span></button>';
+}
+function cycle(button){
+ const level=nextLevel(button.dataset.level);button.dataset.level=level;button.querySelector(".rs-cycle-status").textContent=level==="unrated"?"Antippen":levelLabel(level);
+ button.setAttribute("aria-label",button.dataset.label+": "+levelLabel(level));return level;
+}
 function bank(r,role){
  const x=r[role],attr='data-role="'+role+'"';
- return '<div class="rs-bank" '+attr+'><div class="rs-main"><label>'+ (r.split?role:"PO & GO")+' · Bewertung'+select(x.level,'data-field="level" aria-label="Bewertung '+role+'"')+'</label><label>Punkte<div class="rs-points"><input data-field="points" type="number" step="1" min="0" max="'+r.a.maxPoints+'" value="'+esc(x.points)+'"><span>/ '+r.a.maxPoints+'</span></div></label></div><div class="rs-sub">'+(r.a.subpoints||[]).map(s=>'<label><span>'+esc(s.title)+'</span>'+select(x.subpoints[s.id].level,'data-sub="'+esc(s.id)+'" aria-label="'+esc(s.title)+'"')+'</label>').join("")+'</div><label class="rs-comment">Rückmeldung<textarea rows="2" maxlength="800" data-field="comment">'+esc(x.comment)+'</textarea></label></div>';
+ return '<div class="rs-bank" '+attr+'><div class="rs-main">'+rating(x.level,'data-field="level"',r.split?role+" · Hauptpunkt":"PO & GO · Hauptpunkt")+'<label>Punkte<div class="rs-points"><input data-field="points" type="number" step="1" min="0" max="'+r.a.maxPoints+'" value="'+esc(x.points)+'"><span>/ '+r.a.maxPoints+'</span></div></label></div><div class="rs-sub">'+(r.a.subpoints||[]).map(s=>rating(x.subpoints[s.id].level,'data-sub="'+esc(s.id)+'"',s.title)).join("")+'</div><label class="rs-comment">Rückmeldung<textarea rows="1" maxlength="800" data-field="comment">'+esc(x.comment)+'</textarea></label></div>';
 }
 function renderRow(i){
  const r=rows[i],el=host().querySelector('[data-row="'+i+'"]');
@@ -33,14 +42,21 @@ function totals(){
 function render(){
  guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
  showPanel("RS-Prüfung · Gemeinsame Bewertung");
- host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div><section class="rs-row"><h4>Verdachtsdiagnose (ohne Punkte)</h4><div class="rs-main"><label>Bewertung'+select(diagnosis.level,'id="rsDiagnosis"')+'</label><label>Rückmeldung<textarea id="rsDiagnosisComment" rows="2" maxlength="600">'+esc(diagnosis.comment)+'</textarea></label></div></section>'+rows.map((r,i)=>'<section class="rs-row" data-row="'+i+'"></section>').join("")+'</div>';
+ host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div><section class="rs-row"><h4>Verdachtsdiagnose (ohne Punkte)</h4><div class="rs-main rs-diagnosis">'+rating(diagnosis.level,'id="rsDiagnosis"',"Bewertung")+'<label>Rückmeldung<textarea id="rsDiagnosisComment" rows="1" maxlength="600">'+esc(diagnosis.comment)+'</textarea></label></div></section>'+rows.map((r,i)=>'<section class="rs-row" data-row="'+i+'"></section>').join("")+'</div>';
  rows.forEach((_,i)=>renderRow(i));totals();
+ host().onclick=e=>{
+  const t=e.target.closest("[data-cycle]");if(!t||busy)return;
+  if(t.id==="rsDiagnosis"){diagnosis.level=cycle(t);diagnosisDirty=true;return;}
+  const el=t.closest("[data-row]"),bankEl=t.closest("[data-role]");if(!el||!bankEl)return;
+  const i=Number(el.dataset.row),r=rows[i],x=r[bankEl.dataset.role],level=cycle(t);
+  if(t.dataset.sub)x.subpoints[t.dataset.sub].level=level;
+  else{x.level=level;x.points=guidedDefaultPoints(r.a.maxPoints,level);bankEl.querySelector('[data-field="points"]').value=x.points;}
+  if(!r.split)r.GO=copy(r.PO);changed.add(i);totals();
+ };
  host().oninput=e=>{
-  const t=e.target;if(t.id==="rsDiagnosis"||t.id==="rsDiagnosisComment"){diagnosis[t.id==="rsDiagnosis"?"level":"comment"]=t.value;diagnosisDirty=true;return;}
-  const el=t.closest("[data-row]");if(!el||t.matches("[data-split]"))return;
-  const i=Number(el.dataset.row),r=rows[i],role=t.closest("[data-role]")?.dataset.role;if(!role)return;
-  const x=r[role];if(t.dataset.sub)x.subpoints[t.dataset.sub].level=t.value;
-  else if(t.dataset.field){x[t.dataset.field]=t.value;if(t.dataset.field==="level"){x.points=guidedDefaultPoints(r.a.maxPoints,x.level);t.closest(".rs-bank").querySelector('[data-field="points"]').value=x.points;}}
+  const t=e.target;if(t.id==="rsDiagnosisComment"){diagnosis.comment=t.value;diagnosisDirty=true;return;}
+  const el=t.closest("[data-row]"),bankEl=t.closest("[data-role]");if(!el||!bankEl||!["points","comment"].includes(t.dataset.field))return;
+  const i=Number(el.dataset.row),r=rows[i];r[bankEl.dataset.role][t.dataset.field]=t.value;
   if(!r.split)r.GO=copy(r.PO);changed.add(i);totals();
  };
  host().onchange=e=>{if(!e.target.matches("[data-split]"))return;const i=Number(e.target.closest("[data-row]").dataset.row),r=rows[i];r.split=e.target.checked;if(!r.split)r.GO=copy(r.PO);changed.add(i);renderRow(i);totals();};
@@ -73,13 +89,14 @@ function openAlgorithm(){
  }
  showPanel("RS-Prüfung · CPR-Checkliste");guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
  const total=()=>guidedEl("rsTotal").textContent=["PO","GO"].map(role=>role+": "+algorithmRows.filter(r=>r.role===role).reduce((n,r)=>n+(Number(r.points)||0),0)+" / "+algorithmRows.filter(r=>r.role===role).reduce((n,r)=>n+r.max,0)).join(" · ");
- host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div>'+algorithmRows.map((r,i)=>'<section class="rs-row" data-cpr="'+i+'"><h4>'+r.role+' · '+esc(r.label)+'</h4><div class="rs-main"><label>Bewertung'+select(r.level,'data-field="level"')+'</label><label>Punkte<div class="rs-points"><input data-field="points" type="number" min="0" max="'+r.max+'" step="1" value="'+esc(r.points)+'"> / '+r.max+'</div></label></div><label class="rs-comment">Rückmeldung<textarea data-field="comment" rows="2" maxlength="800">'+esc(r.comment)+'</textarea></label></section>').join("")+'</div>';
- total();host().oninput=e=>{const el=e.target.closest("[data-cpr]"),field=e.target.dataset.field;if(!el||!field)return;const i=Number(el.dataset.cpr),r=algorithmRows[i];r[field]=e.target.value;if(field==="level"){r.points=guidedDefaultPoints(r.max,r.level);el.querySelector('[data-field="points"]').value=r.points;}algorithmChanged.add(i);total();};
+ host().innerHTML='<div class="rs-review"><div class="rs-review-total" id="rsTotal"></div>'+algorithmRows.map((r,i)=>'<section class="rs-row" data-cpr="'+i+'"><h4>'+r.role+' · '+esc(r.label)+'</h4><div class="rs-main">'+rating(r.level,'data-field="level"',"Bewertung")+'<label>Punkte<div class="rs-points"><input data-field="points" type="number" min="0" max="'+r.max+'" step="1" value="'+esc(r.points)+'"> / '+r.max+'</div></label></div><label class="rs-comment">Rückmeldung<textarea data-field="comment" rows="1" maxlength="800">'+esc(r.comment)+'</textarea></label></section>').join("")+'</div>';
+ total();host().onclick=e=>{const t=e.target.closest("[data-cycle]"),el=t?.closest("[data-cpr]");if(!el||busy)return;const i=Number(el.dataset.cpr),r=algorithmRows[i];r.level=cycle(t);r.points=guidedDefaultPoints(r.max,r.level);el.querySelector('[data-field="points"]').value=r.points;algorithmChanged.add(i);total();};
+ host().oninput=e=>{const el=e.target.closest("[data-cpr]"),field=e.target.dataset.field;if(!el||!["points","comment"].includes(field))return;const i=Number(el.dataset.cpr);algorithmRows[i][field]=e.target.value;algorithmChanged.add(i);total();};
  guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn" id="rsSave">Zwischenspeichern</button><button class="debrief-btn primary" id="rsFinish">Bewertung abschließen</button>';
  guidedEl("rsSave").onclick=()=>save();guidedEl("rsFinish").onclick=async()=>{if(!guidedRsCanFinish())return;if(await save())guidedShowFinish();};
 }
 guidedToggle=function(on){
- active=false;algorithmActive=false;host().oninput=null;host().onchange=null;
+ active=false;algorithmActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
  if(!on)return originalToggle(on);
  if(guidedIsAlgorithmCase()&&isRsExam())return openAlgorithm();
  if(!isRsExam()){

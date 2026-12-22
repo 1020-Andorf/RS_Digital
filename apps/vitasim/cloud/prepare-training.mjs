@@ -183,6 +183,9 @@ change("presetSelect.addEventListener('change',()=>selectPreset(presetSelect.val
 change("encodeURIComponent(name)}',this)","encodeURIComponent(name).replace(/'/g,'%27')}',this)");
 // Stop archives atomically; reopen the original Pi overlay on this fixed archive.
 change("await openDebriefOverlay()","await VitaRemoteCloud.beginReview(VitaRemoteCloud.lastStoppedRun());await openDebriefOverlay()");
+// Avoid replacing the scrollable Anamnese on every data refresh. A changed
+// case/variant still refreshes the content.
+change("host.innerHTML=caseAnamPreview(extras||{});","const markup=caseAnamPreview(extras||{});if(host._anamMarkup!==markup){host._anamMarkup=markup;host.innerHTML=markup;}");
 change("setInterval(()=>{if(state.running)loadExtras()},1800);setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);","setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);");
 change("changedPreset=s.selectedPreset!==state.selectedPreset;","changedPreset=s.selectedPreset!==state.selectedPreset||s.noteSessionToken!==state.noteSessionToken||(!state.running&&s.running);");
 change("if(changedPreset)loadExtras();render();","if(s.freeSimulationActive){VitaRemoteCloud.goFree();return;}if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");
@@ -243,6 +246,7 @@ overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,pres
 writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
 copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
 copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
+remote=remote.replace('<div id="remoteAnamSheetBody"></div>','<div id="remoteAnamSheetBody" tabindex="0" aria-label="Patienteninformationen"></div>');
 remote=remote.replace('<div id="guidedRsRoleSwitch"></div>','<h3 id="guidedPanelTitle" class="rs-review-heading"></h3><div id="guidedRsRoleSwitch"></div>');
 remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script></body>');
 // Keep the original guided overlay accessible when a stopped run is reopened.

@@ -112,7 +112,8 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  markup(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi,""));
  const get=id=>nodes.get(id)||null,notices=[];
  let session={caseName:"Test",exercisePurpose:"RS-Prüfung",criticalAssessments:{},roleAssessments:{PO:{},GO:{}},guided:{}},preset={caseMode:"scenario"},ended=false,failed=false,finished=false;
- const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){},body:{style:{}}},addEventListener(){},console:{error(){}},fmt:String,esc:String,state:{},liveDebriefSession:{},vitaNotice:m=>notices.push(m),fetch:async path=>({ok:!failed,json:async()=>structuredClone(path==="/api/recording/analysis"?{duration:30,vitals:[],events:[]}:path==="/api/debriefing/session"?session:path==="/api/measure-catalog"?measures:path==="/api/preset"?preset:path==="/api/assessment-catalog"?assessments:path==="/api/algorithms"?algorithms:{ok:true,session})}),VitaRemoteCloud:{examLinked:false,endReview(){ended=true},goLibrary(){finished=true}}};
+ const saves=[];
+ const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){},body:{style:{}}},addEventListener(){},console:{error(){}},fmt:String,esc:String,state:{},liveDebriefSession:{},vitaNotice:m=>notices.push(m),fetch:async path=>({ok:!failed,json:async()=>structuredClone(path==="/api/recording/analysis"?{duration:30,vitals:[],events:[]}:path==="/api/debriefing/session"?session:path==="/api/measure-catalog"?measures:path==="/api/preset"?preset:path==="/api/assessment-catalog"?assessments:path==="/api/algorithms"?algorithms:{ok:true,session})}),VitaRemoteCloud:{examLinked:false,endReview(){ended=true},goLibrary(){finished=true},async savePair(id,PO,GO){saves.push({id,PO,GO});session.roleAssessments.PO[id]=PO;session.roleAssessments.GO[id]=GO;return {session}}}};
  for(const id of ["debriefBackdrop","debriefMeta","debriefStatus","debriefMonitorBtn"])ctx[id]=get(id);
  ctx.window=ctx;createContext(ctx);
  const scripts=["js/core/utils.js","assessment-templates.js","js/rs-dual.js","js/training-round-shared.js","js/remote/guided-assessment.js","js/remote/debriefing.js","rs-review.js"];
@@ -127,6 +128,27 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  assert.equal(runInContext("guidedRsCanFinish()",ctx),false);
  const oldMarkup=get("guidedAssessmentContent").innerHTML;
  runInContext("guidedNavigate(1)",ctx);assert.equal(get("guidedAssessmentContent").innerHTML,oldMarkup);
+ // The entire main/subpoint row is a cycle button; both roles share the
+ // score until the split checkbox explicitly enables separate values.
+ const main=get("guidedAssessmentContent").querySelector('[data-row="0"]');
+ assert.match(main.innerHTML,/<button[^>]*data-cycle[^>]*data-level="unrated"/);
+ assert.doesNotMatch(main.innerHTML,/<select/);
+ const points={value:0},row={dataset:{row:"0"}},bank={dataset:{role:"PO"},querySelector:()=>points},badge={textContent:""};
+ const button=(field,sub,role="PO")=>{
+  const b={dataset:{level:"unrated",label:"Kriterium",field,sub},querySelector:()=>badge,setAttribute(){},closest(q){return q==="[data-cycle]"?b:q==="[data-row]"?row:q==="[data-role]"?{...bank,dataset:{role}}:null;}};return b;
+ };
+ const goClick=b=>get("guidedAssessmentContent").onclick({target:b});
+ const mainButton=button("level");
+ for(const [level,score] of [["full",assessments.actions[0].maxPoints],["partial",Math.round(assessments.actions[0].maxPoints/2)],["none",0],["unrated",0],["full",assessments.actions[0].maxPoints]]){
+  goClick(mainButton);assert.equal(mainButton.dataset.level,level);assert.equal(points.value,score);
+ }
+ const subId=assessments.actions[0].subpoints[0].id,subButton=button(undefined,subId);
+ goClick(subButton);assert.equal(subButton.dataset.level,"full");
+ await get("rsSave").onclick();assert.equal(saves.length,1);assert.equal(saves[0].PO.points,saves[0].GO.points);assert.equal(saves[0].GO.subpoints[subId].level,"full");
+ const split={checked:true,matches:q=>q==="[data-split]",closest:()=>row};
+ get("guidedAssessmentContent").onchange({target:split});
+ const goButton=button("level",undefined,"GO");goButton.dataset.level="full";goClick(goButton);
+ await get("rsSave").onclick();assert.equal(saves.length,2);assert.equal(saves[1].PO.points,assessments.actions[0].maxPoints);assert.equal(saves[1].GO.points,Math.round(assessments.actions[0].maxPoints/2));
  // Older cached markup lacks the heading too; opening still succeeds.
  nodes.delete("guidedPanelTitle");await open();assert.equal(get("guidedAssessmentPanel").hidden,false);
  session.exercisePurpose="Übungsabend";await open();
@@ -137,4 +159,19 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  await open();assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
  assert.deepEqual(notices,[]);
  failed=true;await open();assert.equal(get("debriefBackdrop").hidden,true);assert.equal(get("cloudReopenReview").hidden,false);assert.equal(ended,true);assert.match(notices.at(-1),/erneut öffnen/);
+});
+
+test("Anamnese bleibt bei identischer Aktualisierung scrollbar und behält aufgeklappte Inhalte",async()=>{
+ const {createContext,runInContext}=await import("node:vm");
+ const src=readFileSync(join(base,"training/js/pages/remote.js"),"utf8");
+ const fn=src.slice(src.indexOf("function renderRemoteAnamnesisSheet()"),src.indexOf("function toggleRemoteAnamnesis("));
+ const css=readFileSync(join(base,"training/rs-review.css"),"utf8");
+ assert.match(css,/#remoteAnamSheetBody\{[^}]*overflow-y:auto!important/);
+ assert.match(css,/#remoteAnamSheet:not\(\[hidden\]\)\{[^}]*flex-direction:column!important/);
+ const html=readFileSync(join(base,"training/remote.html"),"utf8");assert.match(html,/id="remoteAnamSheetBody" tabindex="0"/);
+ let writes=0,content="";const node={scrollTop:0,set innerHTML(t){content=t;writes++;this.scrollTop=0;}};
+ const ctx={document:{getElementById:()=>node},extras:{sample:{S:"Test"}},caseAnamPreview:p=>JSON.stringify(p)};
+ createContext(ctx);runInContext(fn,ctx);runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,1);
+ node.scrollTop=100;runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,1);assert.equal(node.scrollTop,100);
+ ctx.extras={sample:{S:"Neuer Fall"}};runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,2);assert.match(content,/Neuer Fall/);
 });

@@ -43,7 +43,8 @@ export async function editCandidate(env,u,id,b){
 export async function getSlots(env,u,sessionId,station){
  if(!practice(u))return bad('Keine Praxisberechtigung',403);
  const s=Number(station);if(![1,2].includes(s))return bad('Ungültige Station');
- const list=await env.DB.prepare(`SELECT sl.slot,sl.attempt_id,c.first_name,c.last_name,c.birth_date,a.exam_number,r.*,iv.verified_at
+ const list=await env.DB.prepare(`SELECT sl.slot,sl.attempt_id,c.first_name,c.last_name,c.birth_date,a.exam_number,r.*,iv.verified_at,
+ (SELECT prior.role FROM effective_station_results prior WHERE prior.attempt_id=a.id AND prior.station<>sl.station AND prior.legacy_scale IS NULL AND prior.role IN ('patient','equipment') LIMIT 1) AS previous_role
  FROM station_active_slots sl JOIN exam_attempts a ON a.id=sl.attempt_id JOIN candidates c ON c.id=a.candidate_id
  JOIN station_results r ON r.attempt_id=a.id AND r.station=sl.station LEFT JOIN identity_verifications iv ON iv.result_id=r.id AND iv.examiner_id=? WHERE sl.session_id=? AND sl.station=? AND r.status!='confirmed' ORDER BY sl.slot`).bind(u.id,sessionId,s).all();
  return apiJson({slots:list.results.map(m=>({...m,negative:!!m.negative,ko_criterion:!!m.ko_criterion,identity_checked:!!m.identity_checked}))});
