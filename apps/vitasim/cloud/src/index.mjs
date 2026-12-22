@@ -1,3 +1,4 @@
+import {examCategory,examScores} from "./exam-score.mjs";
 import {updateArchive} from "./archive.mjs";
 import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
 import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
@@ -47,7 +48,7 @@ export default {
     if(!["state","socket","action","archives","archive","archive-save","archive-clear"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
-    h.delete("Authorization");h.delete("Cookie");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
+    h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
     let body; if(req.method==="POST"){try{
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
@@ -84,13 +85,51 @@ export class TrainingRoom {
           return err("Nicht gefunden",404);
         }catch(e){return err(e.status?e.message:"Fall konnte nicht verarbeitet werden",e.status||500);}
       }
+      const examId=req.headers.get("X-VS-Exam");
+      let reserved=await this.stored();
+      if(path==="/exam-lock"&&role==="control"&&examId)return json({id:reserved.examId||null});
+      if(path==="/exam-start"&&role==="control"&&examId&&req.method==="POST"){
+        try{
+          if(await this.ctx.storage.get("exam-closed:"+examId))return err("Prüfung bereits beendet",409);
+          if(reserved.examId===examId)return json({runId:reserved.runId});
+          if(reserved.examId||["running","paused"].includes(reserved.phase))return err("Raum belegt",409);
+          const cmd=await parse(req,1024*1024);
+          if(!examCategory(cmd.preset,cmd.station))return err("Fall nicht für diese Prüfungsstation freigegeben",409);
+          const next=apply(reserved,{type:"startCase",version:reserved.version,caseId:cmd.caseId,variantIndex:cmd.variantIndex,purpose:"RS-Prüfung",participants:[{name:"Prüfling PO",role:"PO"},{name:"Prüfling GO",role:"GO"}]},Date.now(),cmd.preset);
+          next.examId=examId;
+          await this.ctx.storage.put("snapshot",next);
+          for(const ws of this.ctx.getWebSockets()){try{if(ws.deserializeAttachment()?.role==="control")ws.close(1008,"Prüfungsraum reserviert");}catch{}}
+          await this.schedule(next);this.broadcast(next);return json({runId:next.runId});
+        }catch(e){return err(e.status?e.message:"Prüfungsstart fehlgeschlagen",e.status||400);}
+      }
+      if(path==="/exam-close"&&role==="control"&&examId&&req.method==="POST"){
+        await this.ctx.storage.put("exam-closed:"+examId,true);
+        if(reserved.examId===examId){
+          const next={...initial(),version:reserved.version+1};
+          await this.ctx.storage.put("snapshot",next);await this.ctx.storage.delete("exam-archive:"+examId);
+          await this.schedule(next);this.broadcast(next);
+        }
+        return json({ok:true});
+      }
+      if(examId&&reserved.examId!==examId)return err("Prüfungsraum nicht mehr verfügbar",409);
+      if(reserved.examId&&role==="control"&&examId!==reserved.examId)return err("Raum für digitale Prüfung reserviert",403);
+      if(path==="/exam-collect"&&examId&&role==="control"&&req.method==="POST"){
+        try{
+          reserved=await this.settle(reserved);
+          const archive=await this.ctx.storage.get("exam-archive:"+examId);
+          if(!archive||archive.runId!==reserved.runId)return err("Prüfung noch nicht beendet",409);
+          const scores=examScores(archive);
+          if(!archive.examFrozen){archive.examFrozen=true;await this.ctx.storage.put("exam-archive:"+examId,archive);}
+          return json({runId:archive.runId,scores});
+        }catch(e){return err(e.status?e.message:"Bewertung nicht verfügbar",e.status||400);}
+      }
       if(path==="/archives"&&role==="control"){
         const rows=await this.ctx.storage.list({prefix:"archive-meta:"});
         return json([...rows.values()].sort((a,b)=>b.archivedAt-a.archivedAt));
       }
       if(path==="/archive"&&role==="control"){
         const id=new URL(req.url).searchParams.get("id");if(!/^[a-f0-9-]{36}$/.test(id||""))return err("Ungültige Archiv-ID",400);
-        const row=await this.ctx.storage.get("archive:"+id);return row?json(row):err("Nicht gefunden",404);
+        const row=await this.ctx.storage.get(examId?"exam-archive:"+examId:"archive:"+id);return row&&row.runId===id?json(row):err("Nicht gefunden",404);
       }
       if(path==="/archive-clear"&&role==="control"&&req.method==="POST"){
         try{
@@ -119,8 +158,9 @@ export class TrainingRoom {
         try{
           const cmd=await parse(req);
           if(!/^[a-f0-9-]{36}$/.test(cmd.id||""))return err("Ungültige Archiv-ID",400);
-          const key="archive:"+cmd.id,old=await this.ctx.storage.get(key);
-          if(!old)return err("Nicht gefunden",404);
+          const key=examId?"exam-archive:"+examId:"archive:"+cmd.id,old=await this.ctx.storage.get(key);
+          if(!old||old.runId!==cmd.id)return err("Nicht gefunden",404);
+          if(old.examFrozen)return err("Bewertung bereits übernommen",409);
           const next=updateArchive(old,{...cmd, id:cmd.criterion},Date.now());
           await this.ctx.storage.put(key,next);return json(next);
         }catch(e){return err(e.status?e.message:"Archivänderung fehlgeschlagen",e.status||400);}
@@ -128,19 +168,23 @@ export class TrainingRoom {
       let state=await this.stored();
       const settled=await this.settle(state);
       state=settled;
-      if(path==="/state"&&req.method==="GET")return json(view(state,role));
+      if(path==="/state"&&req.method==="GET"){
+        if(examId&&new URL(req.url).searchParams.get("version")===String(state.version))return json({unchanged:true});
+        return json(view(state,role));
+      }
       if(path==="/action"&&req.method==="POST"&&role==="control"){
         try{
           const cmd=await parse(req,1024*1024),old=advance(state);
+          if(examId&&(["load","startCase","freeStart","setup","start"].includes(cmd.type)||state.phase==="stopped"))return err("Prüfungsszenario ist fest zugeordnet",409);
           state=apply(state,cmd,Date.now(),["load","startCase"].includes(cmd.type)?cmd.preset:undefined);
           const completed=cmd.type==="stop"?state:["load","startCase"].includes(cmd.type)&&old.phase==="stopped"?old:null;
           if(completed&&completed.startedAt!==null){
-            const key="archive:"+completed.runId;
+            const key=completed.examId?"exam-archive:"+completed.examId:"archive:"+completed.runId;
             const existing=await this.ctx.storage.get(key);
             if(!existing){
               const archive={...completed,archivedAt:Date.now()};
               const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt};
-              await this.ctx.storage.put({"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
+              await this.ctx.storage.put(completed.examId?{"snapshot":state,[key]:archive}:{"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
             }else await this.ctx.storage.put("snapshot",state);
           }else await this.ctx.storage.put("snapshot",state);
           await this.schedule(state);this.broadcast(state);return json(view(state,role));
@@ -169,7 +213,7 @@ export class TrainingRoom {
     if(state.phase==="stopped"&&old.phase!=="stopped"&&state.startedAt!==null){
       const archive={...state,archivedAt:Date.now()};
       const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt};
-      await this.ctx.storage.put({snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
+      await this.ctx.storage.put(state.examId?{snapshot:state,["exam-archive:"+state.examId]:archive}:{snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
     }else await this.ctx.storage.put("snapshot",state);
     await this.schedule(state);this.broadcast(state);return state;
   }
@@ -183,7 +227,7 @@ export class TrainingRoom {
     for(const ws of this.ctx.getWebSockets()){
       try{
         const {role,exp}=ws.deserializeAttachment()||{};
-        if(!ROLES.includes(role)||exp<=Date.now()){ws.close(1008,"Anmeldung abgelaufen");continue;}
+        if(!ROLES.includes(role)||exp<=Date.now()||(state.examId&&role==="control")){ws.close(1008,"Anmeldung abgelaufen");continue;}
         ws.send(JSON.stringify({type:"state",data:view(state,role)}));
       }catch{try{ws.close(1011,"Verbindung verloren")}catch{}}
     }

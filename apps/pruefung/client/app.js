@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const opts=xs=>xs.map(x=>`<option value="${esc(x[0])}">${esc(x[1])}</option>`).join('');
 const normalizedQr=v=>{let x=String(v||'').trim().replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s+/g,'');try{if(/^https?:\/\//i.test(x)){const u=new URL(x);x=u.searchParams.get('qr')||u.searchParams.get('token')||x}}catch{}const m=/^RS1:?([0-9a-f]{48})$/i.exec(x);return m?'RS1:'+m[1].toLowerCase():x};
-let me,baseMe,sessions=[],session=null,attempts=[],adminCandidates=[],tab='',importRows=[],qrStream=null,scanRunning=false,drawCandidate=null,drawToken='',drawManualVerified=false,observerCandidates=[];const selectedIdentities=new Map();const stationDraftInputs=new Map();
+let me,baseMe,sessions=[],session=null,attempts=[],adminCandidates=[],tab='',importRows=[],qrStream=null,scanRunning=false,drawCandidate=null,drawToken='',drawManualVerified=false,observerCandidates=[];
 const isAdmin=()=>me?.role==='admin',canPractice=()=>['admin','examiner'].includes(me?.role),canCommission=()=>['admin','commission'].includes(me?.role),canObserve=()=>isAdmin()||me?.permissions?.includes('question_observer');
 const name=a=>`${a.first_name} ${a.last_name}`;
 const label=a=>`${name(a)} · ${a.birth_date}`;
@@ -105,8 +105,8 @@ async function openSession(id){
  $('tabs').innerHTML=available.map(t=>`<button data-tab="${t}">${titles[t]}</button>`).join('');
  $('tabs').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
  drawCandidate=null;drawToken='';drawManualVerified=false;commissionVerifiedId='';
- tab=available[0];setupSharedIdentityPickers();
- await reload();await changeTab(available[0]);
+ const requested='station'+new URLSearchParams(location.search).get('station');tab=available.includes(requested)?requested:available[0];setupSharedIdentityPickers();
+ await reload();await changeTab(tab);
 }
 function refreshIdentityOptions(){
  for(const prefix of ['drawPick','commissionPick']){
@@ -151,8 +151,9 @@ function showOverview(){
  const r1=resultOf(a,1),r2=resultOf(a,2),done=[r1,r2].filter(r=>r?.status==='confirmed'&&r.legacy_scale!==20).length;
  const status=a.commission_closed?'Abgeschlossen (Test)':a.preparation_status==='ready'?'Wartet auf Kommission':a.preparation_status==='in_preparation'?'In Vorbereitung':a.preparation_status==='assigned'?'Fragen gezogen':`Praxis ${done}/2`;
  const red=a.results.some(r=>r.negative)||a.commission_negative;
+ const pdf=r=>r?.simulation_pdf&&['admin','examiner','commission'].includes(me.role)?`<a href="/api/results/${encodeURIComponent(r.id)}/simulation-pdf">Original-Praxisprotokoll / PDF</a>`:'';
  const point=r=>r?.legacy_scale===20?'Altdaten':r?.points===null||r?.points===undefined?'–':`${r.points}/200`;
- return `<article class="person overview-card ${red?'negative':''}"><div class="flex-between"><div><strong>${esc(name(a))}</strong><p class="meta">Geb. ${esc(a.birth_date)}</p></div><span class="pill ${a.commission_closed&&red?'bad':a.commission_closed?'good':red?'bad':''}">${esc(status)}</span></div><div class="score-columns"><div>Interne Station <strong>${esc(point(r1))}</strong><small>${esc(flag(r1))}</small></div><div>Trauma Station <strong>${esc(point(r2))}</strong><small>${esc(flag(r2))}</small></div><div>Kommission <strong>${a.commission_closed?'Abgeschlossen':a.preparation_status==='ready'?'Wartet':'Offen'}</strong><small>${a.preparation_status==='in_preparation'?'In Vorbereitung':a.preparation_status==='assigned'?'Fragen gezogen':a.commission_closed?(red?'Negativ abgeschlossen – Wiederholung':'Noten bestätigt'):'Noch nicht abgeschlossen'}</small></div></div>${red?`<p class="danger">⚠ ${a.commission_negative?'Kommission negativ abgeschlossen · Wiederholung erforderlich':''} ${a.results.some(r=>r.negative)?'Negative Praxis: '+esc(a.results.filter(r=>r.negative).map(r=>`${r.station===1?'Interne Station':'Trauma Station'}: ${negativeReason(r)}`).join(' · ')):''}</p>`:''}</article>`;
+ return `<article class="person overview-card ${red?'negative':''}"><div class="flex-between"><div><strong>${esc(name(a))}</strong><p class="meta">Geb. ${esc(a.birth_date)}</p></div><span class="pill ${a.commission_closed&&red?'bad':a.commission_closed?'good':red?'bad':''}">${esc(status)}</span></div><div class="score-columns"><div>Interne Station <strong>${esc(point(r1))}</strong><small>${esc(flag(r1))}</small>${pdf(r1)}</div><div>Trauma Station <strong>${esc(point(r2))}</strong><small>${esc(flag(r2))}</small>${pdf(r2)}</div><div>Kommission <strong>${a.commission_closed?'Abgeschlossen':a.preparation_status==='ready'?'Wartet':'Offen'}</strong><small>${a.preparation_status==='in_preparation'?'In Vorbereitung':a.preparation_status==='assigned'?'Fragen gezogen':a.commission_closed?(red?'Negativ abgeschlossen – Wiederholung':'Noten bestätigt'):'Noch nicht abgeschlossen'}</small></div></div>${red?`<p class="danger">⚠ ${a.commission_negative?'Kommission negativ abgeschlossen · Wiederholung erforderlich':''} ${a.results.some(r=>r.negative)?'Negative Praxis: '+esc(a.results.filter(r=>r.negative).map(r=>`${r.station===1?'Interne Station':'Trauma Station'}: ${negativeReason(r)}`).join(' · ')):''}</p>`:''}</article>`;
  }).join('')||'<p>Keine Treffer.</p>';
 }
 // A single, reusable identify/load step for all station roles. No modal or window.confirm.
@@ -161,7 +162,7 @@ function showReports(){
  const list=attempts.filter(a=>a.commission_closed&&(`${name(a)} ${a.exam_number}`).toLocaleLowerCase('de-AT').includes(search));
  $('reportsList').innerHTML=list.map(a=>{
   const negatives=a.results.filter(r=>r.negative&&r.status==='confirmed');
-  return `<article class="report-entry"><div><strong>${esc(name(a))}</strong><span class="meta">${esc(a.exam_number)} · ${esc(a.birth_date)}</span></div><div class="report-actions"><span class="pill ${a.commission_negative||negatives.length?'bad':'good'}">${a.commission_negative||negatives.length?'Negativ – Wiederholung':'Abgeschlossen'}</span><button type="button" class="secondary-button" data-check-report="${esc(a.id)}">Abschlusskontrolle</button><button type="button" data-report="${esc(a.id)}">Laufzettel / PDF</button><button class="secondary-button" type="button" data-document-history="${esc(a.id)}">Versionen</button>${negatives.map(r=>`<button type="button" class="negative-report-button" data-negative-print="${esc(r.id)}">Negativprotokoll ${r.station===1?'Interne Station':'Trauma Station'} / PDF</button>`).join('')}</div><div class="history-list" hidden></div></article>`;
+  return `<article class="report-entry"><div><strong>${esc(name(a))}</strong><span class="meta">${esc(a.exam_number)} · ${esc(a.birth_date)}</span></div><div class="report-actions"><span class="pill ${a.commission_negative||negatives.length?'bad':'good'}">${a.commission_negative||negatives.length?'Negativ – Wiederholung':'Abgeschlossen'}</span><button type="button" class="secondary-button" data-check-report="${esc(a.id)}">Abschlusskontrolle</button><button type="button" data-report="${esc(a.id)}">Laufzettel / PDF</button><button class="secondary-button" type="button" data-document-history="${esc(a.id)}">Versionen</button>${a.results.filter(r=>r.simulation_pdf).map(r=>`<a class="secondary-button" href="/api/results/${encodeURIComponent(r.id)}/simulation-pdf">${r.station===1?'Intern':'Trauma'} / PDF</a>`).join('')}${negatives.map(r=>`<button type="button" class="negative-report-button" data-negative-print="${esc(r.id)}">Negativprotokoll ${r.station===1?'Interne Station':'Trauma Station'} / PDF</button>`).join('')}</div><div class="history-list" hidden></div></article>`;
  }).join('')||'<p class="meta">Keine abgeschlossenen Prüfungen gefunden.</p>';
  $('reportsList').querySelectorAll('[data-document-history]').forEach(b=>b.onclick=async()=>{
   const id=b.dataset.documentHistory;
@@ -197,81 +198,55 @@ function bindIdentityPicker(prefix,callback){
  }catch(e){feedback.textContent=e.message;notice(e.message)}finally{button.disabled=false}};
  return {reset:()=>{payload='';choose(null)}};
 }
-function cacheStationDrafts(n){
- for(const slot of [1,2]){
-  const card=document.querySelector(`#st${n}${slot}Card .person`);
-  if(!card||card.querySelector('[data-finish]')?.disabled)continue;
-  const read=k=>card.querySelector(`[name="${k}"]`);
-  stationDraftInputs.set(`station${n}:${slot}`,{attempt:card.dataset.attempt,role:read('role').value,scenario:read('scenario').value,variant:read('variant').value,points:read('points').value,ko:read('ko').checked});
- }
-}
 async function showStation(n){
- cacheStationDrafts(n);
- const existing=await api(`/api/sessions/${session.id}/stations/${n}/slots`);
+ const base=`/api/sessions/${session.id}/stations/${n}/simulation/`;
  const holder=$(`stationBody${n}`);
- holder.innerHTML=`<p class="meta">Zwei unabhängige Arbeitsplätze. Jede Person wird separat geladen, bewertet und abgeschlossen. Die andere Karte bleibt unverändert.</p><div class="pair">${[1,2].map(slot=>`<section class="station-workplace"><h3>Person ${slot}</h3>${identityPicker(`st${n}${slot}`,'Prüfling erfassen')}<div id="st${n}${slot}Card"></div></section>`).join('')}</div>`;
+ const completed=attempts.filter(a=>resultOf(a,n)?.simulation_pdf);
+ const completedHtml=completed.length?`<details class="person simulation-history"><summary>Freigegebene Praxisprotokolle (${completed.length})</summary>${completed.map(a=>`<div class="report-entry"><strong>${esc(name(a))}</strong><span>${resultOf(a,n).points}/200</span><a href="/api/results/${encodeURIComponent(resultOf(a,n).id)}/simulation-pdf">Original-PDF</a></div>`).join('')}</details>`:'';
+
+ const {simulation:sim}=await api(base+'status');
+ const buttonAction=(id,fn)=>{$(id).onclick=async()=>{const b=$(id);b.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{b.disabled=false}}};
+ if(sim){
+  const pair=sim.people.sort((a,b)=>a.role==='PO'?-1:1);
+  holder.innerHTML=`<section class="person simulation-pair"><div class="flex-between"><h3>${esc(sim.caseName)} · ${esc(sim.variant)}</h3><span class="pill">Raum ${n}</span></div><div class="pair">${pair.map(p=>`<section><h3>${esc(name(p))} · ${p.role}</h3>${sim.status==='review'?`<strong>${p.points}/200 Punkte</strong><label class="check-row"><input type="checkbox" id="simKo${p.role}"> K.-o.-Kriterium</label><label>Negativprotokoll (bei negativer Bewertung verpflichtend)<textarea id="simDescription${p.role}" maxlength="4000" rows="3"></textarea></label><label>Maßnahmen / Hinweise<textarea id="simMeasures${p.role}" maxlength="2000" rows="2"></textarea></label>`:'<p class="meta">Prüfung reserviert</p>'}</section>`).join('')}</div><div class="report-actions">${sim.status==='review'?'<button id="simRelease">Bewertungen freigeben</button>':'<button id="simResume">Szenario fortsetzen</button><button class="secondary-button" id="simCollect">Abgeschlossene Bewertung übernehmen</button>'}<button class="secondary-button" id="simCancel">Prüfung abbrechen</button></div></section>`;
+  holder.insertAdjacentHTML('beforeend',completedHtml);
+  if(sim.status==='review')buttonAction('simRelease',async()=>{
+   const data={acknowledge:true};for(const role of ['PO','GO'])data[role]={ko:$('simKo'+role).checked,description:$('simDescription'+role).value,measures:$('simMeasures'+role).value};
+   if(!await askConfirm('Beide Bewertungen und die individuellen PDF-Protokolle verbindlich freigeben?'))return;
+   await api(base+'release/'+sim.id,'POST',data);await reload();notice('Beide Bewertungen freigegeben.');
+  });else {buttonAction('simResume',async()=>{location.href=(await api(base+'start','POST',{})).url;});buttonAction('simCollect',async()=>{await api(base+'collect/'+sim.id,'POST',{});await reload();});}
+  buttonAction('simCancel',async()=>{if(!await askConfirm('Gemeinsame Prüfung ohne Freigabe abbrechen? Die Bewertungen dieses Laufs werden verworfen.'))return;await api(base+'cancel/'+sim.id,'POST',{confirm:true});await reload();});
+  return;
+ }
+ const [existing,catalog]=await Promise.all([api(`/api/sessions/${session.id}/stations/${n}/slots`),api(base+'cases')]);
+ const slots=existing.slots,verified=m=>m?.verified_at&&Date.now()-Date.parse(m.verified_at)<30*60*1000;
+ holder.innerHTML=`<p class="meta">Genau zwei Prüflinge persönlich identifizieren. Beide absolvieren dasselbe Szenario in Raum ${n}.</p><div class="pair">${[1,2].map(slot=>`<section class="station-workplace"><h3>Prüfling ${slot}</h3>${identityPicker(`st${n}${slot}`,'Prüfling erfassen')}<div id="st${n}${slot}Card"></div></section>`).join('')}</div><section class="person simulation-pair"><h3>Gemeinsames Prüfungsszenario</h3><label>Rollenverteilung – PO<select id="simulationPO"><option value="">PO wählen</option></select></label><p class="meta" id="simulationGO">GO: –</p><label>Prüfungsbeispiel<select id="simulationCase"><option value="">Szenario wählen …</option>${opts(catalog.cases.map(c=>[c.id,c.name]))}</select></label><label>Variante<select id="simulationVariant"><option value="">Standard</option></select></label><button id="simulationStart" disabled>Szenario starten</button>${catalog.cases.length?'':'<p class="meta">Keine freigegebenen Fälle der passenden Kategorie. Bitte im VitaSim-Falleditor zuordnen.</p>'}</section>`;
+ holder.insertAdjacentHTML('beforeend',completedHtml);
  for(const slot of [1,2]){
-  const pref=`st${n}${slot}`;
-  // Nur Prüflinge, deren konkrete Praxisstation noch offen ist.
-  const filtered=attempts.filter(a=>!a.results?.some(r=>r.station===n&&r.status==='confirmed'));
-  $(`${pref}Candidate`).innerHTML='<option value="">Prüfling wählen …</option>'+opts(filtered.map(a=>[a.id,label(a)]));
+  const pref=`st${n}${slot}`,m=slots.find(x=>x.slot===slot);
+  const filtered=attempts.filter(a=>a.status==='active'&&!a.results?.some(r=>r.station===n&&r.status==='confirmed')&&!slots.some(x=>x.slot!==slot&&x.attempt_id===a.id));
+  $(pref+'Candidate').innerHTML='<option value="">Prüfling wählen …</option>'+opts(filtered.map(a=>[a.id,label(a)]));
   bindIdentityPicker(pref,async(a,payload)=>{
-   if(a.results?.some(r=>r.station===n&&r.status==='confirmed'))throw Error('Diese Praxisstation ist bereits abgeschlossen.');
    await api(`/api/sessions/${session.id}/stations/${n}/slot/${slot}`,'PUT',{attempt_id:a.id});
    if(payload)await api(`/api/sessions/${session.id}/stations/${n}/identify`,'POST',{payload,attempt_id:a.id,person_checked:true});
    else await api('/api/identity/manual','POST',{mode:'station'+n,attempt_id:a.id,birth_date:a.birth_date,person_checked:true});
-   selectedIdentities.set(`station${n}:${slot}`,a.id);await showStation(n);
+   await showStation(n);
   });
-  const m=existing.slots.find(x=>x.slot===slot);
-  if(m){$(`${pref}Card`).innerHTML=stationCard(n,m);const card=$(`${pref}Card`).querySelector('.person');card.querySelector('[name=role]').value=m.role||(attempts.find(a=>a.id===m.attempt_id)?.results?.find(r=>r.station!==n&&r.role&&r.legacy_scale!==20)?.role==='patient'?'equipment':attempts.find(a=>a.id===m.attempt_id)?.results?.find(r=>r.station!==n&&r.role&&r.legacy_scale!==20)?.role==='equipment'?'patient':'');
-   const cached=stationDraftInputs.get(`station${n}:${slot}`);
-   if(cached?.attempt===m.attempt_id){for(const k of ['role','scenario','variant','points']){const el=card.querySelector(`[name="${k}"]`);if(el&&[...el.options||[]].length&&![...el.options].some(o=>o.value===cached[k]))continue;if(el)el.value=cached[k];}card.querySelector('[name=ko]').checked=cached.ko;}
-   card.querySelector('[data-finish]').onclick=()=>finish(n,m,card);$(`${pref}Box`).querySelector('strong').textContent='Andere Person für diesen Platz erfassen';}
+  if(m){
+   $(pref+'Candidate').value=m.attempt_id;$(pref+'DobDisplay').textContent=m.birth_date;
+   $(pref+'Card').innerHTML=`<p class="meta"><strong>${esc(name(m))}</strong> · ${verified(m)?'Identität bestätigt':'Identitätskontrolle erforderlich'}</p>`;
+  }
  }
+ const po=$('simulationPO'),scenario=$('simulationCase'),variant=$('simulationVariant'),start=$('simulationStart');
+ const otherRole=m=>attempts.find(a=>a.id===m.attempt_id)?.results?.find(r=>r.station!==n&&r.legacy_scale!==20)?.role;
+ const choices=slots.length===2?slots.filter(m=>otherRole(m)!=='patient'&&otherRole(slots.find(x=>x.attempt_id!==m.attempt_id))!=='equipment'):[];
+ po.innerHTML='<option value="">PO wählen</option>'+opts(choices.map(m=>[m.attempt_id,name(m)]));
+ if(choices.length===1)po.value=choices[0].attempt_id;
+ const update=()=>{const go=slots.find(x=>x.attempt_id!==po.value);$('simulationGO').textContent='GO: '+(po.value&&go?name(go):'–');start.disabled=!(slots.length===2&&slots.every(verified)&&po.value&&go&&scenario.value);};
+ po.onchange=update;scenario.onchange=()=>{variant.innerHTML='<option value="">Standard</option>'+opts((catalog.cases.find(x=>x.id===scenario.value)?.variants||[]).map((v,i)=>[i,v.name]));update();};update();
+ buttonAction('simulationStart',async()=>{const go=slots.find(x=>x.attempt_id!==po.value);if(!go||!po.value||!scenario.value)throw Error('Zwei Prüflinge, Rollen und ein Szenario erforderlich.');location.href=(await api(base+'start','POST',{po:po.value,go:go.attempt_id,caseId:scenario.value,variantIndex:variant.value===''?null:Number(variant.value)})).url;});
 }
 const roleText=r=>r==='patient'?'PO – Patientenorientiert':r==='equipment'?'GO – Geräteorientiert':'Noch nicht eingetragen';
-const scenarioOptions=['Reanimation','Internistischer Notfall','Traumatologischer Notfall','Atemwegsnotfall','Verkehrsunfall','Sonstiges (Test)'];
-const variantOptions=['Erwachsene Person','Pädiatrischer Patient','Bewusstlosigkeit','Atemnot','Kreislaufstillstand','Besondere Einsatzlage'];
-function stationCard(n,m){
- const locked=m.status==='confirmed',dis=locked?'disabled':'';
- const other=attempts.find(a=>a.id===m.attempt_id)?.results?.find(r=>r.station!==Number(n));
- const otherRole=other?.role&&other?.legacy_scale!==20?other.role:null;
- const allowed=otherRole==='patient'?'equipment':otherRole==='equipment'?'patient':null;
- const roleOptions=[['','Rolle wählen'],['patient','PO – Patientenorientiert'],['equipment','GO – Geräteorientiert']].filter(([v])=>!allowed||v===''||v===allowed);
- const selectOf=(field,values,current)=>`<select name="${field}" ${dis}><option value="">Bitte wählen</option>${[...new Set([...values,...(current?[current]:[])])].map(v=>`<option value="${esc(v)}" ${v===current?'selected':''}>${esc(v)}</option>`).join('')}</select>`;
- return `<article class="person ${m.negative?'negative':''}" data-result-id="${esc(m.id)}" data-attempt="${esc(m.attempt_id)}"><div class="flex-between"><h3>${esc(name(m))}</h3><span class="pill">${locked?'Abgeschlossen':'Offen'}</span></div><p class="meta">Geb. ${esc(m.birth_date)} · ${esc(m.exam_number)}</p>
- ${otherRole?`<p class="role-hint">Andere Praxisstation: ${esc(roleText(otherRole))} → hier ${esc(roleText(allowed))}</p>`:''}
- <label>Rolle<select name="role" ${dis}>${roleOptions.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
- <div class="two-fields"><label>Szenario ${selectOf('scenario',scenarioOptions,m.scenario||'')}</label><label>Ausprägung ${selectOf('variant',variantOptions,m.variant||'')}</label></div>
- <div class="two-fields"><label>Punkte (0–200)<input name="points" type="number" min="0" max="200" step="1" value="${m.points??''}" ${dis}></label><label class="ko-field"><input type="checkbox" name="ko" ${m.ko_criterion?'checked':''} ${dis}> K.-o.-Kriterium</label></div>
- <p class="meta">Negativ bei 0–150 Punkten oder K.-o.-Kriterium.</p><label class="negative-protocol-input" ${m.negative?'':'hidden'}>Negativprotokoll (bei negativer Beurteilung verpflichtend)<textarea name="negative_description" maxlength="4000" rows="4" placeholder="Konkreter Prüfungsablauf, beobachtete Fehler und Begründung, mindestens 15 Zeichen"></textarea><span class="meta">Ergänzende Maßnahmen / Hinweise</span><textarea name="negative_measures" maxlength="2000" rows="2" placeholder="Optional: dokumentierte Maßnahmen"></textarea></label><button data-finish ${dis}>${locked?'Bewertung abgeschlossen':'Bewertung abschließen'}</button></article>`;
-}
-function draft(card,m){const points=card.querySelector('[name=points]').value.trim();if(!/^\d+$/.test(points))throw Error('Bitte ganze Punktzahl von 0 bis 200 eingeben');return {role:card.querySelector('[name=role]').value,scenario:card.querySelector('[name=scenario]').value,variant:card.querySelector('[name=variant]').value,points:Number(points),ko_criterion:card.querySelector('[name=ko]').checked,version:m.version}}
-async function finish(n,m,card){
- const button=card.querySelector('[data-finish]');
- if(button?.disabled)return;
- const slot=[1,2].find(sl=>document.querySelector(`#st${n}${sl}Card .person`)?.dataset.resultId===m.id);
- try{
-  const d=draft(card,m);if(d.points>200)throw Error('Maximal 200 Punkte erlaubt');
-  const negativeDescription=card.querySelector('[name=negative_description]')?.value.trim()||'';
-  const negativeMeasures=card.querySelector('[name=negative_measures]')?.value.trim()||'';
-  if((d.points<=150||d.ko_criterion)&&negativeDescription.length<15)throw Error('Bitte das digitale Negativprotokoll mit mindestens 15 Zeichen ausfüllen.');
-  if((d.points<=150||d.ko_criterion)&&!await askConfirm(`ACHTUNG: NEGATIVE PRAXISBEURTEILUNG!\n\n${d.ko_criterion?'K.-o.-Kriterium angekreuzt':d.points+'/200 Punkte (unter 151)'}\n\nBitte ein schriftliches Negativprotokoll ausfüllen. Bewertung wirklich negativ abschließen?`))return;
-  if(button)button.disabled=true;
-  const saved=await api(`/api/v06/results/${m.id}/draft`,'PUT',d);
-  await api(`/api/v06/results/${m.id}/finish`,'POST',{version:saved.result.version,acknowledge:true});
-  if(d.points<=150||d.ko_criterion){try{await api(`/api/results/${m.id}/negative-report`,'POST',{description:negativeDescription,measures:negativeMeasures});}catch(err){notice('Bewertung abgeschlossen, aber Negativprotokoll fehlt: '+err.message+' – bitte in Verwaltung nachtragen.');}}
-  // Erst nach erfolgreichem Abschluss nur diesen Arbeitsplatz freigeben.
-  if(slot){
-   stationDraftInputs.delete(`station${n}:${slot}`);
-   selectedIdentities.delete(`station${n}:${slot}`);
-   try{await api(`/api/sessions/${session.id}/stations/${n}/slot/${slot}`,'DELETE',{})}
-   catch(e){notice('Bewertung gespeichert, Arbeitsplatz konnte nicht automatisch geleert werden: '+e.message)}
-  }
-  await reload();
-  notice('Bewertung abgeschlossen. Arbeitsplatz bereit für den nächsten Prüfling.');
- }catch(e){if(button)button.disabled=false;notice(e.message)}
-}
 let commissionToken='',commissionVerifiedId='';
 const gradeLabels=['Interne Station','Trauma Station','Gerätelehre und Sanitätstechnik','Sanitätshilfe','Rettungswesen'];
 const gradeKeys=['practice1','practice2','oral1','oral2','oral3'];
@@ -484,20 +459,12 @@ function setupHomeDialogs(){
  };
 }
 
-async function init(){try{baseMe=me=(await api('/api/me')).user;$('who').textContent=`${me.display_name} · ${me.role}`;await loadSessions()}catch(e){notice('Anmeldung fehlgeschlagen: '+e.message);return}
+async function init(){try{baseMe=me=(await api('/api/me')).user;$('who').textContent=`${me.display_name} · ${me.role}`;await loadSessions();const requested=new URLSearchParams(location.search).get('session');if(requested&&sessions.some(s=>s.id===requested))await openSession(requested)}catch(e){notice('Anmeldung fehlgeschlagen: '+e.message);return}
 document.querySelectorAll('[data-home-tab]').forEach(b=>b.onclick=()=>changeHomeTab(b.dataset.homeTab));setupHomeDialogs();$('yearFilter').onchange=showSessions;$('sessionSearch').oninput=showSessions;
  
 
 $('back').onclick=()=>{changeHomeTab('appointments');session=null;me=baseMe;$('who').textContent=`${me.display_name} · ${me.role}`;$('workspace').hidden=true;$('home').hidden=false;$('context').textContent='Prüfungstermine';loadSessions()};$('search').oninput=showOverview;$('reportSearch').oninput=showReports;$('negativeOnly').onchange=showOverview;
 $('commissionCandidate').onchange=()=>{commissionVerifiedId='';showCommission().catch(e=>notice(e.message))};$('adminCandidate').onchange=fillPerson;
-document.querySelectorAll('#stationBody1,#stationBody2').forEach(root=>{
- root.addEventListener('input',e=>{const card=e.target.closest('article[data-result-id]');if(!card)return;
- const points=Number(card.querySelector('[name=points]')?.value),raw=card.querySelector('[name=points]')?.value.trim();
- const ko=card.querySelector('[name=ko]')?.checked;const note=card.querySelector('.negative-protocol-input');
- if(note)note.hidden=!(ko||(raw!==''&&Number.isFinite(points)&&points<=150));
- });
- root.addEventListener('change',e=>{if(e.target.matches('[name=ko]'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
-});
  $('saveAssignment').onclick=saveAssignment; $('loadCorrection').onclick=loadCorrection; $('openGradeRevision').onclick=reopenGradeRevision; $('refreshMail').onclick=loadMailRecipients;$('savePerson').onclick=savePerson;$('addPerson').onclick=addPerson;$('removePerson').onclick=removePerson;$('file').onchange=fileSelected;$('doImport').onclick=doImport;
 $('oneQr').onclick=oneQr;$('allQr').onclick=allQr;
 

@@ -20,7 +20,7 @@ export async function listAttempts(env,u,sessionId,view='public'){
  if(u.permissions?.includes('question_observer') && u.role==='reader')return bad('Beobachter dürfen nur freigegebene Prüflinge öffnen',403);
  if(!sessionId)return bad('Prüfungstermin fehlt');
  const a=await env.DB.prepare(`SELECT a.id,a.exam_number,a.status,c.first_name,c.last_name,c.birth_date FROM exam_attempts a JOIN candidates c ON c.id=a.candidate_id WHERE a.session_id=? AND a.archived_at IS NULL ORDER BY c.last_name,c.first_name`).bind(sessionId).all();
- const r=await env.DB.prepare(`SELECT r.* FROM effective_station_results r JOIN exam_attempts a ON a.id=r.attempt_id WHERE a.session_id=? AND a.archived_at IS NULL`).bind(sessionId).all();
+ const r=await env.DB.prepare(`SELECT r.*, EXISTS(SELECT 1 FROM exam_simulation_protocols p JOIN exam_simulations e ON e.id=p.simulation_id WHERE p.result_id=r.id AND e.status='released' AND p.pdf_base64 IS NOT NULL) AS simulation_pdf FROM effective_station_results r JOIN exam_attempts a ON a.id=r.attempt_id WHERE a.session_id=? AND a.archived_at IS NULL`).bind(sessionId).all();
  const prep=await env.DB.prepare('SELECT p.attempt_id,p.status FROM question_preparations p JOIN exam_attempts a ON a.id=p.attempt_id WHERE a.session_id=?').bind(sessionId).all();
  const closed=await env.DB.prepare('SELECT g.attempt_id,g.practice1,g.practice2,g.oral1,g.oral2,g.oral3 FROM effective_commission_grades g JOIN exam_attempts a ON a.id=g.attempt_id WHERE a.session_id=?').bind(sessionId).all();
  const pmap=new Map(prep.results.map(x=>[x.attempt_id,x.status]));const closedMap=new Map(closed.results.map(x=>[x.attempt_id,x]));const closedSet=new Set(closedMap.keys());
@@ -43,9 +43,9 @@ export async function editCandidate(env,u,id,b){
 export async function getSlots(env,u,sessionId,station){
  if(!practice(u))return bad('Keine Praxisberechtigung',403);
  const s=Number(station);if(![1,2].includes(s))return bad('Ungültige Station');
- const list=await env.DB.prepare(`SELECT sl.slot,sl.attempt_id,c.first_name,c.last_name,c.birth_date,a.exam_number,r.*
+ const list=await env.DB.prepare(`SELECT sl.slot,sl.attempt_id,c.first_name,c.last_name,c.birth_date,a.exam_number,r.*,iv.verified_at
  FROM station_active_slots sl JOIN exam_attempts a ON a.id=sl.attempt_id JOIN candidates c ON c.id=a.candidate_id
- JOIN station_results r ON r.attempt_id=a.id AND r.station=sl.station WHERE sl.session_id=? AND sl.station=? AND r.status!='confirmed' ORDER BY sl.slot`).bind(sessionId,s).all();
+ JOIN station_results r ON r.attempt_id=a.id AND r.station=sl.station LEFT JOIN identity_verifications iv ON iv.result_id=r.id AND iv.examiner_id=? WHERE sl.session_id=? AND sl.station=? AND r.status!='confirmed' ORDER BY sl.slot`).bind(u.id,sessionId,s).all();
  return apiJson({slots:list.results.map(m=>({...m,negative:!!m.negative,ko_criterion:!!m.ko_criterion,identity_checked:!!m.identity_checked}))});
 }
 export async function setSlots(env,u,sessionId,station,b){

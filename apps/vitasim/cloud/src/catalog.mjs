@@ -79,7 +79,7 @@ export function validatePackage(pack){
  return result;
 }
 function summary(data){
- const p=data.preset;return {id:data.id,revision:data.revision,name:p.name,rsExamExample:isExamExample(p),description:String(p.description||"").slice(0,600),category:String(p.category||"").slice(0,100),libraryText:String(p.libraryText||"").slice(0,600),caseText:String(p.caseText||"").slice(0,1800),instructorText:String(p.instructorText||"").slice(0,600),keywords:p.keywords||[],keywordsText:p.keywordsText||"",variants:(p.variants||[]).map(v=>({name:v.name})),images:p.images||[],customDevelopments:(p.customDevelopments||[]).map(d=>({name:d.name}))};
+ const p=data.preset;return {id:data.id,revision:data.revision,name:p.name,caseMode:p.caseMode||"scenario",rsExamExample:isExamExample(p),description:String(p.description||"").slice(0,600),category:String(p.category||"").slice(0,100),libraryText:String(p.libraryText||"").slice(0,600),caseText:String(p.caseText||"").slice(0,1800),instructorText:String(p.instructorText||"").slice(0,600),keywords:p.keywords||[],keywordsText:p.keywordsText||"",variants:(p.variants||[]).map(v=>({name:v.name})),images:p.images||[],customDevelopments:(p.customDevelopments||[]).map(d=>({name:d.name}))};
 }
 export class Catalogue{
  constructor(storage){this.storage=storage;}

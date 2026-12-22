@@ -141,12 +141,13 @@ body.cloud-idle .remote-patient-controls{display:none!important}
 body:not(.algorithm-case):not(.role-control) .training-ui .live-evaluation:not([hidden]){display:block!important}
 body.algorithm-case .training-ui .live-evaluation{display:none!important}
 #cloudReopenReview[hidden]{display:none!important}
+.exam-linked .cloud-training-notes,.exam-linked #guidedSkip,.exam-linked #guidedSummarySkip{display:none!important}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
 </style></head>`);
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
 remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigateRemoteAway\(event,'\/'\)">[\s\S]*?<\/a>/,'<button class="cockpit-link" type="button" id="cloudReopenReview" hidden>Debriefing öffnen</button>').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
-remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
+remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
 writeFileSync(join(out,"remote.html"),remote);
 let page=readFileSync(join(source,"js/pages/remote.js"),"utf8").replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
@@ -231,7 +232,7 @@ overlayJs=overlayJs.slice(0,saveStart)+`async function saveDebriefAssessment(){t
 overlayJs=overlayJs.replace("await saveDebriefAssessment();\n    const host=", "if(!await saveDebriefAssessment())return;\n    const host=");
 const finishStart=overlayJs.indexOf("async function finishDebriefFromOverlay()");
 if(finishStart<0)throw Error("Debriefing-Abschluss fehlt");
-overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if(!window.vitaSkipRsAssessment&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}VitaRemoteCloud.goLibrary();}\n`;
+overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if((VitaRemoteCloud.examLinked||!window.vitaSkipRsAssessment)&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}if(VitaRemoteCloud.examLinked){try{await VitaRemoteCloud.finishExam();}catch(e){if(typeof vitaNotice==="function")vitaNotice(e.message,true);const b=document.getElementById("trainingRoundNext");if(b)b.disabled=false;}return;}VitaRemoteCloud.goLibrary();}\n`;
 overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment()&&!confirm('Bewertung konnte nicht gespeichert werden. Debriefing schließen und erneut öffnen?'))return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
 overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();vitaNotice('Debriefing konnte nicht geladen werden.',true)");
 overlayJs=overlayJs.replace("const isV8=!!remoteAlgorithmPath?.rubricRows?.length;","const remoteAlgorithmPath=VitaRemoteCloud.review()?.caseDefinition?.caseMode==='algorithm'?cloudReviewAlgorithm:null;const isV8=!!remoteAlgorithmPath?.rubricRows?.length;");

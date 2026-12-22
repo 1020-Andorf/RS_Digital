@@ -1,3 +1,4 @@
+import {simulationApi,protocol as simulationProtocol} from "./exam-simulation.js";
 import {printView} from './print.js';
 import {negativePrint} from './negativePrint.js';
 import * as v18 from './v18.js';
@@ -136,6 +137,10 @@ async function api(req,env) {
     const b=await bodyOf(req.clone());if(b?.attempt_id){const r=await env.DB.prepare('SELECT session_id FROM exam_attempts WHERE id=?').bind(b.attempt_id).first();requestSession=r?.session_id}
   }
   if(requestSession){const scoped=await v18.scopedUser(env,user,requestSession);if(!scoped)return error('Keine Freigabe für diesen Prüfungstermin',403);user=scoped}
+  const sim=p.match(/^\/api\/sessions\/([a-zA-Z0-9-]+)\/stations\/([12])\/simulation\/(cases|status|start|collect|release|cancel|remote)(?:\/([a-f0-9-]{36}))?(?:\/([a-z-]+))?$/);
+  if(sim)return simulationApi(req,env,user,sim[1],sim[2],sim[3],sim[4],sim[5]);
+  const protocol=p.match(/^\/api\/results\/([a-zA-Z0-9-]+)\/simulation-pdf$/);
+  if(protocol&&method==="GET")return simulationProtocol(env,user,protocol[1]);
   // V1.9: global admin elevation (Cloudflare Access identity remains the login method).
   const permanentAdmin=p.match(/^\/api\/users\/([a-zA-Z0-9-]+)\/permanent-admin$/);
   if(method==='PUT'&&permanentAdmin)return v07.setPermanentAdmin(env,user,permanentAdmin[1],await bodyOf(req));
@@ -326,7 +331,9 @@ async function api(req,env) {
   ss=p.match(/^\/api\/candidates\/([a-zA-Z0-9-]+)$/);
   if(ss&&method==='PUT')return v06.editCandidate(env,user,ss[1],await bodyOf(req));
   ss=p.match(/^\/api\/v06\/results\/([a-zA-Z0-9-]+)\/(draft|finish)$/);
+  if(ss&&method==='PUT'&&ss[2]==='draft'&&env.ROOMS)return error('Prüfung über gemeinsames VitaSim-Szenario bewerten',410);
   if(ss&&method==='PUT'&&ss[2]==='draft')return v06.saveDraft(env,user,ss[1],await bodyOf(req));
+  if(ss&&method==='POST'&&ss[2]==='finish'&&env.ROOMS)return error('Beide Bewertungen über VitaSim freigeben',410);
   if(ss&&method==='POST'&&ss[2]==='finish')return v06.finish(env,user,ss[1],await bodyOf(req),checkPin);
 
   if(method==='GET'&&p==='/api/pin/status')return pinStatus(env,user);

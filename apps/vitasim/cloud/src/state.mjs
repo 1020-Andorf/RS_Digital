@@ -192,7 +192,7 @@ function event(s,action,label,now){
 export function view(s,role,now=Date.now()){
   const v=advance(s,now);v.audience=role;delete v.vitalHistory;delete v.historyTruncated;
   if(role==="monitor"||role==="ble"){
-    delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
+    delete v.examId;delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
     for(const k of keys)if(!v.visible[k]||!["running","paused"].includes(v.phase)){v.values[k]=null;delete v.transitions[k];}
     if(!v.visible.hr||!["running","paused"].includes(v.phase))v.rhythm=null;
   }

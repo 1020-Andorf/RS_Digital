@@ -5,7 +5,20 @@
 const room=new URLSearchParams(location.search).get("room"),valid=["1","2"].includes(room);
 const nativeFetch=window.fetch.bind(window),NativeSocket=window.WebSocket;
 const nativeEventSource=window.EventSource;
-const url=path=>"/api/room/"+room+"/"+path;
+const params=new URLSearchParams(location.search),examId=params.get("exam"),examSession=params.get("session");
+const examBase=examId?"/api/sessions/"+encodeURIComponent(examSession||"")+"/stations/"+room+"/simulation/":null;
+const url=path=>examBase?examBase+"remote/"+encodeURIComponent(examId)+"/"+path:"/api/room/"+room+"/"+path;
+if(examId)document.addEventListener("DOMContentLoaded",()=>{
+ document.body.classList.add("exam-linked");
+ const back=document.querySelector(".remote-top-links a");if(back)back.textContent="Zur digitalen Prüfung";
+});
+const examReturn=()=>"/pruefung/?session="+encodeURIComponent(examSession||"")+"&station="+room;
+async function finishExam(){
+ await reviewQueue;
+ const r=await nativeFetch(examBase+"collect/"+encodeURIComponent(examId),{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+ const b=await r.json();if(!r.ok)throw err(b.error||"Übernahme fehlgeschlagen",r.status);
+ location.href=b.url;
+}
 let snap=null,received=0,catalog=null,connected=false,ws=null,retry=0,source=null,queue=Promise.resolve();
 const records=new Map(),assets=new Map();
 let review=null,lastStoppedRun=null,reviewQueue=Promise.resolve();
@@ -65,7 +78,9 @@ function connect(){
 window.EventSource=function(path,...args){
  if(path!=="/events")return new nativeEventSource(path,...args);
  source=this;this.closed=false;this.close=()=>{this.closed=true;ws?.close();};
- ready.then(connect).catch(()=>this.onerror?.());
+ ready.then(()=>{if(!examId)return connect();
+  connected=true;emit();const poll=async()=>{if(source?.closed)return;try{const next=await api(connected&&snap?"state?version="+snap.version:"state");if(!next.unchanged)accept(next);connected=true;emit();}catch(e){connected=false;if(e.status===401||e.status===403){showGate(e.message);return;}}setTimeout(poll,1200);};poll();
+ }).catch(()=>this.onerror?.());
 };
 function command(payload){
  const targetRun=snap?.runId;
@@ -197,7 +212,7 @@ window.fetch=async (input,opts={})=>{
  try{return json(await route(u.pathname,(opts.method||"GET").toUpperCase(),opts.body?JSON.parse(opts.body):{},u.searchParams));}
  catch(e){return json({ok:false,error:e.message},e.status||500);}
 };
-window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},goLibrary:()=>location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href="/vitasim/?room="+room+"&resume=control"};
+window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},examLinked:!!examId,finishExam,goLibrary:()=>location.href=examId?examReturn():"/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href=examId?examReturn():"/vitasim/?room="+room+"&resume=control"};
 // Timer and interpolation remain in the browser, never a polling request.
 setInterval(()=>{if(review||!snap||!connected||typeof window.replaceRemoteState!=="function")return;
  const s=legacy(),wasRunning=window.VitaSimRemote?.state?.server?.get()?.running;window.replaceRemoteState(s);if(wasRunning!==s.running&&typeof window.render==="function")window.render();

@@ -146,3 +146,34 @@ Kursnamen, Termine und Checkpoint-Daten sind öffentlich sichtbar. Keine Teilneh
 Jeder Kurs hat genau einen horizontalen Balken vom Ausbildungsbeginn bis zur Prüfung. Tagesaktueller Fortschritt und relative Checkpoints werden auf diesem Balken angezeigt. Die Meilensteine erscheinen mit Datum und Beschreibung direkt am Balken; über „Kurse & Meilensteine bearbeiten“ lassen sich alle Kurse, Kursfarben und relative oder fixe Termine zentral bearbeiten und gemeinsam speichern. Ein fixes Datum muss innerhalb des jeweiligen Kurszeitraums liegen. Alte Kurse erhalten standardmäßig Blau. Bestehende Meilensteine mit Bezug auf den Ausbildungsbeginn bleiben unverändert, bis sie bearbeitet werden. Keine zusätzliche Checkpoint-Liste.
 
 Bestätigungen, Texteingaben und Meldungen des Webportals verwenden gemeinsame Dialoge innerhalb der Website. Beim Cloud-Build werden auch die aus dem Pi übernommenen Bestätigungen auf diese Dialoge umgestellt; die Pi-Originale bleiben unverändert.
+
+## Digitale RS-Prüfung mit VitaSim (Migration 0018)
+
+Nur in einem prüfungsfreien Wartungsfenster deployen. Bestehende D1-Daten
+privat sichern; dann Migration 0018 auf **rs-digital-test** anwenden. Keine
+Änderung an WISSEN_DB, den BLE-Zugangscodes, PIN-Secrets oder der DO-Migration.
+Der Prüfungsclient muss vor dem Worker-Build mit npm neu gebaut werden.
+
+- Raum 1: Internistisch, Raum 2: Trauma. Nur explizit gekennzeichnete
+  RS-Prüfungsbeispiele mit entsprechender Kategorie; CPR-Algorithmusfälle
+  sind in diesen beiden Stationen nicht unterstützt.
+- Beide ausgewählten Prüflinge müssen persönlich identifiziert sein. PO/GO
+  werden einmal vergeben; der Rollenwechsel wird auch serverseitig kontrolliert.
+- Prüfer-Access bleibt erforderlich. Namen werden nur in der Prüfungsdatenbank
+  geführt; VitaSim verwendet PO/GO-Platzhalter. Normale PIN-Steuerung ist während
+  einer Prüfung gesperrt. BLE/Monitor-Rollen behalten den begrenzten Livefeed.
+- Die abgeschlossene VitaSim-Bewertung wird zunächst eingefroren und serverseitig
+  übernommen. Der Prüfer ergänzt gegebenenfalls K.-o.-Kriterien und Negativprotokolle,
+  dann bestätigt er beide Ergebnisse gemeinsam. Alte manuelle Praxis-Endpunkte
+  sind im integrierten Worker deaktiviert. Kommission und Theorie bleiben unverändert.
+- Pro Prüfling wird ein unveränderliches Original-PDF (eigene Kriterien, Punkte,
+  Kommentare; keine fremden Rollenbewertungen) in D1 gespeichert und über
+  die autorisierte Prüfung heruntergeladen. Nachträgliche Korrekturen bleiben
+  im bestehenden Korrekturworkflow; das ursprüngliche VitaSim-PDF bleibt erhalten.
+- Bei Verbindungsausfall: Prüfungstermin, Station, „Szenario fortsetzen“ öffnen.
+  Wenn die Übernahme bereits begonnen hat, „Abgeschlossene Bewertung übernehmen“
+  erneut versuchen. Bei Abbruch keine Freigabe, reservierte Ergebnisse bleiben offen.
+  Keine Fälle während laufender Prüfung bearbeiten/löschen.
+- Vor Echtbetrieb beide Räume gleichzeitig mit fiktiven Prüflingen und echter
+  Hardware testen, inklusive negativer Bewertung, Rollenwechsel, erneuter Anmeldung,
+  PDF und unverändertem Kommissionsablauf. Kein produktiver Prüfungstermin als Ersttest.

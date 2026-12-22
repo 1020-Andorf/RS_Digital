@@ -161,7 +161,7 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/vitasim/")||p.startsWith("/training/")){
     const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
-    if(!loginAssets.includes(p)&&!await validTicket(req,env,"1")&&!await validTicket(req,env,"2"))return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
+    if(!loginAssets.includes(p)&&!await validTicket(req,env,"1")&&!await validTicket(req,env,"2")&&!(await optionalAccount(req,env,identity))?.pruefung)return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));
    }
    if(p.startsWith("/api/wissen/")){
