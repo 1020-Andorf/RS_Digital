@@ -523,7 +523,8 @@ body.ost-academy .ac-timebar-marker{--marker-color:var(--course-color,#216781);w
 .ac-manager-header h2{font-size:clamp(18px,2vw,24px);margin:0;line-height:1.3}
 .ac-course-manager form{margin:0}
 .ac-manager-layout{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start}
-.ac-manager-sidebar{padding:18px 14px;display:grid;gap:12px;background:#f4f8fa;align-self:stretch;border-right:1px solid #dce5e9}
+.ac-manager-sidebar{padding:18px 14px;display:grid;grid-auto-rows:max-content;align-content:start;gap:12px;background:#f4f8fa;align-self:stretch;border-right:1px solid #dce5e9}
+.ac-manager-sidebar>button[data-manager="add-course"]{width:100%;min-height:42px;height:auto;align-self:start;justify-self:stretch}
 .ac-manager-course-list{display:grid;gap:8px;align-content:start}
 .ac-manager-course-choice{display:flex;gap:10px;align-items:center;text-align:left;padding:12px;border:1px solid #dce5e9;border-radius:9px;background:#fff;color:inherit;font:inherit;cursor:pointer;min-width:0}
 .ac-manager-course-choice strong{overflow-wrap:anywhere;font-size:13px}

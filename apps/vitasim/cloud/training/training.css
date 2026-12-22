@@ -85,7 +85,8 @@
 .offline-shell .editor-file-menu{position:relative;flex:0 0 auto}
 .offline-shell .editor-file-menu summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:40px;padding:10px 14px;border:1px solid #cbdce5;border-radius:9px;background:#fff;color:#163955;font-size:14px;font-weight:700;cursor:pointer}
 .offline-shell .editor-file-menu summary::-webkit-details-marker{display:none}
-.offline-shell .editor-file-menu summary::after{content:'⌄';font-size:14px}
+.offline-shell .editor-file-menu summary::after{content:'';display:block;width:8px;height:8px;flex:0 0 8px;box-sizing:border-box;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);margin:0 2px 0 3px}
+.offline-shell .editor-file-menu[open] summary::after{transform:translateY(2px) rotate(225deg)}
 .offline-shell .editor-file-menu[open] summary{background:#e8f1f6}
 .offline-shell .editor-menu-items{position:absolute;top:calc(100% + 6px);right:0;min-width:205px;z-index:30;padding:6px;display:grid;gap:3px;background:white;border:1px solid #d1dfe8;border-radius:12px;box-shadow:0 8px 24px #16395526}
 .offline-shell .editor-menu-items button{width:100%;text-align:left;background:white;border:0!important;color:#163955;padding:11px;border-radius:6px;white-space:nowrap}
@@ -94,7 +95,7 @@
 
 /* A consistent set of card rows prevents tags and actions from drifting. */
 .case-tile-grid{align-items:stretch}
-.case-tile-grid .case-tile{display:grid!important;grid-template-rows:72px 52px 72px 96px 42px;gap:8px;align-items:start;min-width:0}
+.case-tile-grid .case-tile{display:grid!important;grid-template-rows:48px 26px 34px 96px 42px;gap:8px;align-items:start;min-width:0}
 .case-tile-grid .case-tile-head{align-items:flex-start!important;min-width:0;height:100%}
 .case-tile-grid .case-tile-head>div{min-width:0;max-height:100%;overflow:auto}
 .case-tile-grid .case-tile h3{line-height:1.28;overflow-wrap:anywhere}

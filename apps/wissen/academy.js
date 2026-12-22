@@ -312,7 +312,7 @@
         const active=()=>draft.find(c=>c.id===selected);
         const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
         const markDirty=()=>{dirty=true;status.textContent='Ungespeicherte Änderungen';};
-        const action=(act,label,id='')=>`<button class="ac-button ac-button-outline" type="button" data-manager="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+        const action=(act,label,id='')=>`<button class="ac-button ${act==='add-course'?'ac-button-primary':'ac-button-outline'}" type="button" data-manager="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
         function renderSidebar(){
           side.innerHTML=`<div class="ac-manager-course-list">${draft.map(c=>`<button type="button" data-manager="select" data-id="${esc(c.id)}" class="ac-manager-course-choice ${c.id===selected?'is-active':''}" ${c.id===selected?'aria-current="true"':''}><span style="background:${model.courseColor(c)}"></span><strong>${esc(c.name||'Neuer Kurs')}</strong></button>`).join('')}</div>${action('add-course','＋ Neuer Kurs')}`;
         }
