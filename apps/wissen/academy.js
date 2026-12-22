@@ -163,7 +163,7 @@
       $('#ac-toggle').onclick=async()=>{const was=isEditing();await ost576ToggleEdit();if(was!==isEditing())reload();};
       document.title=`RS-Ausbildung – ${links.find(x=>x[0]===active)?.[1]||'Ausbildungsportal'}`;
       root.innerHTML='<div id="ac-source" class="ac-source" role="status" hidden></div><div id="ac-content"><p class="ac-loading" role="status">Inhalte werden geladen …</p></div>';
-      root.onclick=async e=>{const b=e.target.closest('[data-ac-action]');if(!b)return;e.preventDefault();e.stopPropagation();if(!isEditing())return;try{await handleAction(b.dataset.acAction,b.dataset.acId,b);}catch(err){alert(err.message||'Aktion fehlgeschlagen.');}};
+      root.onclick=async e=>{const b=e.target.closest('[data-ac-action]');if(!b)return;e.preventDefault();e.stopPropagation();if(!isEditing())return;try{await handleAction(b.dataset.acAction,b.dataset.acId,b);}catch(err){window.RSDialog.notice(err.message||'Aktion fehlgeschlagen.');}};
     }
     const content=()=>$('#ac-content');
     const storedTemplates = rows=>{
@@ -266,71 +266,125 @@
         const items=model.validateCourses(next);
         state=await request('/progress',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:state.sha,items})},20000);
       }
-      let displayedDay;
+      let displayedDay,observer;
       function draw(){
+        observer?.disconnect();
         displayedDay=model.localToday();
         const rows=courses().slice().sort((a,b)=>a.exam.localeCompare(b.exam)||a.name.localeCompare(b.name,'de'));
         const edit=canEdit();
-        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('new-course','＋ Neuer Kurs'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
+        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('manage','Kurse & Meilensteine bearbeiten'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
         if(!rows.length){host.innerHTML=toolbar+'<div class="ac-panel ac-progress-empty"><h2>Noch kein Kurs angelegt</h2>'+ (edit?'<p>Lege einen Kurs mit Ausbildungsbeginn und Prüfungstermin an.</p>':'')+'</div>';return;}
         const countdown=(days,label)=>days===0?label+' heute':days>0?(days===1?'Noch 1 Tag':'Noch '+days+' Tage'):Math.abs(days)+(days===-1?' Tag':' Tage')+' vergangen';
-        const statuses={done:'Erledigt',late:'Überfällig',due:'Heute fällig',soon:'Bald fällig',open:'Offen'};
         const number=n=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:1}).format(n);
-        const pointId=(c,p)=>'ac-checkpoint-'+c.id+'--'+p.id;
         const data=rows.map(c=>({c,t:model.timeline(c,displayedDay)}));
         const courseRow=({c,t})=>{
-          const markers=model.checkpointMarkers(t.points).map(m=>{
-            const label=m.points.map(p=>p.title+' ('+statuses[p.status]+')').join(' · ')+' · '+fmtDate(m.date);
-            return `<a class="ac-timebar-marker" data-state="${m.status}" href="#${esc(pointId(c,m.points[0]))}" style="--marker:${m.position}%" title="${esc(label)}" aria-label="${esc(label)}">${m.status==='done'?icon('check'):m.points.length>1?m.points.length:''}</a>`;
-          }).join('');
-          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))} · ${t.done}/${t.total} Checkpoints erledigt</span></div><div class="ac-progress-actions">${edit?button('edit-course','Kurs bearbeiten',c.id):''}<strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timebar"><div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div><div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></article>`;
+          const groups=model.markerLabels(model.checkpointMarkers(t.points));
+          const labelFor=m=>m.points.map(p=>p.title).join(' · ')+' · '+fmtDate(m.date);
+          const markers=groups.map(m=>`<span class="ac-timebar-marker" style="--marker:${m.position}%" title="${esc(labelFor(m))}" aria-hidden="true"></span>`).join('');
+          const labels=groups.map(m=>`<div class="ac-marker-label" data-marker-position="${m.position}" style="--col:${m.col};--span:${m.span};--lane:${m.lane}"><strong class="ac-marker-date">${fmtDate(m.date)}</strong>${m.points.map(p=>`<span>${esc(p.title)}</span>`).join('')}</div>`).join('');
+          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar"><div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
         };
-        const checkpointCard=({c,t})=>`<section class="ac-checkpoint-card"><div class="ac-checkpoint-card-head"><h3>${esc(c.name)}</h3>${edit?button('new-point','＋ Checkpoint',c.id):''}</div>${t.points.length?`<ul class="ac-checkpoint-list">${t.points.map(p=>`<li id="${esc(pointId(c,p))}" data-state="${p.status}"><div class="ac-checkpoint-text"><strong>${esc(p.title)}</strong><small>${fmtDate(p.date)} · ${esc(model.relativeLabel(p))}</small></div><span class="ac-progress-state" data-state="${p.status}">${statuses[p.status]}</span>${edit?`<div class="ac-progress-event-actions">${button('toggle',p.done?'Wieder öffnen':'Abhaken',c.id,p.id)}${button('edit-point','Bearbeiten',c.id,p.id)}</div>`:''}</li>`).join('')}</ul>`:empty('Noch keine Checkpoints vorhanden.')}</section>`;
-        host.innerHTML=toolbar+`<section class="ac-panel ac-course-overview"><div class="ac-progress-plan-title"><h2>Kursübersicht</h2><span class="ac-timebar-countdown">Punkte auf dem Balken markieren die Checkpoints.</span></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><section class="ac-checkpoint-overview"><div class="ac-progress-plan-title"><h2>Checkpoints</h2></div><div class="ac-checkpoint-grid">${data.map(checkpointCard).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
+        host.innerHTML=toolbar+`<section class="ac-panel ac-course-overview"><div class="ac-progress-plan-title"><h2>Kursübersicht</h2></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
+        const connectLabels=()=>{
+          for(const row of host.querySelectorAll('.ac-timebar')){
+            const track=$('.ac-timebar-track',row).getBoundingClientRect();
+            for(const label of row.querySelectorAll('[data-marker-position]')){
+              const rect=label.getBoundingClientRect(),x=track.left+Math.max(11,Math.min(track.width-11,track.width*Number(label.dataset.markerPosition)/100));
+              label.style.setProperty('--pin',Math.max(0,Math.min(rect.width,x-rect.left))+'px');
+              label.style.setProperty('--stem',Math.max(0,rect.top-track.top-track.height/2-9)+'px');
+            }
+          }
+        };
+        requestAnimationFrame(connectLabels);
+        if(window.ResizeObserver){observer=new ResizeObserver(connectLabels);host.querySelectorAll('.ac-timebar').forEach(el=>observer.observe(el));}
       }
-      function errorMessage(e){const line=$('#ac-progress-status',host);if(line)line.textContent=e.message;else alert(e.message);}
-      function addDelete(dialog,label,action){
-        const b=document.createElement('button');b.type='button';b.className='btn ac-delete';b.textContent=label;
-        b.onclick=async()=>{if(!confirm(label+'?'))return;b.disabled=true;try{await action();dialog.querySelector('.ost576-close').click();draw();}catch(e){$('[data-status]',dialog).textContent=e.message;b.disabled=false;}};
-        $('.ost576-form-actions',dialog).prepend(b);
-      }
-      function courseDialog(c){
-        const fields=[field('name','Kursbezeichnung (öffentlich, keine Personendaten)',c?.name||'','text',{required:true}),field('start','Ausbildungsbeginn',c?.start||'','date',{required:true}),field('exam','Prüfungstermin',c?.exam||'','date',{required:true})];
-        if(!c)fields.push(field('examples','Beispiel-Checkpoints übernehmen (6 und 2 Wochen vorher)',true,'checkbox'));
-        const dialog=ost576Modal(c?'Kurs bearbeiten':'Neuer Kurs',fields,async v=>{
-          const next={id:c?.id||uid(),name:v.name,start:v.start,exam:v.exam,points:c?.points||[]};
-          if(!c&&v.examples)next.points=model.examplePoints(next);
-          await save(c?courses().map(x=>x.id===c.id?next:x):[...courses(),next]);draw();return true;
+      function errorMessage(e){const line=$('#ac-progress-status',host);if(line)line.textContent=e.message;else window.RSDialog.notice(e.message);}
+      let manager=null;
+      function manageCourses(){
+        if(manager?.open)return;
+        const draft=structuredClone(courses());
+        let selected=draft[0]?.id||'',dirty=false,saving=false;
+        const colors=[['blue','Blau'],['teal','Türkis'],['purple','Violett'],['red','Rot'],['orange','Orange'],['green','Grün'],['slate','Grau']];
+        const dialog=document.createElement('dialog');manager=dialog;dialog.className='ac-course-manager';dialog.setAttribute('aria-labelledby','ac-course-manager-title');
+        dialog.innerHTML='<header class="ac-manager-header"><h2 id="ac-course-manager-title">Kurse &amp; Meilensteine bearbeiten</h2><button class="ac-button ac-button-outline" type="button" data-manager="close" aria-label="Schließen">×</button></header><form novalidate><div class="ac-manager-layout"><aside class="ac-manager-sidebar"></aside><div class="ac-manager-detail"></div></div><footer class="ac-manager-footer"><p role="status" data-manager-status></p><button class="ac-button ac-button-outline" type="button" data-manager="close">Abbrechen</button><button class="ac-button ac-button-primary" type="submit">Änderungen speichern</button></footer></form>';
+        document.body.append(dialog);
+        const focus=document.activeElement,form=$('form',dialog),side=$('.ac-manager-sidebar',dialog),detail=$('.ac-manager-detail',dialog),status=$('[data-manager-status]',dialog);
+        const active=()=>draft.find(c=>c.id===selected);
+        const option=(value,label,current)=>`<option value="${esc(value)}" ${value===current?'selected':''}>${esc(label)}</option>`;
+        const markDirty=()=>{dirty=true;status.textContent='Ungespeicherte Änderungen';};
+        const action=(act,label,id='')=>`<button class="ac-button ac-button-outline" type="button" data-manager="${act}" data-id="${esc(id)}">${esc(label)}</button>`;
+        function renderSidebar(){
+          side.innerHTML=`<div class="ac-manager-course-list">${draft.map(c=>`<button type="button" data-manager="select" data-id="${esc(c.id)}" class="ac-manager-course-choice ${c.id===selected?'is-active':''}" ${c.id===selected?'aria-current="true"':''}><span style="background:${model.courseColor(c)}"></span><strong>${esc(c.name||'Neuer Kurs')}</strong></button>`).join('')}</div>${action('add-course','＋ Neuer Kurs')}`;
+        }
+        function datePreview(c,p){
+          try{if(p.anchor!=='fixed'&&(!Number.isInteger(p.days)||p.days<0))return 'Ungültiger Abstand';const date=model.checkpointDate(c,p);if(model.dayNumber(date)<model.dayNumber(c.start)||model.dayNumber(date)>model.dayNumber(c.exam))return 'Außerhalb des Kurszeitraums';return fmtDate(date);}catch{return '–';}
+        }
+        function renderDetail(){
+          const c=active();if(!c){detail.innerHTML=empty('Lege einen Kurs an, um Meilensteine zu planen.');return;}
+          detail.innerHTML=`<div class="ac-manager-fields"><label class="ac-manager-wide">Kursbezeichnung<input type="text" data-course-field="name" value="${esc(c.name)}" maxlength="120" required></label><label>Ausbildungsbeginn<input type="date" data-course-field="start" value="${esc(c.start)}" required></label><label>Prüfungstermin<input type="date" data-course-field="exam" value="${esc(c.exam)}" required></label><label>Balkenfarbe<select data-course-field="color">${colors.map(([v,l])=>option(v,l,c.color||'blue')).join('')}</select></label><div class="ac-manager-color-preview" style="--course-color:${model.courseColor(c)}" aria-hidden="true"></div></div><div class="ac-manager-points-head"><h3>Meilensteine</h3>${action('add-point','＋ Meilenstein')}</div><div class="ac-manager-points">${c.points.map(p=>{
+            const fixed=p.anchor==='fixed',unit=p._unit||(p.days%7===0?'weeks':'days'),amount=p._amount??(unit==='weeks'?p.days/7:p.days);
+            return `<div class="ac-manager-point" data-point-id="${esc(p.id)}"><label class="ac-manager-wide">Beschreibung<input data-point-field="title" value="${esc(p.title)}" type="text" maxlength="160" required></label><label>Zeitbezug<select data-point-field="anchor">${[['exam','Vor der Prüfung'],['start','Nach Ausbildungsbeginn'],['fixed','Fixes Datum']].map(([v,l])=>option(v,l,p.anchor)).join('')}</select></label>${fixed?`<label>Datum<input type="date" data-point-field="date" value="${esc(p.date||'')}" required></label>`:`<label>Abstand<input type="number" min="0" max="3650" step="1" data-point-field="amount" value="${Number.isFinite(amount)?amount:''}" required></label><label>Einheit<select data-point-field="unit">${option('weeks','Wochen',unit)}${option('days','Tage',unit)}</select></label>`}<div class="ac-manager-preview"><small>Datum am Zeitstrahl</small><strong data-preview>${esc(datePreview(c,p))}</strong></div>${action('remove-point','Entfernen',p.id)}</div>`;
+          }).join('')||empty('Noch keine Meilensteine.')}</div><div class="ac-manager-delete">${action('remove-course','Kurs löschen',c.id)}</div>`;
+        }
+        const render=()=>{renderSidebar();renderDetail();};
+        const refreshPreviews=()=>{const c=active();if(!c)return;for(const row of detail.querySelectorAll('[data-point-id]')){const p=c.points.find(x=>x.id===row.dataset.pointId);$('[data-preview]',row).textContent=datePreview(c,p);}};
+        detail.addEventListener('input',e=>{
+          const el=e.target,c=active();if(!c)return;
+          if(el.dataset.courseField){
+            c[el.dataset.courseField]=el.value;markDirty();refreshPreviews();
+            if(el.dataset.courseField==='color'){$('.ac-manager-color-preview',detail).style.setProperty('--course-color',model.courseColor(c));renderSidebar();}
+            if(el.dataset.courseField==='name')renderSidebar();
+            return;
+          }
+          const row=el.closest('[data-point-id]'),p=c.points.find(x=>x.id===row?.dataset.pointId),key=el.dataset.pointField;if(!p||!key)return;
+          if(key==='anchor'){
+            const oldDate=(()=>{try{return model.checkpointDate(c,p);}catch{return '';}})();
+            p.anchor=el.value;
+            if(p.anchor==='fixed')p.date=oldDate||c.exam;
+            else {try{p.days=p.anchor==='exam'?model.dayNumber(c.exam)-model.dayNumber(oldDate):model.dayNumber(oldDate)-model.dayNumber(c.start);}catch{p.days=0;}delete p._unit;delete p._amount;}
+            renderDetail();
+          }else if(key==='amount'||key==='unit'){
+            const amountEl=$('[data-point-field="amount"]',row),unitEl=$('[data-point-field="unit"]',row);
+            p._amount=amountEl.value===''?NaN:Number(amountEl.value);p._unit=unitEl.value;p.days=p._amount*(p._unit==='weeks'?7:1);
+          }else p[key]=el.value;
+          markDirty();refreshPreviews();
         });
-        if(c)addDelete(dialog,'Kurs löschen',async()=>{await save(courses().filter(x=>x.id!==c.id));});
-      }
-      function pointDialog(c,p){
-        const fields=[field('title','Checkpoint (öffentlich, keine Personendaten)',p?.title||'','text',{required:true}),field('anchor','Bezugspunkt',p?.anchor||'exam','select',{options:[{value:'exam',label:'Vor der Prüfung'},{value:'start',label:'Nach Ausbildungsbeginn'}]}),field('amount','Abstand',p?(p.days%7===0?p.days/7:p.days):2,'number',{required:true}),field('unit','Einheit',p&&p.days%7!==0?'days':'weeks','select',{options:[{value:'weeks',label:'Wochen'},{value:'days',label:'Tage'}]}),field('done','Erledigt',p?.done||false,'checkbox')];
-        const change=async points=>save(courses().map(x=>x.id===c.id?{...x,points}:x));
-        const dialog=ost576Modal(p?'Checkpoint bearbeiten':'Neuer Checkpoint',fields,async v=>{
-          const amount=Number(v.amount);if(!Number.isInteger(amount)||amount<0)throw Error('Bitte eine ganze, nicht negative Zahl eingeben.');
-          const next={id:p?.id||uid(),title:v.title,anchor:v.anchor,days:amount*(v.unit==='weeks'?7:1),done:v.done};
-          await change(p?c.points.map(x=>x.id===p.id?next:x):[...c.points,next]);draw();return true;
+        async function close(){if(saving)return;if(dirty&&!await window.RSDialog.choice('Nicht gespeicherte Änderungen verwerfen?'))return;dialog.close();}
+        dialog.addEventListener('cancel',e=>{e.preventDefault();void close();});
+        dialog.addEventListener('close',()=>{dialog.remove();manager=null;if(focus?.isConnected)focus.focus({preventScroll:true});},{once:true});
+        dialog.addEventListener('click',async e=>{
+          const b=e.target.closest('[data-manager]');if(!b||saving)return;
+          const act=b.dataset.manager,c=active();
+          if(act==='close'){await close();return;}
+          if(act==='select'){selected=b.dataset.id;render();return;}
+          if(act==='add-course'){const today=model.localToday();const next={id:uid(),name:'',start:today,exam:'',color:colors[draft.length%colors.length][0],points:[]};draft.push(next);selected=next.id;markDirty();render();$('[data-course-field="name"]',detail)?.focus();return;}
+          if(!c)return;
+          if(act==='add-point'){c.points.push({id:uid(),title:'',anchor:'exam',days:14,done:false});markDirty();renderDetail();detail.querySelectorAll('[data-point-field="title"]').item(c.points.length-1)?.focus();return;}
+          if(act==='remove-point'){if(!await window.RSDialog.choice('Diesen Meilenstein entfernen?'))return;c.points=c.points.filter(p=>p.id!==b.dataset.id);}
+          else if(act==='remove-course'){if(!await window.RSDialog.choice('Diesen Kurs samt seinen Meilensteinen löschen?'))return;draft.splice(draft.indexOf(c),1);selected=draft[0]?.id||'';}
+          else return;
+          markDirty();render();
         });
-        if(p)addDelete(dialog,'Checkpoint löschen',()=>change(c.points.filter(x=>x.id!==p.id)));
+        form.addEventListener('submit',async e=>{
+          e.preventDefault();if(saving)return;
+          try{
+            for(const c of draft){try{model.validateCourses([c]);}catch(err){selected=c.id;render();throw Error((c.name||'Neuer Kurs')+': '+err.message);}}
+            saving=true;const submit=$('button[type="submit"]',dialog);submit.disabled=true;side.inert=true;detail.inert=true;status.textContent='Speichere …';
+            await save(draft);dirty=false;dialog.close();draw();window.RSDialog.notice('Kurse und Meilensteine gespeichert.');
+          }catch(err){status.textContent=err.message;const submit=$('button[type="submit"]',dialog);if(submit)submit.disabled=false;side.inert=false;detail.inert=false;}finally{saving=false;}
+        });
+        render();dialog.showModal();
       }
       host.onclick=async e=>{
-        const marker=e.target.closest('.ac-timebar-marker');if(marker){e.preventDefault();document.getElementById(marker.getAttribute('href').slice(1))?.scrollIntoView({block:'center',behavior:'smooth'});return;}
         const b=e.target.closest('[data-progress-action]');if(!b)return;
-        const action=b.dataset.progressAction,c=courses().find(x=>x.id===b.dataset.course),p=c?.points.find(x=>x.id===b.dataset.point);
+        const action=b.dataset.progressAction;
         if(action==='unlock'){await ost576ToggleEdit();reload();return;}
         if(!canEdit())return;
-        try{
-          if(action==='new-course')courseDialog();
-          else if(action==='edit-course'&&c)courseDialog(c);
-          else if(action==='new-point'&&c)pointDialog(c);
-          else if(action==='edit-point'&&p)pointDialog(c,p);
-          else if(action==='toggle'&&p){b.disabled=true;await save(courses().map(x=>x.id===c.id?{...x,points:x.points.map(y=>y.id===p.id?{...y,done:!y.done}:y)}:x));draw();}
-        }catch(e){errorMessage(e);b.disabled=false;}
+        try{if(action==='manage')manageCourses();}catch(e){errorMessage(e);}
       };
       draw();
       // Recompute when the Austrian calendar date changes, including in an open tab.
-      const clock=setInterval(()=>{if(!host.isConnected){clearInterval(clock);return;}if(displayedDay!==model.localToday()&&!$('.ost576-modal-backdrop')&&!host.querySelector('button:disabled'))draw();},30000);
+      const clock=setInterval(()=>{if(!host.isConnected){clearInterval(clock);observer?.disconnect();return;}if(displayedDay!==model.localToday()&&!manager?.open&&!$('.ost576-modal-backdrop')&&!host.querySelector('button:disabled'))draw();},30000);
     }
     function relatedLinks(r){
       const rows=knowledgeRecords(currentData);
@@ -422,7 +476,7 @@
     function cleanTextValues(vals,keys){const out={};for(const k of keys)if(k in vals)out[k]=String(vals[k]??'').trim();return out;}
     function validLink(v,label){if(String(v||'').trim()&&!safeUrl(v))throw Error(label+': Bitte eine gültige HTTP(S)-Adresse eingeben.');return String(v||'').trim();}
     function requireTitle(vals){const title=String(vals.title||'').trim();if(!title)throw Error('Bitte einen Titel eingeben.');return title;}
-    function reviewConfirm(base,vals,name){if(vals.status==='published'&&(!base||isDraft(base,name)||isArchived(base))&&!confirm('Diesen Inhalt nach fachlicher Prüfung für die Mitarbeiter veröffentlichen?'))return false;return true;}
+    async function reviewConfirm(base,vals,name){if(vals.status==='published'&&(!base||isDraft(base,name)||isArchived(base))&&!await window.RSDialog.choice('Diesen Inhalt nach fachlicher Prüfung für die Mitarbeiter veröffentlichen?'))return false;return true;}
     function plainRichUnchanged(base,fields,vals,keys){const out={};for(const k of keys){if(!(k in vals))continue;const original=fields.find(f=>f.key===k)?.value||'';out[k]=(base&&ost570CleanHtml(original)===vals[k])?(base[k]??vals[k]):vals[k];}return out;}
     // Link- und Datei-Editor: verwendet den vorhandenen /media-Endpunkt und denselben Redaktions-PIN.
     function attachDocuments(dialog,initial){
@@ -476,7 +530,7 @@
       let getDocs=()=>[],getRefs=()=>[],dialog;
       dialog=ost576Modal(title,fields,async vals=>{
         if(!isEditing())throw Error('Bearbeitung wurde beendet.');
-        if(!reviewConfirm(base,vals,name))return false;
+        if(!await reviewConfirm(base,vals,name))return false;
         const docValues=documents?getDocs():undefined,refValues=references?getRefs():undefined;
         const original=base?clone(base):{};delete original._template;
         const next=build(vals,original,docValues,refValues);
@@ -500,7 +554,7 @@
       $$('.ac-form-fieldset',form).forEach(el=>{const d=document.createElement('details');d.className='ac-editor-advanced';const label=el.querySelector('legend')?.textContent||'Anhänge';d.innerHTML='<summary>'+esc(label)+'</summary>';el.before(d);d.append(el);});
       if(base&&deletable){
         const actions=$('.ost576-form-actions',dialog),b=document.createElement('button');b.type='button';b.className='btn ac-delete';b.textContent=base._template?'Vorlage ausblenden':'Eintrag löschen';
-        b.onclick=async()=>{if(!confirm(base._template?'Diese Vorlage dauerhaft ausblenden?':'Eintrag „'+(base.title||'')+'“ wirklich löschen?'))return;b.disabled=true;const status=$('[data-status]',dialog);status.textContent='Speichere …';try{await mutate(name,base,rows=>base._template?[...rows,{id:base.id,module:'learning',academyChapter:base.academyChapter,title:base.title,status:'archived',deleted:true}]:rows.filter(x=>String(x.id)!==String(base.id)));reload();}catch(e){status.textContent=e.message;b.disabled=false;}};actions.prepend(b);
+        b.onclick=async()=>{if(!await window.RSDialog.choice(base._template?'Diese Vorlage dauerhaft ausblenden?':'Eintrag „'+(base.title||'')+'“ wirklich löschen?'))return;b.disabled=true;const status=$('[data-status]',dialog);status.textContent='Speichere …';try{await mutate(name,base,rows=>base._template?[...rows,{id:base.id,module:'learning',academyChapter:base.academyChapter,title:base.title,status:'archived',deleted:true}]:rows.filter(x=>String(x.id)!==String(base.id)));reload();}catch(e){status.textContent=e.message;b.disabled=false;}};actions.prepend(b);
       }
     }
     async function learningEditor(record){
@@ -583,7 +637,7 @@
         else {const nextSections=[];for(let i=0;i<=sections.length;i++){const title=String(v['section'+i]||'').trim(),items=lines(v['items'+i]);if(title||items.length){if(!title)throw Error('Bitte einen Abschnittstitel eingeben.');nextSections.push({...sections[i],title,items});}}const next={...skill,name,sections:nextSections};await updateGroup(g=>({...g,skills:skill?list(g.skills).map((sk,i)=>i===si?next:sk):[...list(g.skills),next]}));}
         reload();return true;
       });
-      if(skill||groupAction&&group){const button=document.createElement('button');button.type='button';button.className='btn ac-delete';button.textContent=skill?'Skill löschen':'Skillgruppe löschen';button.onclick=async()=>{if(!confirm('Eintrag wirklich löschen?'))return;button.disabled=true;try{if(skill)await updateGroup(g=>({...g,skills:list(g.skills).filter((_,i)=>i!==si)}));else await mutate('skills',null,rows=>{if(JSON.stringify(rows[gi])!==JSON.stringify(group))throw Error('Skillgruppe wurde inzwischen geändert.');return rows.filter((_,i)=>i!==gi);});reload();}catch(e){$('[data-status]',dialog).textContent=e.message;button.disabled=false;}};$('.ost576-form-actions',dialog).prepend(button);}
+      if(skill||groupAction&&group){const button=document.createElement('button');button.type='button';button.className='btn ac-delete';button.textContent=skill?'Skill löschen':'Skillgruppe löschen';button.onclick=async()=>{if(!await window.RSDialog.choice('Eintrag wirklich löschen?'))return;button.disabled=true;try{if(skill)await updateGroup(g=>({...g,skills:list(g.skills).filter((_,i)=>i!==si)}));else await mutate('skills',null,rows=>{if(JSON.stringify(rows[gi])!==JSON.stringify(group))throw Error('Skillgruppe wurde inzwischen geändert.');return rows.filter((_,i)=>i!==gi);});reload();}catch(e){$('[data-status]',dialog).textContent=e.message;button.disabled=false;}};$('.ost576-form-actions',dialog).prepend(button);}
     }
     async function handleAction(action,id){
       if(['add-skill-group','edit-skill-group','add-practice-skill','edit-practice-skill'].includes(action))return practiceSkillEditor(action,id);

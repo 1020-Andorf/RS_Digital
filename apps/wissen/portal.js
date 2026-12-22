@@ -561,7 +561,7 @@
           const restore=()=>{row.innerHTML=prior;delete row.dataset.editing;};
           panel.querySelector('[data-home-cancel]').onclick=restore;
           panel.querySelector('[data-home-delete]').onclick=async()=>{
-            if(!confirm('Eintrag endgültig löschen?'))return;const latest=await get(store);
+            if(!await window.RSDialog.choice('Eintrag endgültig löschen?'))return;const latest=await get(store);
             if(await save(store,latest.filter(x=>String(x.id)!==String(id))))location.reload();
             else panel.querySelector('[data-home-status]').textContent='Löschen fehlgeschlagen.';
           };
@@ -976,10 +976,10 @@
             return;
         } const input = e.target.closest('[data-module-upload]'); if (!input?.files?.[0])
             return; const file = input.files[0]; if (file.size > 10 * 1024 * 1024) {
-            alert('Bitte Dateien unter 10 MB wählen.');
+            window.RSDialog.notice('Bitte Dateien unter 10 MB wählen.');
             return;
         } if (input.dataset.moduleUpload === 'pdf' && (!file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf'))) {
-            alert('Bitte eine PDF-Datei wählen.');
+            window.RSDialog.notice('Bitte eine PDF-Datei wählen.');
             return;
         } const card = input.closest('[data-mod-id]'); if (!card)
             return; const note = card.querySelector('.ost-module-upload-note') || document.createElement('div'); note.className = 'ost-module-upload-note'; input.parentElement.after(note); note.textContent = 'Datei wird hochgeladen …'; try {
@@ -1047,8 +1047,8 @@
         } if (e.target.closest('[data-checklist-transfer]')) {
             const chosen = box.querySelector('[data-checklist-transfer-id]')?.value;
             const x = items.find(x => x.id === chosen && x.module === 'checklists');
-            if (!x) { alert('Bitte zuerst eine Übungscheckliste auswählen.'); return; }
-            if (!confirm('„' + x.title + '“ von Training nach Materialien verschieben? Der Inhalt bleibt vollständig erhalten.')) return;
+            if (!x) { window.RSDialog.notice('Bitte zuerst eine Übungscheckliste auswählen.'); return; }
+            if (!await window.RSDialog.choice('„' + x.title + '“ von Training nach Materialien verschieben? Der Inhalt bleibt vollständig erhalten.')) return;
             x.module = 'material-checklists';
             selectedId = x.id;
             const ok = await persist();
@@ -1066,7 +1066,7 @@
             const existing = new Set(items.filter(x => x.module === 'anatomy').map(x => anatomyNorm(x.title)));
             const seen = new Set(existing); const picked = indexes.map(i => anatomyImportRows[i]).filter(r => { const key = anatomyNorm(r?.titel); if (!r || !anatomyOrgan(r.organgruppe) || seen.has(key)) return false; seen.add(key); return true; });
             if (!picked.length) { if (note) note.textContent = 'Bitte neue Einträge auswählen.'; return; }
-            if (!confirm(picked.length + ' Anatomie-Einträge als Entwürfe übernehmen? Vorhandene Einträge werden nicht verändert.')) return;
+            if (!await window.RSDialog.choice(picked.length + ' Anatomie-Einträge als Entwürfe übernehmen? Vorhandene Einträge werden nicht verändert.')) return;
             const additions = picked.map((r,i) => ({
                 id: 'anatomy-import-' + Date.now().toString(36) + '-' + i,
                 module: 'anatomy', organGroup: anatomyOrgan(r.organgruppe).id, title: r.titel.trim(),
@@ -1090,10 +1090,10 @@
             const seeds = window.OST1020_MODULE_SEED || [];
             const updates = seeds.filter(seed => seed.module === active && items.some(x => x.id === seed.id && (x.body !== seed.body || x.image !== seed.image)));
             if (!updates.length) {
-                alert('Für diese Rubrik liegen keine neueren Lerntexte vor.');
+                window.RSDialog.notice('Für diese Rubrik liegen keine neueren Lerntexte vor.');
                 return;
             }
-            if (!confirm(updates.length + ' bestehende Einträge mit erweiterten Lerntexten und Abbildungen aus der Projektversion aktualisieren? Eigene Texte in diesen Einträgen werden ersetzt. Vorher ein Backup der Produktivdaten erstellen.'))
+            if (!await window.RSDialog.choice(updates.length + ' bestehende Einträge mit erweiterten Lerntexten und Abbildungen aus der Projektversion aktualisieren? Eigene Texte in diesen Einträgen werden ersetzt. Vorher ein Backup der Produktivdaten erstellen.'))
                 return;
             items = items.map(x => { const seed = updates.find(y => y.id === x.id); return seed ? { ...x, body: seed.body, image: seed.image || x.image, imageCaption: seed.imageCaption || x.imageCaption, sources: x.sources || seed.sources } : x; });
             await persist();
@@ -1127,7 +1127,7 @@
         } const card = e.target.closest('[data-mod-id]'); if (!card)
             return; const x = items.find(i => i.id === card.dataset.modId); if (!x)
             return; if (e.target.closest('[data-mod-delete]')) {
-            if (!confirm('Eintrag endgültig löschen?'))
+            if (!await window.RSDialog.choice('Eintrag endgültig löschen?'))
                 return;
             items = items.filter(i => i !== x);
             await persist();
@@ -1136,13 +1136,13 @@
         } if (e.target.closest('[data-mod-save]')) {
             card.querySelectorAll('[data-mf]').forEach(el => x[el.dataset.mf] = el.isContentEditable ? ost570CleanHtml(el.innerHTML) : el.value);
             if (!x.title.trim()) {
-                alert('Titel fehlt.');
+                window.RSDialog.notice('Titel fehlt.');
                 return;
             }
             const destination = card.querySelector('[data-checklist-target]')?.value;
             const moved = ['checklists', 'material-checklists'].includes(x.module) &&
                 ['checklists', 'material-checklists'].includes(destination) && destination !== x.module;
-            if (moved && !confirm('„' + x.title + '“ in den anderen Checklisten-Bereich verschieben?')) return;
+            if (moved && !await window.RSDialog.choice('„' + x.title + '“ in den anderen Checklisten-Bereich verschieben?')) return;
             if (moved) x.module = destination;
             const ok = await persist();
             if (moved) selectedId = '';
@@ -1228,14 +1228,14 @@
             $$('[data-rt]',host).forEach(b=>{b.addEventListener('mousedown',e=>e.preventDefault());b.onclick=()=>apply(b.dataset.rt,b.dataset.val||null);});
             const font=$('[data-rt-font]',host),size=$('[data-rt-size]',host),color=$('[data-rt-color]',host),highlight=$('[data-rt-highlight]',host);
             const block=$('[data-rt-block]',host);if(block)block.onchange=()=>apply('formatBlock',block.value);
-            const table=$('[data-rt-table]',host);if(table)table.onclick=()=>{const cols=Number(prompt('Spalten (1–10)','3'));if(!Number.isInteger(cols)||cols<1||cols>10)return;const rows=Number(prompt('Zeilen einschließlich Kopfzeile (1–20)','4'));if(!Number.isInteger(rows)||rows<1||rows>20)return;apply('insertHTML','<table><tbody>'+Array.from({length:rows},(_,i)=>'<tr>'+Array.from({length:cols},()=>i===0?'<th>Überschrift</th>':'<td><br></td>').join('')+'</tr>').join('')+'</tbody></table><p><br></p>');};
+            const table=$('[data-rt-table]',host);if(table)table.onclick=async()=>{const cols=Number(await window.RSDialog.ask('Spalten (1–10)','3'));if(!Number.isInteger(cols)||cols<1||cols>10)return;const rows=Number(await window.RSDialog.ask('Zeilen einschließlich Kopfzeile (1–20)','4'));if(!Number.isInteger(rows)||rows<1||rows>20)return;apply('insertHTML','<table><tbody>'+Array.from({length:rows},(_,i)=>'<tr>'+Array.from({length:cols},()=>i===0?'<th>Überschrift</th>':'<td><br></td>').join('')+'</tr>').join('')+'</tbody></table><p><br></p>');};
             editor.addEventListener('paste',e=>{const html=e.clipboardData?.getData('text/html');if(html){e.preventDefault();document.execCommand('insertHTML',false,ost570CleanHtml(html));capture();}});
             if(font)font.onchange=e=>{if(e.target.value)apply('fontName',e.target.value);};
             if(size)size.onchange=e=>{if(e.target.value)apply('fontSize',e.target.value);};
             if(color)color.oninput=e=>apply('foreColor',e.target.value);
             if(highlight)highlight.oninput=e=>apply('hiliteColor',e.target.value);
-            const link=$('[data-rt-link]',host);if(link)link.onclick=()=>{const url=prompt('HTTPS-Link:');if(!url)return;try{const u=new URL(url);if(u.protocol!=='https:')throw Error();apply('createLink',u.href);}catch{alert('Bitte eine gültige HTTPS-Adresse eingeben.');}};
-            const img=$('[data-rt-img]',host);if(img)img.onclick=()=>{const url=prompt('Öffentliche HTTPS-Bildadresse:');if(!url)return;try{const u=new URL(url);if(u.protocol!=='https:')throw Error();apply('insertImage',u.href);}catch{alert('Bitte eine gültige HTTPS-Bildadresse eingeben.');}};
+            const link=$('[data-rt-link]',host);if(link)link.onclick=async()=>{const url=await window.RSDialog.ask('HTTPS-Link:');if(!url)return;try{const u=new URL(url);if(u.protocol!=='https:')throw Error();apply('createLink',u.href);}catch{window.RSDialog.notice('Bitte eine gültige HTTPS-Adresse eingeben.');}};
+            const img=$('[data-rt-img]',host);if(img)img.onclick=async()=>{const url=await window.RSDialog.ask('Öffentliche HTTPS-Bildadresse:');if(!url)return;try{const u=new URL(url);if(u.protocol!=='https:')throw Error();apply('insertImage',u.href);}catch{window.RSDialog.notice('Bitte eine gültige HTTPS-Bildadresse eingeben.');}};
             const upload=$('[data-rt-upload]',host);if(upload)upload.onchange=async()=>{
               const file=upload.files?.[0],status=$('[data-rt-status]',host);if(!file)return;
               if(!['image/jpeg','image/png','image/webp'].includes(file.type)){if(status)status.textContent='Nur JPG, PNG oder WebP.';return;}
@@ -1389,7 +1389,7 @@
     }
     async function ost583CreateSkill(){
       if(!await ost574Pin())return;
-      const groups=await get('skills');if(!Array.isArray(groups)||!groups.length){alert('Bitte zunächst eine Skillgruppe anlegen.');return;}
+      const groups=await get('skills');if(!Array.isArray(groups)||!groups.length){window.RSDialog.notice('Bitte zunächst eine Skillgruppe anlegen.');return;}
       ost576Modal('Neuen Skill anlegen',[{key:'group',label:'Skillgruppe',type:'select',value:groups[0].id||groups[0].name,options:groups.map(g=>({value:g.id||g.name,label:g.name}))},{key:'name',label:'Name des Skills',required:true},{key:'description',label:'Was muss man können?',type:'textarea'}],async v=>{
         const fresh=await get('skills'),group=fresh.find(g=>(g.id||g.name)===v.group.trim());if(!group||!v.name.trim())return false;
         group.skills=[...(group.skills||[]),{name:v.name.trim(),sections:[{title:'Was muss man können?',items:v.description.split('\n').map(x=>x.trim()).filter(Boolean)}]}];
@@ -1413,14 +1413,14 @@
         if(await verifyEditorPin('')){sessionStorage.setItem('ost1020-editor-pin','platform-session');return true;}
         sessionStorage.removeItem('ost1020-editor-pin');sessionStorage.removeItem('ost1020-edit-unlocked');ost576SyncEdit();
         const account=await fetch('/account-status',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
-        if(account&&!account.loggedIn){if(confirm('Zum Bearbeiten bitte am Hauptportal anmelden. Jetzt anmelden?'))location.href='/login';}
-        else alert(account?'Für dieses Konto fehlt die Redaktionsfreigabe.':'Anmeldung konnte nicht geprüft werden.');
+        if(account&&!account.loggedIn){if(await window.RSDialog.choice('Zum Bearbeiten bitte am Hauptportal anmelden. Jetzt anmelden?'))location.href='/login';}
+        else window.RSDialog.notice(account?'Für dieses Konto fehlt die Redaktionsfreigabe.':'Anmeldung konnte nicht geprüft werden.');
         return false;
       }
       let pin=sessionStorage.getItem('ost1020-editor-pin')||'';
       if(pin && await verifyEditorPin(pin)) return true;
-      pin=prompt('Redaktions-PIN eingeben:')||'';
-      if(!pin || !await verifyEditorPin(pin)){alert('PIN nicht korrekt oder Eingabe abgebrochen.');return false;}
+      pin=await window.RSDialog.ask('Redaktions-PIN eingeben:','',{password:true})||'';
+      if(!pin || !await verifyEditorPin(pin)){window.RSDialog.notice('PIN nicht korrekt oder Eingabe abgebrochen.');return false;}
       sessionStorage.setItem('ost1020-editor-pin',pin);return true;
     }
     function ost574Fields(record,config){
@@ -1431,9 +1431,9 @@
       if(!await ost574Pin()) return;
       const store=config.store, existing=await get(store);
       const idx=existing.findIndex(x=>String(x.id)===String(record.id));
-      if(idx<0){alert('Datensatz wurde nicht gefunden.');return;}
+      if(idx<0){window.RSDialog.notice('Datensatz wurde nicht gefunden.');return;}
       const mainTitle=entry.querySelector(config.title);
-      if(!mainTitle){alert('Titel nicht gefunden.');return;}
+      if(!mainTitle){window.RSDialog.notice('Titel nicht gefunden.');return;}
       entry.dataset.ost574Editing='yes';
       // Editor-Steuerelemente müssen ihre eigenen Click-Handler erhalten.
       // Kein Capture-Listener: dieser verhinderte Speichern, Abbrechen und Löschen.
@@ -1453,7 +1453,7 @@
       const reset=()=>{mainTitle.contentEditable='false';mainTitle.classList.remove('ost574-title-live');mainTitle.innerHTML=originalTitle;originalSnapshot.forEach(([el,hidden])=>{el.hidden=hidden;});widget.remove();delete entry.dataset.ost574Editing;};
       const removeButton=document.createElement('button');removeButton.type='button';removeButton.className='btn ost582-delete';removeButton.textContent='Eintrag löschen';removeButton.setAttribute('aria-label','Diesen Eintrag endgültig löschen');
       widget.querySelector('.ost570-actions').prepend(removeButton);
-      removeButton.onclick=async()=>{if(!confirm('Eintrag „'+(record.title||record.name||'')+'“ endgültig löschen?'))return;const status=widget.querySelector('[data-ost574-status]');status.textContent='Lösche …';const latest=await get(store);const filtered=latest.filter(x=>String(x.id)!==String(record.id));if(filtered.length===latest.length){status.textContent='Eintrag nicht gefunden.';return;}removeButton.disabled=true;if(await save(store,filtered))location.reload();else{removeButton.disabled=false;status.textContent='Löschen fehlgeschlagen.';}};
+      removeButton.onclick=async()=>{if(!await window.RSDialog.choice('Eintrag „'+(record.title||record.name||'')+'“ endgültig löschen?'))return;const status=widget.querySelector('[data-ost574-status]');status.textContent='Lösche …';const latest=await get(store);const filtered=latest.filter(x=>String(x.id)!==String(record.id));if(filtered.length===latest.length){status.textContent='Eintrag nicht gefunden.';return;}removeButton.disabled=true;if(await save(store,filtered))location.reload();else{removeButton.disabled=false;status.textContent='Löschen fehlgeschlagen.';}};
       widget.querySelector('[data-ost574-cancel]').onclick=reset;
       widget.querySelector('[data-ost574-save]').onclick=async()=>{
         const status=widget.querySelector('[data-ost574-status]');status.textContent='Speichere …';
@@ -1470,7 +1470,7 @@
       const data=await get('skills');const idx=data.findIndex(x=>String(x.id)===String(group.id));
       if(idx<0)return;
       entry.dataset.ost574Editing='yes';entry.open=true;
-      const title=entry.querySelector('.ost-skill-acc-title,summary strong');if(!title){alert('Skillgruppen-Titel nicht gefunden.');delete entry.dataset.ost574Editing;return;}const initial=title.textContent;
+      const title=entry.querySelector('.ost-skill-acc-title,summary strong');if(!title){window.RSDialog.notice('Skillgruppen-Titel nicht gefunden.');delete entry.dataset.ost574Editing;return;}const initial=title.textContent;
       title.contentEditable='true';title.classList.add('ost574-title-live');
       const list=entry.querySelector('.ost-skill-acc-items')||entry.querySelector('summary + div');const prev=list?.hidden||false;if(list)list.hidden=true;
       const host=document.createElement('div');host.className='ost574-fields';
@@ -1741,7 +1741,7 @@
             out.querySelector('[data-ost583-cause-add]')?.addEventListener('click',()=>ost583CreateCause(current));
         }
         async function ost615Edit(record){
-            if(!ost576IsEditing()){alert('Bitte auf der Startseite zuerst „Bearbeitung freigeben“ aktivieren.');return;}
+            if(!ost576IsEditing()){window.RSDialog.notice('Bitte auf der Startseite zuerst „Bearbeitung freigeben“ aktivieren.');return;}
             if(!await ost574Pin())return;
             const v=record.value||record;
             const originalContent=ost616ArticleBody(v);
@@ -1865,7 +1865,7 @@
                 const reset=()=>{header.textContent=originalName;header.contentEditable='false';header.classList.remove('ost575-heading-edit');body.innerHTML=originalBody;};
                 body.querySelector('[data-cause-cancel]').onclick=reset;
                 body.querySelector('[data-cause-delete]').onclick=async()=>{
-                    if(!confirm('Krankheitsbild endgültig aus diesem Leitsymptom entfernen?'))return;
+                    if(!await window.RSDialog.choice('Krankheitsbild endgültig aus diesem Leitsymptom entfernen?'))return;
                     const latest=await get('differential'),i=latest.findIndex(x=>String(x.id)===String(current.id));if(i<0)return;
                     const next={...latest[i],causes:[...arr(latest[i].causes)]};
                     const removed=next.causes.splice(causeIndex,1)[0];
@@ -1918,19 +1918,19 @@
                     [current[i],current[j]]=[current[j],current[i]];
                     const list=await get('organSystems');
                     current.forEach((id,k)=>{const n=list.findIndex(x=>x.id===id);if(n>=0)list[n]={...list[n],order:k};else list.push({id,label:CF_TOPICS.find(x=>x.id===id)?.label||id,order:k});});
-                    if(await save('organSystems',list))location.reload();else alert('Sortieren fehlgeschlagen.');
+                    if(await save('organSystems',list))location.reload();else window.RSDialog.notice('Sortieren fehlgeschlagen.');
                 };
                 for(const [label,delta] of [['↑ Nach oben',-1],['↓ Nach unten',1]]){
                     const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=label;b.onclick=()=>organOrder(delta);actions.prepend(b);
                 }
                 const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Organsystem löschen';
                 del.onclick=async()=>{
-                    if(differentials.some(x=>t.groups.includes(x.group))){alert('Bitte zuerst alle Leitsymptome dieses Organsystems verschieben oder löschen.');return;}
-                    if(!confirm('Leeres Organsystem wirklich entfernen?'))return;
+                    if(differentials.some(x=>t.groups.includes(x.group))){window.RSDialog.notice('Bitte zuerst alle Leitsymptome dieses Organsystems verschieben oder löschen.');return;}
+                    if(!await window.RSDialog.choice('Leeres Organsystem wirklich entfernen?'))return;
                     const list=await get('organSystems'),i=list.findIndex(x=>x.id===t.id);
                     if(i>=0){if(list[i].isCustom)list.splice(i,1);else list[i]={...list[i],hidden:true};}
                     else list.push({id:t.id,label:t.label,hidden:true});
-                    if(await save('organSystems',list))location.href='themen-uebersicht.html';else alert('Löschen fehlgeschlagen.');
+                    if(await save('organSystems',list))location.href='themen-uebersicht.html';else window.RSDialog.notice('Löschen fehlgeschlagen.');
                 };actions.prepend(del);
             }else{
                 const item=differentials.find(x=>String(x.id)===sb.dataset.ost583Symptom);if(!item)return;
@@ -1947,10 +1947,10 @@
                 });
                 const del=document.createElement('button');del.type='button';del.className='btn danger';del.textContent='Wissensartikel löschen';
                 del.onclick=async()=>{
-                    if(!confirm('Wissensartikel einschließlich aller enthaltenen Informationen endgültig löschen?'))return;
+                    if(!await window.RSDialog.choice('Wissensartikel einschließlich aller enthaltenen Informationen endgültig löschen?'))return;
                     const latest=await get('differential'),remaining=latest.filter(x=>String(x.id)!==String(item.id));
                     if(remaining.length===latest.length)return;
-                    if(await save('differential',remaining))location.reload();else alert('Löschen fehlgeschlagen.');
+                    if(await save('differential',remaining))location.reload();else window.RSDialog.notice('Löschen fehlgeschlagen.');
                 };modal.querySelector('.ost576-form-actions')?.prepend(del);
             }
         });
@@ -1985,7 +1985,7 @@
                 if(!raw.ok)throw new Error('Aktueller Cloudflare-Datenbestand konnte nicht gelesen werden.');
                 const previous=await raw.json();
                 if(!Array.isArray(previous))throw new Error('Aktueller Datenbestand ist ungültig.');
-                if(!confirm(`Die 60 neuen Wissensartikel ersetzen ${previous.length} bisherige Datensätze im Bereich Medizinisches Wissen. Andere Bereiche bleiben unverändert. Fortfahren?`)){
+                if(!await window.RSDialog.choice(`Die 60 neuen Wissensartikel ersetzen ${previous.length} bisherige Datensätze im Bereich Medizinisches Wissen. Andere Bereiche bleiben unverändert. Fortfahren?`)){
                     setStatus('Import abgebrochen.');return;
                 }
                 const backup=new Blob([JSON.stringify(previous,null,2)],{type:'application/json'});
@@ -1993,7 +1993,7 @@
                 const download=document.createElement('a');download.href=url;download.download='OST1020_Wissen_Backup_vor_621.json';document.body.append(download);download.click();download.remove();
                 // Delay revocation to give the download dispatcher time to start.
                 setTimeout(()=>URL.revokeObjectURL(url),30000);
-                if(!confirm('Die Sicherungsdatei wurde zum Download angeboten. Hast du sie gespeichert und möchtest die 60 Entwürfe jetzt übernehmen?')){
+                if(!await window.RSDialog.choice('Die Sicherungsdatei wurde zum Download angeboten. Hast du sie gespeichert und möchtest die 60 Entwürfe jetzt übernehmen?')){
                     setStatus('Import abgebrochen. Sicherung bitte aufbewahren.');return;
                 }
                 setStatus('60 Artikel werden gespeichert …');
@@ -2021,7 +2021,7 @@
     async function ost573EditCard(card, store, id, textField, rerender){
         if(!await ost574Pin())return;
         const data=await get(store), idx=data.findIndex(x=>String(x.id)===String(id));
-        if(idx<0){alert('Datensatz nicht gefunden.');return;}
+        if(idx<0){window.RSDialog.notice('Datensatz nicht gefunden.');return;}
         card.open=true;
         card.classList.add('ost573-editing-card');
         let host=card.querySelector('.ost573-card-editor');
@@ -2100,7 +2100,7 @@
         panel.querySelector('[data-link-add]').onclick=()=>{collect();links.push({title:'Neues Dokument',url:'',note:''});render();};
         panel.querySelector('[data-link-cancel]').onclick=()=>{panel.remove();card.classList.remove('ost575-edit-links');};
         panel.querySelector('[data-link-delete]').onclick=async()=>{
-          if(!confirm('Diesen Eintrag einschließlich seiner Linkliste dauerhaft löschen?'))return;
+          if(!await window.RSDialog.choice('Diesen Eintrag einschließlich seiner Linkliste dauerhaft löschen?'))return;
           const latest=await get(store),filtered=latest.filter(x=>String(x.id)!==String(id));
           if(filtered.length===latest.length)return;
           if(await save(store,filtered))location.reload();else panel.querySelector('[data-link-status]').textContent='Löschen fehlgeschlagen.';
@@ -2166,7 +2166,7 @@
           latest[groupIndex].skills[skillIndex]={...latest[groupIndex].skills[skillIndex],name,sections};
           if(await save('skills',latest))location.reload();else status.textContent='Speichern fehlgeschlagen.';
         };
-        panel.querySelector('[data-skill-delete]').onclick=async()=>{if(!confirm('Skill dauerhaft löschen?'))return;const latest=await get('skills');if(!latest[groupIndex]?.skills?.[skillIndex])return;latest[groupIndex].skills.splice(skillIndex,1);if(await save('skills',latest))location.reload();else panel.querySelector('[data-skill-status]').textContent='Löschen fehlgeschlagen.';};
+        panel.querySelector('[data-skill-delete]').onclick=async()=>{if(!await window.RSDialog.choice('Skill dauerhaft löschen?'))return;const latest=await get('skills');if(!latest[groupIndex]?.skills?.[skillIndex])return;latest[groupIndex].skills.splice(skillIndex,1);if(await save('skills',latest))location.reload();else panel.querySelector('[data-skill-status]').textContent='Löschen fehlgeschlagen.';};
         panel.querySelectorAll('[data-skill-move]').forEach(b=>b.onclick=async()=>{const latest=await get('skills'),arrSkills=latest[groupIndex]?.skills||[],j=skillIndex+Number(b.dataset.skillMove);if(j<0||j>=arrSkills.length)return;[arrSkills[skillIndex],arrSkills[j]]=[arrSkills[j],arrSkills[skillIndex]];if(await save('skills',latest))location.reload();else panel.querySelector('[data-skill-status]').textContent='Verschieben fehlgeschlagen.';});
       };
       render();panel.querySelector('[data-skill-name]')?.focus();
@@ -2458,9 +2458,9 @@
     async function ost598DeleteArticle(id,afterSave){
         if(!await ost574Pin())return;
         const latest=await articles(),entry=latest.find(a=>String(a.id)===String(id));if(!entry)return;
-        if(!confirm(`Artikel „${entry.title}“ wirklich dauerhaft löschen?`))return;
+        if(!await window.RSDialog.choice(`Artikel „${entry.title}“ wirklich dauerhaft löschen?`))return;
         if(await save('articles',latest.filter(a=>String(a.id)!==String(id)))){if(typeof afterSave==='function')afterSave();}
-        else alert('Löschen fehlgeschlagen. Bitte PIN und Worker-Verbindung überprüfen.');
+        else window.RSDialog.notice('Löschen fehlgeschlagen. Bitte PIN und Worker-Verbindung überprüfen.');
     }
     async function literature() {
         const arts=await articles(), categories=await ostLitCategories(arts);
@@ -2873,13 +2873,13 @@
         const r = await fetch(`${API}/events/rsvp/${encodeURIComponent(eventId)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ clientId, name }) });
         const body = await r.json();
         if (!r.ok) {
-            alert(body.error || 'Serverfehler');
+            window.RSDialog.notice(body.error || 'Serverfehler');
             return null;
         }
         return body;
     }
     catch (e) {
-        alert('Verbindung zum Server fehlgeschlagen');
+        window.RSDialog.notice('Verbindung zum Server fehlgeschlagen');
         return null;
     } }
     // ------------------------------------------------------------------------
@@ -2896,7 +2896,7 @@
         async function openAttendanceWindow(){
             const pin=sessionStorage.getItem('ost1020-editor-pin')||'';
             if(!ost576IsEditing() || !await verifyEditorPin(pin)){
-                alert('Teilnehmerlisten sind PIN-geschützt. Bitte zuerst auf der Startseite die Bearbeitung freigeben.');
+                window.RSDialog.notice('Teilnehmerlisten sind PIN-geschützt. Bitte zuerst auf der Startseite die Bearbeitung freigeben.');
                 return;
             }
 
@@ -2918,10 +2918,10 @@
             target.onclick=async e=>{
                 const pdf=e.target.closest('[data-attendance-pdf]');if(pdf){const ev=d.find(x=>String(x.id)===pdf.dataset.attendancePdf);if(ev)exportAttendancePdf(ev);return;}
                 const clear=e.target.closest('[data-attendance-clear]');if(clear){const ev=d.find(x=>String(x.id)===clear.dataset.attendanceClear);if(!ev)return;
-                    if(!ost576IsEditing()){alert('Zum Leeren bitte zuerst auf der Startseite die Bearbeitung freigeben.');return;}
-                    if(!confirm(`Teilnehmerliste für „${ev.title}“ wirklich leeren?`))return;
+                    if(!ost576IsEditing()){window.RSDialog.notice('Zum Leeren bitte zuerst auf der Startseite die Bearbeitung freigeben.');return;}
+                    if(!await window.RSDialog.choice(`Teilnehmerliste für „${ev.title}“ wirklich leeren?`))return;
                     const latest=await get('events'),index=latest.findIndex(x=>String(x.id)===String(ev.id));if(index<0)return;
-                    latest[index]={...latest[index],attendees:[]};if(await save('events',latest)){ev.attendees=[];groups.forEach(g=>{g[2]=g[2].map(x=>String(x.id)===String(ev.id)?ev:x)});redraw();drawEvents();}else alert('Speichern fehlgeschlagen.');
+                    latest[index]={...latest[index],attendees:[]};if(await save('events',latest)){ev.attendees=[];groups.forEach(g=>{g[2]=g[2].map(x=>String(x.id)===String(ev.id)?ev:x)});redraw();drawEvents();}else window.RSDialog.notice('Speichern fehlgeschlagen.');
                 }
             };
         }
@@ -2971,7 +2971,7 @@
             const joined = attendeeJoined(x.attendees, clientId), waitlisted = (Array.isArray(x.waitlist) ? x.waitlist : []).some(a => a.clientId === clientId);
             let name = '';
             if (joined || waitlisted) {
-                if (!confirm(waitlisted ? 'Wartelisteneintrag wirklich entfernen?' : 'Teilnahme wirklich zurückziehen?'))
+                if (!await window.RSDialog.choice(waitlisted ? 'Wartelisteneintrag wirklich entfernen?' : 'Teilnahme wirklich zurückziehen?'))
                     return;
             }
             else {
@@ -2984,10 +2984,10 @@
             if (result && result.events)
                 d = result.events;
             else if (API) {
-                alert('Anmeldung konnte nicht synchronisiert werden. Bitte erneut versuchen.');
+                window.RSDialog.notice('Anmeldung konnte nicht synchronisiert werden. Bitte erneut versuchen.');
             }
             else {
-                alert('Für verbindliche Anmeldungen muss der Worker verbunden sein.');
+                window.RSDialog.notice('Für verbindliche Anmeldungen muss der Worker verbunden sein.');
             }
             drawCal();
             drawEvents();
@@ -3079,7 +3079,7 @@
             }
             if (e.target.closest('[data-symptom-delete]')) {
                 const o = current();
-                if (!o || !confirm('Symptom und verknüpfte Krankheitsbilder wirklich löschen?'))
+                if (!o || !await window.RSDialog.choice('Symptom und verknüpfte Krankheitsbilder wirklich löschen?'))
                     return;
                 d.splice(o.i, 1);
                 selected = '';
@@ -3177,7 +3177,7 @@
                 const existing = new Set(d.flatMap(sym => arr(sym.causes).map(c => importNorm(typeof c === 'string' ? c : c.name))));
                 const importedKeys = new Set(existing); const allowed = picked.filter(row => CF_TOPICS.some(t => importNorm(t.label) === importNorm(row.organgruppe) || importNorm(t.id) === importNorm(row.organgruppe)) && !importedKeys.has(importNorm(row.titel)) && !!importedKeys.add(importNorm(row.titel)));
                 if (!allowed.length) { note.textContent = 'Keine neuen Einträge vorhanden.'; return; }
-                if (!confirm(`${allowed.length} fachlich freigegebene Krankheitsbilder jetzt veröffentlichen? Dieser Vorgang schreibt in den bestehenden Datenbestand.`)) return;
+                if (!await window.RSDialog.choice(`${allowed.length} fachlich freigegebene Krankheitsbilder jetzt veröffentlichen? Dieser Vorgang schreibt in den bestehenden Datenbestand.`)) return;
                 // Ausschließlich ergänzen; niemals bestehende Krankheiten oder Symptome überschreiben.
                 const updated = JSON.parse(JSON.stringify(d));
                 for (const row of allowed) {
@@ -3244,7 +3244,7 @@
             }
             if (e.target.closest('[data-disease-delete]')) {
                 const item = current();
-                if (!item || !confirm('Dieses Krankheitsbild wirklich löschen?'))
+                if (!item || !await window.RSDialog.choice('Dieses Krankheitsbild wirklich löschen?'))
                     return;
                 d[item.si].causes.splice(item.ci, 1);
                 selected = '';
@@ -3300,12 +3300,12 @@
             throw Error(data.error || 'HTTP ' + r.status); return data; };
         const showAdminError = e => { adminResult.textContent = 'Fehler: ' + e.message; };
         $('[data-admin-history]').onclick = async () => { try {
-            const name = prompt('Bereich für Versionsverlauf (z. B. algorithms, events, changes, differential):', 'algorithms');
+            const name = await window.RSDialog.ask('Bereich für Versionsverlauf (z. B. algorithms, events, changes, differential):', 'algorithms');
             if (!name)
                 return;
             const d = await adminRequest('/admin/history?name=' + encodeURIComponent(name));
             adminResult.innerHTML = `<h3>Versionsverlauf: ${esc(name)}</h3>${d.items.map(v => `<div class="admin-version-row"><span><strong>${esc(v.date)}</strong><small>${esc(v.message)}</small></span><button type="button" data-restore-sha="${esc(v.sha)}" data-restore-name="${esc(name)}">Wiederherstellen</button></div>`).join('')}`;
-            adminResult.querySelectorAll('[data-restore-sha]').forEach(b => b.onclick = async () => { if (!confirm('ACHTUNG: Diese Version wird erneut als aktueller Inhalt veröffentlicht. Fortfahren?'))
+            adminResult.querySelectorAll('[data-restore-sha]').forEach(b => b.onclick = async () => { if (!await window.RSDialog.choice('ACHTUNG: Diese Version wird erneut als aktueller Inhalt veröffentlicht. Fortfahren?'))
                 return; try {
                 await adminRequest('/admin/restore', { method: 'POST', body: JSON.stringify({ sha: b.dataset.restoreSha, name: b.dataset.restoreName }) });
                 adminResult.textContent = 'Wiederhergestellt. Seite neu laden.';
@@ -3392,7 +3392,7 @@
                     const ev = d.find(x => x.id === clear.dataset.attendanceClear);
                     if (!ev)
                         return;
-                    if (!confirm(`Teilnehmerliste für „${ev.title}“ wirklich leeren?`))
+                    if (!await window.RSDialog.choice(`Teilnehmerliste für „${ev.title}“ wirklich leeren?`))
                         return;
                     ev.attendees = [];
                     clear.disabled = true;
@@ -3435,7 +3435,7 @@
             const sync = () => { readAll(name, d, box); editorDrafts.set(name, d); };
             const rerenderOpen = i => { selectedIndex = i; render(); openCard(i); };
             $('[data-add]', box).onclick = () => { sync(); const item = blank(name); if (materialAlgorithmTab) { item.category = materialAlgorithmsView === 'mnemonics' ? 'Schema · Allgemein' : 'Leitlinie'; item.title = materialAlgorithmsView === 'mnemonics' ? 'Neues Merkschema' : 'Neue Leitlinie'; } d.unshift(item); selectedIndex = 0; render(); openCard(0); };
-            $('[data-save]', box).onclick = async () => { sync(); const ok = await save(name, d); alert(ok ? 'Gespeichert und synchronisiert.' : 'Lokal gespeichert. Worker-Sync nicht verfügbar.'); };
+            $('[data-save]', box).onclick = async () => { sync(); const ok = await save(name, d); window.RSDialog.notice(ok ? 'Gespeichert und synchronisiert.' : 'Lokal gespeichert. Worker-Sync nicht verfügbar.'); };
             box.onclick = async (e) => {
                 const rich = e.target.closest('[data-editor-rich]');
                 if (rich) {
@@ -3465,18 +3465,18 @@
                         return;
                     const title = String(entry.title || entry.name || '').trim();
                     if (!title)
-                        return alert('Bitte zuerst einen Titel eingeben.');
-                    if (!confirm(`„${title}“ als neue Meldung unter Aktuelles veröffentlichen?`))
+                        return window.RSDialog.notice('Bitte zuerst einen Titel eingeben.');
+                    if (!await window.RSDialog.choice(`„${title}“ als neue Meldung unter Aktuelles veröffentlichen?`))
                         return;
                     const map = { algorithms: ['Leitlinie', 'algorithmen.html'], differential: ['Leitlinie', 'differential.html'], articles: ['Literatur', 'literatur.html'], changes: ['Lehrmeinung', 'lehrmeinung.html'], skills: ['Ausbildung', 'skilltraining.html'], guide: ['Simulationstraining', 'simulation.html'], meetings: ['Organisation', 'dienstbesprechungen.html'] };
                     const [category, base] = map[name], link = entry.id && ['algorithms', 'changes', 'meetings'].includes(name) ? base + '?id=' + encodeURIComponent(entry.id) : base;
                     const current = await get('news'), today = new Date().toLocaleDateString('sv-SE');
                     const exists = current.some(v => v.relatedSection === name && v.relatedId === String(entry.id || title));
-                    if (exists && !confirm('Es gibt bereits eine verknüpfte Meldung. Trotzdem eine weitere erstellen?'))
+                    if (exists && !await window.RSDialog.choice('Es gibt bereits eine verknüpfte Meldung. Trotzdem eine weitere erstellen?'))
                         return;
                     const newsItem = { id: 'news-' + Date.now(), title: 'Neu: ' + title, category, date: today, text: 'Neuer oder aktualisierter Inhalt: ' + title, link, active: true, relatedSection: name, relatedId: String(entry.id || title) };
                     const saved = await save('news', [newsItem, ...current]);
-                    alert(saved ? 'Meldung unter Aktuelles veröffentlicht.' : 'Meldung nur lokal gespeichert – Worker-Synchronisierung prüfen.');
+                    window.RSDialog.notice(saved ? 'Meldung unter Aktuelles veröffentlicht.' : 'Meldung nur lokal gespeichert – Worker-Synchronisierung prüfen.');
                     return;
                 }
                 const moveOrder = e.target.closest('[data-order-dir]');
@@ -3579,7 +3579,7 @@
                     const g = d[ci], sec = g.skills?.[si]?.sections?.[sci];
                     if (!sec)
                         return;
-                    if (!confirm(`Unterüberschrift „${sec.title || 'Ohne Titel'}“ wirklich entfernen?`))
+                    if (!await window.RSDialog.choice(`Unterüberschrift „${sec.title || 'Ohne Titel'}“ wirklich entfernen?`))
                         return;
                     g.skills[si].sections.splice(sci, 1);
                     rerenderOpen(ci);
@@ -3629,7 +3629,7 @@
                 if (lookup) {
                     const row = lookup.closest('[data-index]'), doi = $('[data-k="doi"]', row)?.value.trim();
                     if (!doi)
-                        return alert('Bitte zuerst eine DOI eingeben.');
+                        return window.RSDialog.notice('Bitte zuerst eine DOI eingeben.');
                     lookup.disabled = true;
                     try {
                         const r = await fetch(`https://api.crossref.org/works/${encodeURIComponent(doi)}`);
@@ -3646,7 +3646,7 @@
                         sync();
                     }
                     catch (err) {
-                        alert(err.message);
+                        window.RSDialog.notice(err.message);
                     }
                     finally {
                         lookup.disabled = false;
@@ -3917,7 +3917,7 @@
         try{
           const action=button.dataset.a;
           if(action==='backup'){
-            if(!confirm('Jetzt eine Datensicherung erstellen?')){result.textContent='Abgebrochen.';return;}
+            if(!await window.RSDialog.choice('Jetzt eine Datensicherung erstellen?')){result.textContent='Abgebrochen.';return;}
             const d=await request('/admin/backup',{method:'POST'});result.textContent='Backup erstellt: '+d.key;
           }else if(action==='status'){
             const d=await request('/admin/backup-status');result.textContent=d.configured?(d.items||[]).map(x=>x.key+' ('+x.size+' Bytes)').join('\n')||'Keine Backups vorhanden.':'R2-Backup nicht konfiguriert.';
@@ -3926,7 +3926,7 @@
             $('[data-load]',result).onclick=async()=>{
               try{const name=$('[data-collection]',result).value,d=await request('/admin/history?name='+encodeURIComponent(name));
                 $('[data-versions]',result).innerHTML=(d.items||[]).map(v=>`<div class="admin-version-row"><span><strong>${esc(v.date)}</strong><small>${esc(v.message)}</small></span><button data-restore="${esc(v.sha)}">Wiederherstellen</button></div>`).join('')||'<p>Keine Versionen.</p>';
-                result.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{if(!confirm('Frühere Version wiederherstellen?'))return;try{await request('/admin/restore',{method:'POST',body:JSON.stringify({sha:b.dataset.restore,name})});result.textContent='Version wiederhergestellt.'}catch(e){failure(e)}});
+                result.querySelectorAll('[data-restore]').forEach(b=>b.onclick=async()=>{if(!await window.RSDialog.choice('Frühere Version wiederherstellen?'))return;try{await request('/admin/restore',{method:'POST',body:JSON.stringify({sha:b.dataset.restore,name})});result.textContent='Version wiederhergestellt.'}catch(e){failure(e)}});
               }catch(e){failure(e)}
             };
           }else if(action==='feedback'){

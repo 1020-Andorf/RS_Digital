@@ -28,7 +28,7 @@ async function launchCaseStart(){
  if(!caseStartCurrent||caseStartBusy||caseStartViewedImages.size<caseStartImages().length)return;
  const form=captureCaseStartForm(),id=caseStartCurrent;
  const issues=checkRemoteCaseBeforeStart(caseStartFull);
- if(issues.length&&!window.confirm("Fallprüfung: "+issues.join("\n")+"\n\nTrotzdem starten?"))return;
+ if(issues.length&&!await window.RSDialog.choice("Fallprüfung: "+issues.join("\n")+"\n\nTrotzdem starten?"))return;
  let started=false;caseStartBusy=true;startButton.disabled=true;startButton.textContent="Wird gestartet …";startStatus.textContent="";
  try{
   const s=await cloud.api("state");

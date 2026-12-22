@@ -10,6 +10,7 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  for(const file of ["index.html","verwaltung/index.html","vitasim/index.html","vitasim/tools.html","training/library.html","training/editor.html","training/remote.html","training/free-simulation.html","training/debriefing.html","training/notes.html","wissen/index.html","praxisanleiter/index.html","pruefung/index.html"]){
   const html=readFileSync(join(base,file),"utf8");
   assert.match(html,/rs-platform-nav/);
+  assert.match(html,/src="\/rs-dialog.js"/);
   for(const [,path] of html.matchAll(/(?:src|href)="\/([^"?]+)(?:\?[^"]*)?"/g)){
    if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","praxisanleiter/","verwaltung/","logout","login"].includes(path))continue;
    assert.ok(existsSync(join(base,path)),file+": "+path);
@@ -73,7 +74,7 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  const portalTheme=readFileSync(join(base,"style.css"),"utf8");
  assert.match(portalTheme,/\.module h2\{max-width:100%;font-size:clamp\(16px,8cqi,34px\)/);
  assert.doesNotMatch(portalTheme,/\.module(?:\.sim|#praxisanleiter) h2/);
- assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Ausbildungsfortschritt/);assert.doesNotMatch(academy,/Simulationssoftware/);assert.ok(existsSync(join(base,"wissen/training-progress.mjs")));assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
+ assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Ausbildungsfortschritt/);assert.match(academy,/ac-course-manager/);assert.match(academy,/Fixes Datum/);assert.doesNotMatch(academy,/Simulationssoftware/);assert.ok(existsSync(join(base,"wissen/training-progress.mjs")));assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
  const editor=readFileSync(join(base,"training/editor.html"),"utf8");for(const id of ["backToLibrary","packageOpen","jsonOpen","saveCloudCase"])assert.equal((editor.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);assert.match(editor,/class="editor-file-menu"/);
  assert.match(remote,/training\/notes.html/);
  assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/training\/notes.html/);
@@ -83,4 +84,12 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
 
  assert.doesNotMatch(readdirSync(base).join(" "),/\.dev.vars|pilot-secrets|wrangler/);
  assert.equal(existsSync(join(base,"wissen/worker")),false);
+});
+
+test("Cloud-Oberflächen enthalten keine nativen Bestätigungs- oder Eingabedialoge",()=>{
+ const visit=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?visit(join(dir,e.name)):[join(dir,e.name)]);
+ for(const path of visit(base).filter(p=>/\.(js|html)$/.test(p)&&!/pruefung\/app\.js$/.test(p))){
+  const s=readFileSync(path,"utf8");
+  assert.doesNotMatch(s,/(?<![\w.])(?:window\.)?(?:confirm|prompt)\(/,path);
+ }
 });

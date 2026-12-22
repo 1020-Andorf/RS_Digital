@@ -7,7 +7,7 @@ export {measures,assessments,algorithms};
 // Limit only case packages, not regular simulation commands. Reserve space for storage metadata.
 export const MAX_CASE_BODY=3*1024*1024;
 const err=(message,status=400)=>{throw Object.assign(Error(message),{status});};
-const idOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,69}$/.test(id)&&!["constructor","prototype","__proto__"].includes(id);
+const idOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9_-]{0,69}$/.test(id)&&!["constructor","prototype","__proto__"].includes(id);
 const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
 const bounds={hr:[0,300],spo2:[0,100],rr:[0,100],systolic:[0,300],diastolic:[0,200],temp:[20,45],etco2:[0,20],glucose:[0,800]};
 function safe(value,depth=0){
@@ -63,7 +63,8 @@ export function validatePackage(pack){
  if(!idOK(p.id)||typeof p.name!=="string"||!p.name.trim()||p.name.length>180)err("ID oder Titel ungültig");
  for(const key of ["variants","images","sounds","eventCards","customDevelopments","autoTriggers","keywords","introImages","monitorImages"])if(p[key]!==undefined&&!Array.isArray(p[key]))err("Ungültiges Feld: "+key);
  if(p.rsExamExample!==undefined&&typeof p.rsExamExample!=="boolean")err("Ungültige Prüfungskennzeichnung");
- if(!validVitals(p.values))err("Ungültige Ausgangswerte");
+ if(p.caseMode==="algorithm"&&!algorithms.paths.some(a=>a.id===p.algorithmId))err("CPR-Checkliste fehlt oder ist nicht im Cloud-Katalog vorhanden. Bitte im Falleditor zuordnen.");
+ if(!validVitals(p.values))err("Ungültige Ausgangswerte – bitte Simulationswerte im Falleditor prüfen.");
  validateRules(p);
  for(const v of p.variants||[])if(!obj(v)||!validVitals({...p.values,...v.values}))err("Ungültige Variante");
  const images=media(pack.images||[],"image"),sounds=media(pack.sounds||[],"audio");

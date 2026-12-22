@@ -91,3 +91,38 @@
 .offline-shell .editor-menu-items button{width:100%;text-align:left;background:white;border:0!important;color:#163955;padding:11px;border-radius:6px;white-space:nowrap}
 .offline-shell .editor-menu-items button:hover{background:#e8f1f6}
 @media(max-width:620px){.offline-shell .offline-head .cloud-editor-toolbar,.offline-shell .offline-head .editor-tool-group{width:100%;justify-content:flex-start}.offline-shell .editor-menu-items{right:auto;left:0;min-width:180px}.offline-shell .editor-tool-group>button{flex:1 1 auto}}
+
+/* A consistent set of card rows prevents tags and actions from drifting. */
+.case-tile-grid{align-items:stretch}
+.case-tile-grid .case-tile{display:grid!important;grid-template-rows:72px 52px 72px 96px 42px;gap:8px;align-items:start;min-width:0}
+.case-tile-grid .case-tile-head{align-items:flex-start!important;min-width:0;height:100%}
+.case-tile-grid .case-tile-head>div{min-width:0;max-height:100%;overflow:auto}
+.case-tile-grid .case-tile h3{line-height:1.28;overflow-wrap:anywhere}
+.case-tile-grid .case-tile>.case-tags,.case-tile-grid .case-tile>.case-keywords{align-content:flex-start!important;margin:0!important;height:100%;min-width:0;overflow:auto;scrollbar-width:thin}
+.case-tile-grid .case-tile .case-tag{max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.2}
+.case-tile-grid .case-tile-actions{margin:0!important;grid-template-rows:44px 44px;gap:8px!important;height:96px}
+.case-tile-grid .case-tile-utilities{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px;align-items:stretch;height:42px}
+.case-tile-grid .case-tile-utilities button{height:42px;min-width:0;padding:4px;line-height:1.2;overflow-wrap:anywhere;font-size:12px}
+.offline-shell .cloud-template-panel{background:white;border:1px solid #d5e1e9;border-radius:15px;padding:18px;margin:12px 0 20px;box-shadow:0 4px 12px #1639550a}
+.offline-shell .cloud-template-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.offline-shell .cloud-template-head h2{color:#163955;font-size:19px;margin:0 0 4px}
+.offline-shell .cloud-template-head p{color:#526b79;font-size:13px;margin:0}
+.offline-shell .cloud-template-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.offline-shell .cloud-template-tile{display:flex!important;align-items:center;gap:9px;min-width:0;min-height:84px;padding:12px!important;background:#fff!important;color:#163955!important;border:1px solid #d1dfe8!important;border-radius:12px;box-shadow:none!important;text-align:left!important;cursor:pointer;font:inherit}
+.offline-shell .cloud-template-tile>span{display:grid;place-items:center;flex:0 0 32px;width:32px;height:32px;background:#e5f0f7;color:#216781;border-radius:9px;font-size:20px;font-weight:700}
+.offline-shell .cloud-template-tile strong{font-size:13px;overflow-wrap:anywhere;line-height:1.3}
+.offline-shell .cloud-template-tile[aria-pressed=true]{border-color:#216781!important;background:#eaf3f7!important;box-shadow:0 0 0 1px #216781!important}
+.offline-shell .cloud-template-tile[aria-pressed=true]>span{background:#216781;color:white}
+.offline-shell .cloud-template-apply{background:#216781!important;color:#fff!important;border:1px solid #216781!important;border-radius:9px;min-height:42px;padding:10px 15px!important;font-weight:700;cursor:pointer}
+.offline-shell .cloud-template-panel :focus-visible{outline:2px solid #216781;outline-offset:3px}
+.offline-shell .editor-file-menu summary,.offline-shell .editor-tool-group>button{min-height:42px!important;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font:inherit;font-weight:700;border-radius:9px}
+.offline-shell .cloud-checklist-help,#cloudChecklistStatus{font-size:13px;line-height:1.5;color:#526b79;margin:3px 0}
+#cloudChecklistStatus{color:#a32e38;font-weight:650}
+#cloudChecklistStatus:empty{display:none}
+@media(max-width:1050px){.offline-shell .cloud-template-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:540px){.offline-shell .cloud-template-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.offline-shell .cloud-template-panel{padding:12px}.offline-shell .cloud-template-tile{min-height:76px;padding:9px!important}}
+.archive-panel-tools{display:flex;justify-content:flex-end;padding:6px 0}
+#archiveClear{border:1px solid #dfb7b7;background:#fff7f7;color:#9a3333;padding:10px 14px;border-radius:9px;font:inherit;font-weight:700;cursor:pointer}
+#archiveClear:disabled{opacity:.5;cursor:not-allowed}
+#archiveClearStatus{font-size:13px;color:#526b79;margin:0}
+#archiveClearStatus:empty{display:none}

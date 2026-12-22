@@ -7,13 +7,14 @@ const root=dirname(fileURLToPath(import.meta.url)),apps=dirname(root),out=join(r
 execFileSync(process.execPath,[join(apps,"vitasim/cloud/prepare-training.mjs")],{stdio:"inherit"});
 rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});
 cpSync(join(root,"public"),out,{recursive:true});
+cpSync(join(apps,"wissen/rs-dialog.js"),join(out,"rs-dialog.js"));
 const copy=(from,to)=>{mkdirSync(dirname(to),{recursive:true});cpSync(from,to,{recursive:true});};
 const nav=(current,file)=>{
  const item=(key,href,label,extra="")=>`<a href="${href}"${extra}${current===key?' aria-current="page"':''}>${label}</a>`;
  return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><span data-rs-account hidden></span>${item("admin","/verwaltung/","Verwaltung"," data-rs-admin hidden")}<a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></nav>`;
 };
 function withNav(file,current,change=x=>x){
- let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)));writeFileSync(file,s);
+ let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script src="/rs-dialog.js"></script><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)));writeFileSync(file,s);
 }
 withNav(join(out,"index.html"),"home");
 withNav(join(out,"verwaltung/index.html"),"admin");
@@ -28,6 +29,24 @@ copy(join(apps,"vitasim/cloud/training/entry.css"),join(out,"vitasim/entry.css")
 copy(join(vs,"training/home.js"),join(out,"vitasim/home.js"));
 withNav(join(out,"vitasim/index.html"),"vitasim");
 for(const name of readdirSync(join(out,"training")).filter(x=>x.endsWith(".html")))withNav(join(out,"training",name),"vitasim",s=>s.replace('href="/library.html"','href="/vitasim/"').replace(/<title>([^<]*)<\/title>/i,(_,t)=>'<title>'+t.replace(/VitaSim/g,'Szenarientrainings')+'</title>'));
+// The Pi originals remain unchanged. Adapt their browser dialogs only in the
+// integrated cloud output; the event handlers must await the in-page result.
+const cloudDialogFiles={
+ "editor.html":[["function deleteEvent(){","async function deleteEvent(){"],["function newCase(){","async function newCase(){"]],
+ "free-simulation.html":[],
+ "js/optional-notes.js":[["function clearNotes(){","async function clearNotes(){"]],
+ "js/free-observation.js":[["$('freeObservationClear')?.addEventListener('click',()=>","$('freeObservationClear')?.addEventListener('click',async()=>"]],
+ "js/free-guided-review.js":[["$('fgSkipRound').onclick=()=>","$('fgSkipRound').onclick=async()=>"]],
+ "js/remote/guided-assessment.js":[["guidedEl('trainingRoundSkip').onclick=()=>","guidedEl('trainingRoundSkip').onclick=async()=>"]],
+ "js/remote/debriefing.js":[],
+ "js/pages/remote.js":[["function copyAlgorithmScores(","async function copyAlgorithmScores("]]
+};
+for(const [name,edits] of Object.entries(cloudDialogFiles)){
+ const p=join(out,"training",name);let s=readFileSync(p,"utf8");
+ for(const [before,after] of edits){if(!s.includes(before))throw Error("Dialog-Anpassung fehlt: "+name+" "+before);s=s.replace(before,after);}
+ s=s.replace(/\b(?:window\.)?confirm\(/g,"await window.RSDialog.choice(").replace(/\b(?:window\.)?alert\(/g,"window.RSDialog.notice(");
+ writeFileSync(p,s);
+}
 const w=join(apps,"wissen");
 for(const name of readdirSync(w))if(/\.(html|css|js|mjs)$/.test(name)||["assets","data"].includes(name))copy(join(w,name),join(out,"wissen",name));
 writeFileSync(join(out,"wissen/config.js"),'window.WISSEN_API_URL = "/api/wissen";\nwindow.WISSEN_PLATFORM_AUTH = true;\n');

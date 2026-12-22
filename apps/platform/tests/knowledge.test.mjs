@@ -71,7 +71,10 @@ test("Ausbildungsfortschritt: öffentlich lesen, nur Redaktion schreibt, Version
  const cur=await (await req(e,"/progress")).json();
  assert.equal((await req(e,"/progress","PUT",{sha:cur.sha,items:[{...items[0],exam:"2026-01-01"}]})).status,400);
  assert.deepEqual((await (await req(e,"/progress")).json()).items,items);
- const backup=await store.saveBackup(e);assert.deepEqual((await store.downloadBackup(e,backup.key)).records.trainingProgress,items);
+ const mixed=[{...items[0],exam:"2027-04-29",color:"purple",points:[...items[0].points,{id:"fixed",title:"Praxiseinführung",anchor:"fixed",date:"2027-03-05",done:false}]}];
+ const update=await req(e,"/progress","PUT",{sha:cur.sha,items:mixed});assert.equal(update.status,200);
+ assert.deepEqual((await (await req(e,"/progress")).json()).items,mixed);
+ const backup=await store.saveBackup(e);assert.deepEqual((await store.downloadBackup(e,backup.key)).records.trainingProgress,mixed);
 });
 test("Ausbildungsfortschritt initialisiert auch bestehende D1-Datenbank ohne neue Migration",async()=>{
  const e=await createEnv();await e.CONTENT_DB.prepare("DELETE FROM knowledge_content WHERE name=?").bind("trainingProgress").run();

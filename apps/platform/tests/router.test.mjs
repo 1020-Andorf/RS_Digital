@@ -36,7 +36,7 @@ const request=(path,{email,body,cookie,origin=host,method=body===undefined?"GET"
 const session=email=>"__Host-rs_login="+email;
 const cookies=r=>r.headers.getSetCookie().map(s=>s.split(";")[0]).join("; ");
 test("Öffentliche Startseite und Wissen; Prüfung verborgen und direkt geschützt",async()=>{
- for(const path of ["/","/wissen/","/wissen/data/articles.json","/api/wissen/content/articles","/vitasim/","/vitasim/app.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css","/rs-nav.js"])assert.equal((await request(path)).status,200,path);
+ for(const path of ["/","/wissen/","/wissen/data/articles.json","/api/wissen/content/articles","/vitasim/","/vitasim/app.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css","/rs-nav.js","/rs-dialog.js"])assert.equal((await request(path)).status,200,path);
  for(const path of ["/pruefung/app.js","/questions-media/test.png","/api/me","/api/sessions","/api/attempts/test/print-view","/api/room/1/state","/training/training.css"])assert.equal((await request(path)).status,401,path);
  assert.equal((await request("/training/remote.html")).headers.get("Location"),"/vitasim/");
  assert.equal((await request("/pruefung/")).headers.get("Location"),"/login");

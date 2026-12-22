@@ -131,10 +131,10 @@ Die bisherige Bedienungsanleitung bleibt über den früheren direkten Link
 `/praxisanleiter/?tab=simulation` verfügbar.
 
 Kurse haben zwei Kalenderdaten (Beginn und Prüfung) und kursbezogene
-Checkpoints in Tagen/Wochen nach Beginn oder vor der Prüfung. Die
+Checkpoints mit fixem Datum oder in Tagen/Wochen nach Beginn bzw. vor der Prüfung. Die
 Beispiel-Checkpoints (6 und 2 Wochen vor Prüfung) sind frei anpassbar,
 keine verbindlichen Ausbildungsfristen. Terminänderungen berechnen die
-Fälligkeiten neu, behalten aber den abgehakten Status bei. Der Fortschritt
+relativen Fälligkeiten neu; fixe Termine und bisherige Statuswerte bleiben erhalten. Der Fortschritt
 bezieht sich auf den Kurs, nicht auf einzelne Teilnehmer.
 
 Die Kursübersicht und die API `GET /api/wissen/progress` sind öffentlich lesbar.
@@ -142,5 +142,7 @@ Schreiben erfordert weiterhin ein aktives Plattformkonto mit Redaktionsfreigabe.
 versioniert in der bestehenden WISSEN_DB gespeichert und beim ersten
 Zugriff als leere Sammlung initialisiert (keine neue Migration oder Bindung).
 D1-Backups der Wissenssammlung enthalten die neue Sammlung, sobald vorhanden.
-Kursnamen, Termine und Checkpoint-Status sind öffentlich sichtbar. Keine Teilnehmer- oder Personaldaten eintragen.
-Jeder Kurs hat genau einen horizontalen Balken vom Ausbildungsbeginn bis zur Prüfung. Tagesaktueller Fortschritt und relative Checkpoints werden auf diesem Balken angezeigt. Die Checkpoints aller Kurse stehen zusätzlich in einem gemeinsamen Raster; das Erreichen einer Markierung bedeutet nicht automatisch Erledigung.
+Kursnamen, Termine und Checkpoint-Daten sind öffentlich sichtbar. Keine Teilnehmer- oder Personaldaten eintragen.
+Jeder Kurs hat genau einen horizontalen Balken vom Ausbildungsbeginn bis zur Prüfung. Tagesaktueller Fortschritt und relative Checkpoints werden auf diesem Balken angezeigt. Die Meilensteine erscheinen mit Datum und Beschreibung direkt am Balken; über „Kurse & Meilensteine bearbeiten“ lassen sich alle Kurse, Kursfarben und relative oder fixe Termine zentral bearbeiten und gemeinsam speichern. Ein fixes Datum muss innerhalb des jeweiligen Kurszeitraums liegen. Alte Kurse erhalten standardmäßig Blau. Bestehende Meilensteine mit Bezug auf den Ausbildungsbeginn bleiben unverändert, bis sie bearbeitet werden. Keine zusätzliche Checkpoint-Liste.
+
+Bestätigungen, Texteingaben und Meldungen des Webportals verwenden gemeinsame Dialoge innerhalb der Website. Beim Cloud-Build werden auch die aus dem Pi übernommenen Bestätigungen auf diese Dialoge umgestellt; die Pi-Originale bleiben unverändert.

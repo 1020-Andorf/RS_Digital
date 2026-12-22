@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers} from '../../wissen/training-progress.mjs';
+import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers,markerLabels,courseColor} from '../../wissen/training-progress.mjs';
 const course={id:'april',name:'Frühjahr',start:'2027-01-10',exam:'2027-04-15',points:[]};
 test('relative Checkpoints berechnen sich unabhängig pro Kurs neu',()=>{
  const points=examplePoints(course);
@@ -56,4 +56,31 @@ test('Ein Balken pro Kurs: Checkpoints sitzen am relativen Kalenderdatum auf der
  assert.ok(secondT.elapsed<100);
  assert.notEqual(secondT.points[1].position,t.points[1].position);
  assert.equal(timeline(c,'2027-04-15').elapsed,100);
+});
+
+test('Kursfarben bleiben gespeichert, alte Kurse behalten Standardfarbe und ungeprüfte CSS-Werte sind verboten',()=>{
+ const old=validateCourses([course])[0];assert.equal(courseColor(old),'#216781');
+ const colored=validateCourses([{...course,color:'purple'}])[0];assert.equal(colored.color,'purple');assert.equal(courseColor(colored),'#6b57a1');
+ assert.throws(()=>validateCourses([{...course,color:'red;display:none'}]));
+ assert.throws(()=>validateCourses([{...course,color:'constructor'}]));
+});
+test('Meilensteine nahe am Endtermin werden in nicht überlappende Beschriftungszeilen gelegt',()=>{
+ const result=markerLabels([{position:2},{position:12},{position:82},{position:94},{position:100}]);
+ for(const x of result){assert.ok(x.col>=1&&x.col+x.span<=101);}
+ for(const a of result)for(const b of result)if(a!==b&&a.lane===b.lane)assert.ok(a.col+a.span<=b.col||b.col+b.span<=a.col);
+ assert.ok(result[3].lane!==result[4].lane);
+});
+test('Fixe und relative Meilensteine bleiben pro Kurs unabhängig editierbar',()=>{
+ const points=[...examplePoints(course),{id:'fixed',title:'Praxiseinführung',anchor:'fixed',date:'2027-03-15',done:true},{id:'start',title:'Einführung',anchor:'start',days:7,done:false}];
+ const c=validateCourses([{...course,color:'teal',points}])[0];
+ const shifted=validateCourses([{...c,exam:'2027-04-29'}])[0];
+ assert.equal(checkpointDate(c,c.points[1]),'2027-04-01');
+ assert.equal(checkpointDate(shifted,shifted.points[1]),'2027-04-15');
+ assert.equal(checkpointDate(shifted,shifted.points[2]),'2027-03-15');
+ assert.equal(checkpointDate(shifted,shifted.points[3]),'2027-01-17');
+ assert.equal(shifted.points[2].done,true);
+ assert.equal(shifted.color,'teal');
+ assert.equal(relativeLabel(c.points[2]),'Fixes Datum');
+ assert.equal(timeline(shifted,'2027-03-01').points.find(p=>p.id==='fixed').date,'2027-03-15');
+ for(const date of ['2027-02-29','2027-01-01','2027-05-01',''])assert.throws(()=>validateCourses([{...course,points:[{...points[2],date}]}]));
 });

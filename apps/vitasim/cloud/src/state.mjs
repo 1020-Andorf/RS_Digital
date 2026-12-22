@@ -3,7 +3,7 @@ import {initEvaluation,criticalPatch,algorithmPatch} from "./evaluation.mjs";
 import {evaluate,nextAutomationAt} from "./automation.mjs";
 import engine from "../../app/server/services/simulation-engine.js";
 import {CASES} from "./cases.mjs";
-import {measures,assessments} from "./catalog.mjs";
+import {measures,assessments,algorithms} from "./catalog.mjs";
 const {curveFactor, VALUE_KEYS}=engine;
 export {VALUE_KEYS};
 export const LIMIT_MS=4*60*60*1000;
@@ -16,6 +16,7 @@ const conflicts=m=>{throw Object.assign(Error(m),{status:409})};
 const check=(k,v)=>{if(!keys.includes(k)||typeof v!=="number"||!Number.isFinite(v)||v<RANGES[k][0]||v>RANGES[k][1])fail("Ungültiger Vitalparameter: "+k);return v;};
 export function initial(now=Date.now(),id="normal",preset,variantIndex=null){
   const p=preset||(Object.hasOwn(CASES,id)?CASES[id]:null);if(!p)fail("Unbekannter Fall");
+  if(p.caseMode==="algorithm"&&!algorithms.paths.some(a=>a.id===p.algorithmId))fail("CPR-Checkliste fehlt oder ist nicht im Cloud-Katalog vorhanden.");
   const variant=variantIndex==null?null:p.variants?.[variantIndex];
   if(variantIndex!=null&&(!Number.isInteger(variantIndex)||!variant))fail("Unbekannte Fallvariante");
   const values=Object.fromEntries(keys.map(k=>[k,check(k,variant?.values?.[k]??p.values[k])]));

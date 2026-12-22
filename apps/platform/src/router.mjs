@@ -185,7 +185,7 @@ export function createRouter({identity,exam,knowledge}){
     const scoped={...env,ASSETS:{fetch:request=>env.ASSETS.fetch(pathRequest(request,"/pruefung"+(new URL(request.url).pathname==="/"?"/index.html":new URL(request.url).pathname)))}};
     return await exam.fetch(pathRequest(sessionRequest(req),path),scoped,ctx);
    }
-   if(["/","/index.html","/style.css","/rs-nav.css","/rs-nav.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
+   if(["/","/index.html","/style.css","/rs-nav.css","/rs-nav.js","/rs-dialog.js"].includes(p))return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/"?"/index.html":p)));
    return error("Nicht gefunden",404);
   }catch(e){return error(e.status?e.message:"Plattform nicht verfügbar",e.status||500);}
  },async scheduled(event,env,ctx){if(env.WISSEN_DB)await knowledge.scheduled(event,knowledgeEnv(env),ctx);}};

@@ -212,3 +212,10 @@ und für Checklisten, Algorithmusfälle und Archiv verfügbar.
   `python -m unittest discover -s tests -p test_connector_gui.py`.
   Die Python-Tests simulieren BLE/Cloud, kein physischer Windows-Hardwaretest.
 - Weiterhin keine zusätzliche Cloud-Ressource und kein Server erforderlich.
+
+
+### Fallbibliothek, CPR und Archiv
+
+Szenarientrainings und RS-Prüfungsbeispiele sind getrennte Ansichten derselben Bibliothek. Der Haken im Falleditor verschiebt den Fall beim Speichern; es werden keine Duplikate angelegt. CPR-Fallpakete referenzieren eine Checklisten-ID aus `data/algorithms.json` (u. a. Erwachsene, Kind, Säugling). Die Cloud übernimmt die vorhandene ID, ergänzt fehlende oder vollständig leere Simulationswerte mit den Editor-Standardwerten und zeigt sie zur Kontrolle an. Unbekannte IDs müssen im Falleditor explizit neu zugeordnet werden; eigene Pi-Checklisten sind nicht automatisch im Paket enthalten. Es gibt keinen Upload für eigene Checklisten.
+
+Das Fallarchiv kann von der Steuerrolle pro Trainingsraum geleert werden (Bestätigung mit LEEREN, kein laufendes oder pausiertes Training). Dabei werden auch die zuletzt beendete Sitzung im Raum und die dazugehörigen Archivdaten entfernt. Die Fallbibliothek und andere Räume bleiben unverändert. Die Löschung ist nicht über die Oberfläche rückgängig zu machen.

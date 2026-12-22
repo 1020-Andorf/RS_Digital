@@ -80,7 +80,7 @@ $("loginForm").onsubmit=async e=>{
 };
 $("leave").onclick=()=>leave();
 for(const type of ["start","pause","resume","stop"])$(type).onclick=()=>command({type});
-$("load").onclick=()=>{if(confirm("Aktuellen Fall und Notizen dieses Raums verwerfen und neue Vorlage laden?"))command({type:"load",caseId:$("cases").value});};
+$("load").onclick=async()=>{if(await window.RSDialog.choice("Aktuellen Fall und Notizen dieses Raums verwerfen und neue Vorlage laden?"))command({type:"load",caseId:$("cases").value});};
 $("transitionForm").onsubmit=e=>{e.preventDefault();command({type:"transition",key:$("transitionKey").value,target:Number($("target").value),seconds:Number($("seconds").value),curve:$("curve").value});};
 $("noteForm").onsubmit=async e=>{e.preventDefault();const n=$("note");await command({type:"note",text:n.value});if(!$("message").textContent)n.value="";};
 makeViews();setInterval(tick,250);

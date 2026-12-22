@@ -28,7 +28,7 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
  assert.doesNotMatch(editor,/id="measureReactionConfigRows"/);
  assert.match(editor,/<h1>Falleditor<\/h1>/);
- assert.match(editor,/f\.size>2\*1024\*1024/);assert.doesNotMatch(editor,/700 KiB|1 MiB pro Fallpaket/);
+ assert.match(editor,/cloud-template-tile/);assert.match(editor,/cloudChecklistStatus/);assert.match(editor,/f\.size>2\*1024\*1024/);assert.doesNotMatch(editor,/700 KiB|1 MiB pro Fallpaket/);
  const library=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
  assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
@@ -56,6 +56,13 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.equal(collected.measureReactions.EKG.better.event,"custom:0");
  assert.equal(collected.rsExamExample,true);
  els.get("cloudExamExample").checked=false;assert.equal(runInContext("collectPreset().rsExamExample",context),false);
+ runInContext('cloudAlgorithms=[{id:"reanimation-kind"}]',context);
+ const repaired=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"reanimation-kind",values:{hr:0,temp:0}})',context);
+ assert.equal(repaired.preset.algorithmId,"reanimation-kind");assert.equal(repaired.preset.values.temp,36.8);assert.match(repaired.notice,/Standardwerten/);
+ const missing=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"unbekannt",values:{hr:80,temp:36.8}})',context);
+ assert.equal(missing.preset.algorithmId,"");assert.match(missing.notice,/nicht in der Cloud/);
+ const valid=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"reanimation-kind",values:defaultVitals()})',context);assert.equal(valid.notice,"");
+
 
 });
 
@@ -88,13 +95,13 @@ test("Pi-Vorschau startet genau einmal mit gewählter Variante, Zweck und Rollen
 });
 
 
-test("Fallbibliothek filtert Prüfungsbeispiele ohne Verlust der Szenarioansicht",()=>{
+test("Fallbibliothek trennt Prüfungsbeispiele und Szenarien exklusiv",()=>{
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");
  const grid={innerHTML:"",querySelectorAll:()=>[]},count={textContent:""};
  const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},grid,count,libraryMode:"exam"});
  runInContext(cards,ctx);runInContext('cases=[{id:"exam",name:"Freigegebener Fall",rsExamExample:true},{id:"test",name:"Übungsfall",rsExamExample:false}];render()',ctx);
  assert.match(grid.innerHTML,/Freigegebener Fall/);assert.doesNotMatch(grid.innerHTML,/Übungsfall/);
- runInContext('libraryMode="scenario";render()',ctx);assert.match(grid.innerHTML,/Übungsfall/);
+ runInContext('libraryMode="scenario";render()',ctx);assert.match(grid.innerHTML,/Übungsfall/);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);runInContext('cases[0].rsExamExample=false;render()',ctx);assert.match(grid.innerHTML,/Freigegebener Fall/);runInContext('libraryMode="exam";render()',ctx);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);
 });
 
 test("Raumanmeldung führt unmittelbar zur Bibliothek",async()=>{

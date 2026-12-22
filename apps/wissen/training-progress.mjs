@@ -1,5 +1,8 @@
 // Calendar dates (not timestamps): UTC arithmetic avoids daylight-saving shifts.
 const DAY=86400000;
+export const COURSE_COLORS=Object.freeze({blue:'#216781',teal:'#117a70',purple:'#6b57a1',red:'#c1324b',orange:'#b86a19',green:'#477b40',slate:'#526b79'});
+export const courseColor=course=>Object.hasOwn(COURSE_COLORS,course.color)?COURSE_COLORS[course.color]:COURSE_COLORS.blue;
+
 export function dayNumber(value){
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw Error('Bitte ein gültiges Datum eingeben.');
  const ms=Date.parse(value+'T00:00:00Z');
@@ -10,10 +13,12 @@ export function localToday(now=new Date()){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Vienna',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 }
 export function checkpointDate(course,point){
+ if(point.anchor==='fixed'){dayNumber(point.date);return point.date;}
  const day=point.anchor==='start'?dayNumber(course.start)+point.days:dayNumber(course.exam)-point.days;
  return new Date(day*DAY).toISOString().slice(0,10);
 }
 export function relativeLabel(p){
+ if(p.anchor==='fixed')return 'Fixes Datum';
  if(!p.days)return p.anchor==='start'?'Am Ausbildungsbeginn':'Am Prüfungstag';
  const duration=p.days%7===0?p.days/7+' '+(p.days===7?'Woche':'Wochen'):p.days+' '+(p.days===1?'Tag':'Tage');
  return duration+(p.anchor==='start'?' nach Ausbildungsbeginn':' vor der Prüfung');
@@ -30,7 +35,7 @@ export function timeline(course,today=localToday()){
  }).sort((a,b)=>a.date.localeCompare(b.date));
  return {points,done:points.filter(p=>p.done).length,total:points.length,remaining:exam-now,elapsed:elapsedPercent(start,exam,now)};
 }
-// A single marker per calendar date; all corresponding tasks stay visible in the grid.
+// A single marker per calendar date; all corresponding tasks stay visible beside the marker.
 export function checkpointMarkers(points){
  const groups=new Map();
  for(const p of points){
@@ -39,6 +44,16 @@ export function checkpointMarkers(points){
  }
  const rank={late:0,due:1,soon:2,open:3,done:4};
  return [...groups.values()].map(g=>({...g,status:g.points.reduce((status,p)=>rank[p.status]<rank[status]?p.status:status,'done')}));
+}
+export function markerLabels(markers,width=22){
+ const lanes=[];
+ return markers.map(m=>{
+  const col=Math.max(1,Math.min(101-width,Math.round(m.position-width/2)+1));
+  let lane=lanes.findIndex(end=>end<=col);
+  if(lane===-1)lane=lanes.length;
+  lanes[lane]=col+width;
+  return {...m,col,span:width,lane:lane+1};
+ });
 }
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
@@ -53,11 +68,19 @@ export function validateCourses(items){
   if(!Array.isArray(c.points)||c.points.length>100)throw Error('Maximal 100 Checkpoints pro Kurs möglich.');
   const pointIds=new Set();
   const points=c.points.map(p=>{
-   if(!p||!id(p.id)||pointIds.has(p.id)||!text(p.title,160)||!['start','exam'].includes(p.anchor)||!Number.isInteger(p.days)||p.days<0||p.days>duration||typeof p.done!=='boolean')throw Error('Checkpoint ungültig oder außerhalb des Kurszeitraums.');
+   if(!p||!id(p.id)||pointIds.has(p.id)||!text(p.title,160)||!['start','exam','fixed'].includes(p.anchor)||typeof p.done!=='boolean')throw Error('Ungültiger Meilenstein.');
    pointIds.add(p.id);
-   return {id:p.id,title:p.title.trim(),anchor:p.anchor,days:p.days,done:p.done};
+   const fields={id:p.id,title:p.title.trim(),anchor:p.anchor,done:p.done};
+   if(p.anchor==='fixed'){
+    const date=dayNumber(p.date);
+    if(date<dayNumber(c.start)||date>dayNumber(c.exam))throw Error('Fixes Datum liegt außerhalb des Kurszeitraums.');
+    return {...fields,date:p.date};
+   }
+   if(!Number.isInteger(p.days)||p.days<0||p.days>duration)throw Error('Relativer Meilenstein liegt außerhalb des Kurszeitraums.');
+   return {...fields,days:p.days};
   });
-  return {id:c.id,name:c.name.trim(),start:c.start,exam:c.exam,points};
+  if(c.color!==undefined&&!Object.hasOwn(COURSE_COLORS,c.color))throw Error("Ungültige Kursfarbe.");
+  return {id:c.id,name:c.name.trim(),start:c.start,exam:c.exam,points,...(c.color!==undefined?{color:c.color}:{})};
  });
 }
 export function examplePoints(course){

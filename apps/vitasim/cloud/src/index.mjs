@@ -18,7 +18,7 @@ export default {
     if(!ready(env))return err("Pilot noch nicht eingerichtet",503);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save)$/);
+    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(action==="login"&&req.method==="POST"){
@@ -41,10 +41,10 @@ export default {
       return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
     }
     if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
-    if(action==="archive-save"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
+    if(["archive-save","archive-clear"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="action"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
-    if(!["state","socket","action","archives","archive","archive-save"].includes(action))return err("Nicht gefunden",404);
+    if(!["state","socket","action","archives","archive","archive-save","archive-clear"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
     h.delete("Authorization");h.delete("Cookie");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
@@ -91,6 +91,29 @@ export class TrainingRoom {
       if(path==="/archive"&&role==="control"){
         const id=new URL(req.url).searchParams.get("id");if(!/^[a-f0-9-]{36}$/.test(id||""))return err("Ungültige Archiv-ID",400);
         const row=await this.ctx.storage.get("archive:"+id);return row?json(row):err("Nicht gefunden",404);
+      }
+      if(path==="/archive-clear"&&role==="control"&&req.method==="POST"){
+        try{
+          const cmd=await parse(req);
+          if(cmd.confirm!=="LEEREN")return err("Löschbestätigung fehlt",400);
+          const old=await this.settle(await this.stored());
+          if(["running","paused"].includes(old.phase))return err("Laufendes Training zuerst beenden.",409);
+          // Reset only the ended room snapshot so a deleted session cannot be re-archived.
+          if(old.phase==="stopped"){
+            const next={...initial(),version:old.version+1};
+            await this.ctx.storage.put("snapshot",next);await this.schedule(next);this.broadcast(next);
+          }
+          let count=0;
+          // Read the small index entries only; delete record and index together
+          // in bounded batches (128 storage keys maximum per delete).
+          for(;;){
+            const rows=await this.ctx.storage.list({prefix:"archive-meta:",limit:64}),keys=[...rows.keys()];
+            if(!keys.length)break;
+            await this.ctx.storage.delete(keys.flatMap(k=>[k,"archive:"+k.slice("archive-meta:".length)]));
+            count+=keys.length;
+          }
+          return json({ok:true,deleted:count});
+        }catch(e){return err(e.status?e.message:"Archiv konnte nicht vollständig geleert werden. Bitte erneut versuchen.",e.status||500);}
       }
       if(path==="/archive-save"&&role==="control"&&req.method==="POST"){
         try{

@@ -23,7 +23,7 @@ test("Parameterfreigabe und Trennung vertraulicher Ausbilderdaten",()=>{
 });
 const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
-env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
+env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},delete:async keys=>keys.forEach(k=>m.delete(k)),list:async({prefix,limit=Infinity})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).slice(0,limit).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
 const host="https://pilot.example";
 const req=(room,path,{method="GET",token,body,origin=host,headers={}}={})=>worker.fetch(new Request(host+"/api/room/"+room+"/"+path,{method,headers:{Origin:origin,...headers,...(token?{Cookie:"vs_cloud_room_"+room+"="+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),env);
 test("Signatur, Ablauf und Raumgrenze",async()=>{
@@ -169,4 +169,39 @@ test("Fallpaket über 2 MiB: Speichern, raumübergreifend lesen und zu große Pa
  assert.ok(Buffer.byteLength(JSON.stringify(tooLarge))>3*1024*1024);
  assert.equal((await post(tooLarge)).status,413);
  assert.equal((await (await req("1","case?id="+preset.id,{token})).json()).revision,rec.revision);
+});
+
+test("CPR-Import: vorhandene Checklisten werden korrekt zugeordnet, unbekannte IDs abgewiesen",async()=>{
+ const token=await issue(env,"1","control");
+ const base=await (await req("1","case?id=cpr-rosc-test",{token})).json();
+ const preset={...base.preset,id:"cpr_import_test",name:"CPR Import Kind",algorithmId:"reanimation-kind"};
+ const save=p=>req("1","case-save",{token,method:"POST",body:{preset:p,images:[],sounds:[],expectedRevision:null}});
+ assert.equal((await save({...preset,algorithmId:"private-checklist"})).status,400);
+ assert.equal((await save({...preset,algorithmId:""})).status,400);
+ assert.equal((await save(preset)).status,200);
+ const rec=await (await req("1","case?id="+preset.id,{token})).json();
+ assert.equal(rec.preset.algorithmId,"reanimation-kind");assert.equal(rec.preset.caseMode,"algorithm");
+ assert.equal(initial(100,preset.id,rec.preset).caseDefinition.algorithmId,"reanimation-kind");
+ assert.throws(()=>initial(100,preset.id,{...rec.preset,algorithmId:"unknown"}),/CPR-Checkliste/);
+});
+test("Archiv leeren: explizite Bestätigung, Rollen- und Raumgrenze, aktive Trainings geschützt",async()=>{
+ const token=await issue(env,"2","control"),other=await issue(env,"1","control"),monitor=await issue(env,"2","monitor");
+ const clear=(who,body={confirm:"LEEREN"},origin=host)=>req("2","archive-clear",{token:who,method:"POST",body,origin});
+ assert.equal((await clear(monitor)).status,403);
+ assert.equal((await clear(other)).status,401);
+ assert.equal((await clear(token,{})).status,400);
+ assert.equal((await clear(token,{confirm:"LEEREN"},"https://other.invalid")).status,403);
+ const action=async(type)=>{const s=await (await req("2","state",{token})).json();const r=await req("2","action",{token,method:"POST",body:{type,version:s.version,...(type==="load"?{caseId:"normal"}:{})}});assert.equal(r.status,200);return r.json();};
+ let state=await (await req("2","state",{token})).json();
+ if(["running","paused"].includes(state.phase))await action("stop");
+ await action("load");state=await action("start");
+ assert.equal((await clear(token)).status,409);
+ await action("stop");
+ const otherBefore=await (await req("1","archives",{token:other})).json();
+ const before=await (await req("2","archives",{token})).json();assert.ok(before.length>0);
+ const result=await clear(token);assert.equal(result.status,200);assert.equal((await result.json()).deleted,before.length);
+ assert.deepEqual(await (await req("2","archives",{token})).json(),[]);
+ assert.deepEqual(await (await req("1","archives",{token:other})).json(),otherBefore);
+ assert.equal((await req("2","archive?id="+before[0].id,{token})).status,404);
+ assert.equal((await (await req("2","state",{token})).json()).phase,"idle");
 });

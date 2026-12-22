@@ -11,7 +11,7 @@ const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?
 if(lim<0||!preview)throw Error("Originalbibliothek geändert");
 lib=lib.slice(0,lim)+`
 <div class="library-bottom-actions"><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
-<section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><ul id="archiveList"></ul></div></section>
+<section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><div class="archive-panel-tools"><button type="button" id="archiveClear" disabled>Fallarchiv leeren</button></div><p id="archiveClearStatus" role="status"></p><ul id="archiveList"></ul></div></section>
 ${preview.replace('<div class="case-start-launch">','<p id="caseStartStatus" role="alert"></p><div class="case-start-launch">')}
 </main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script></body></html>`;
 lib=lib.replace(/<nav class="page-quicknav"[\s\S]*?<\/nav>/,'');
@@ -34,7 +34,12 @@ const start=original.indexOf("let cases=[];"),end=original.indexOf("async functi
 if(start<0||end<=start)throw Error("Original-Kartenrenderer geändert");
 let cards=original.slice(start,end);
 cards=cards.replace(/function openEditor\(id\)\{[\s\S]*?\n\}/,'function openEditor(id){window.VitaCloud.go("editor.html",{id,view:libraryMode});}');
-cards=cards.replace("const list=cases.filter(p=>","const available=cases.filter(p=>libraryMode!=='exam'||p.rsExamExample===true);const list=available.filter(p=>").replace("list.length+' von '+cases.length","list.length+' von '+available.length").replace("${esc(catOf(p))}</span>","${esc(catOf(p))}</span>${p.rsExamExample===true?'<span class=\"case-tag exam-tag\">RS-Prüfungsbeispiel</span>':''}");
+cards=cards.replace("const list=cases.filter(p=>","const available=cases.filter(p=>libraryMode==='exam'?p.rsExamExample===true:p.rsExamExample!==true);const list=available.filter(p=>").replace("list.length+' von '+cases.length","list.length+' von '+available.length").replace("${esc(catOf(p))}</span>","${esc(catOf(p))}</span>${p.rsExamExample===true?'<span class=\"case-tag exam-tag\">RS-Prüfungsbeispiel</span>':''}");
+// Keep independent title, metadata and keyword rows even on cards without tags.
+cards=cards.replace('<h3>${esc(p.name)}</h3><div class="case-tags">','<h3>${esc(p.name)}</h3></div></div><div class="case-tags">')
+ .replace('</div></div></div>\n    ${keywordMarkup(p)}','</div>\n    ${keywordMarkup(p)}')
+ .replace(/return tags.length\?/, "return ")
+ .replace(/join\(''\)}<\/div>`:''}/,"join('')}</div>`}");
 writeFileSync(join(out,"library-cards.js"),cards);
 // Reuse the Pi preview renderer and preflight; replace only monitor-specific behavior.
 function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
@@ -80,7 +85,7 @@ if(!editor.includes('id="saveCloudCase"')||editor.includes('navigator.serviceWor
 const originalControl=readFileSync(join(source,"control.html"),"utf8");
 const extract=(a,b)=>{const i=originalControl.indexOf(a),j=originalControl.indexOf(b,i);if(i<0||j<=i)throw Error("Online-Falleditor geändert: "+a);return originalControl.slice(i,j);};
 const triggerMarkup=extract('    <div class="fall-editor-subtitle fall-band fall-band-triggers">','    <section class="case-ui-config"');
-const templateMarkup=extract('    <div class="fall-template-bar">','    <div class="fall-editor-subtitle fall-band fall-band-case">');
+const templateMarkup=`<section class="cloud-template-panel"><div class="cloud-template-head"><div><h2>Fallvorlage wählen</h2><p>Grundstruktur wählen und anschließend anpassen.</p></div><button type="button" class="cloud-template-apply" onclick="applyFallTemplate()">Template anwenden</button></div><div class="cloud-template-grid" role="group" aria-label="Fallvorlagen">${[['blank','Leer','＋'],['internal','Internistischer Notfall','✚'],['trauma','Trauma','✦'],['pediatric','Pädiatrie','◉'],['resus','Reanimation','♡'],['algorithm','CPR-Training','✓']].map(([key,title,icon])=>`<button type="button" class="cloud-template-tile" data-template="${key}" aria-pressed="${key==='blank'}" onclick="selectCloudTemplate(this)"><span aria-hidden="true">${icon}</span><strong>${title}</strong></button>`).join('')}</div><select id="fallTemplateSelect" hidden aria-label="Fallvorlage">${['blank','internal','trauma','pediatric','resus','algorithm'].map(key=>`<option value="${key}">${key}</option>`).join('')}</select></section>`;
 const templateSource=extract('const FALL_TEMPLATES={','function applyFallTemplate()');
 let triggerSource=extract('let editorAutoTriggers=[];','function updateCaseModeUI()');
 triggerSource=triggerSource.replace('return measureReactionEventOptions(selected)','return cloudEventOptions(selected)').replace('Date.now()','crypto.randomUUID()').replace('editorAutoTriggers.push({','if(editorAutoTriggers.length>=50){setStatus("Maximal 50 Trigger pro Fall.");return;}editorAutoTriggers.push({').replace("nur einmal auslösen","nur einmal auslösen (sonst bei erneuter Erfüllung)");
@@ -99,6 +104,10 @@ editor=editor.slice(0,rb)+`function rebuildCustomCardActions(){customDevelopment
 editor=editor.replace("action:d.docOnly?'none':'custom:'+i","action:'custom:'+i");
 editor=editor.replace("eventCards=eventCards.filter(c=>String(c.action||'')!==k);selectEventOptions", "eventCards=eventCards.filter(c=>String(c.action||'')!==k);eventCards.push({name:coreLabels[k],action:k,hidden:true});selectEventOptions");
 editor=editor.replace("const first=document.querySelector('.editor-card')","const first=$('presetSampleS')?.closest('.editor-card')");
+editor=editor.replace("['offlineStartCard','offlineEventsCard','offlineVariantsCard']","['offlineEventsCard','offlineVariantsCard']")
+ .replace("if(algo&&!$('presetAlgorithmId')?.value)$('presetAlgorithmId').value='reanimation-erwachsene'","const heading=$('offlineStartCard')?.querySelector('.fall-band-start');if(heading)heading.textContent=algo?'Simulationswerte (nach ROSC)':'Ausgangssituation'")
+ .replace('<small>Für CPR-Simulationen eignet sich besonders „Reanimation (Erwachsene)“.</small>','<p class="cloud-checklist-help">Die Checklisten sind in der Cloud hinterlegt. Wähle die zum Fall gehörende Checkliste aus.</p><p id="cloudChecklistStatus" role="status"></p>');
+
 editor=editor.replace("function normalizeDev(d={},fallback=defaultVitals()){return {","function normalizeDev(d={},fallback=defaultVitals()){return {...d,");
 editor=editor.replace("developments[k]={description:d.description","developments[k]={...developments[k],description:d.description");
 editor=editor.replace("customDevelopments[i]={name:d.name","customDevelopments[i]={...previous,name:d.name");
