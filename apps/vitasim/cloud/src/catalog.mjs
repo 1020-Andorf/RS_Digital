@@ -4,7 +4,8 @@ import measures from "../../data/measures.json" with {type:"json"};
 import assessments from "../../data/assessment-catalog.json" with {type:"json"};
 import algorithms from "../../data/algorithms.json" with {type:"json"};
 export {measures,assessments,algorithms};
-export const MAX_BODY=1024*1024;
+// Limit only case packages, not regular simulation commands. Reserve space for storage metadata.
+export const MAX_CASE_BODY=3*1024*1024;
 const err=(message,status=400)=>{throw Object.assign(Error(message),{status});};
 const idOK=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,69}$/.test(id)&&!["constructor","prototype","__proto__"].includes(id);
 const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
@@ -73,7 +74,7 @@ export function validatePackage(pack){
  const preset={...structuredClone(p),name:p.name.trim(),rsExamExample:isExamExample(p),images:imageNames,sounds:soundNames};
  for(const k of ["introImages","monitorImages"])if(Array.isArray(preset[k]))preset[k]=preset[k].filter(n=>imageNames.includes(n));
  const result={id:p.id,preset,images,sounds};
- if(new TextEncoder().encode(JSON.stringify(result)).length>MAX_BODY-1024)err("Fallpaket zu groß (Cloud-Pilot: 1 MiB inklusive Medien)",413);
+ if(new TextEncoder().encode(JSON.stringify(result)).length>MAX_CASE_BODY-1024)err("Fallpaket zu groß (maximal 3 MiB inklusive Medien)",413);
  return result;
 }
 function summary(data){

@@ -132,7 +132,7 @@ und für Checklisten, Algorithmusfälle und Archiv verfügbar.
   Zustandsberechnung holt geplante Ereignisse nach und verteilt den Snapshot.
 - Bildtitel, Soundtitel und Zuordnung der Fallbilder zur Fallvorschau sind
   editierbar. Monitorzuordnungen bleiben für Pi-Exporte erhalten, führen aber
-  nicht zum Wiedereinbau des NFS-Monitors. 1 MiB pro Cloud-Fallpaket bleibt.
+  nicht zum Wiedereinbau des NFS-Monitors. Cloud-Fallpakete sind auf 3 MiB einschließlich Base64-Medien begrenzt; im Editor können einzelne Dateien bis 2 MiB hinzugefügt werden. Bestehende Durable Objects bleiben unverändert.
 - Achtung: Originalfall Anaphylaxie enthält bereits einen aktivierten
   Testtrigger (10 s + 1 s Verzögerung). Er wird mit Phase 4 tatsächlich
   ausgeführt. Bei Bedarf bewusst im Falleditor deaktivieren.

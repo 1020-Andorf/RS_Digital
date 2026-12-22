@@ -87,7 +87,7 @@ triggerSource=triggerSource.replace('return measureReactionEventOptions(selected
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>','<div id="status" class="offline-status" aria-live="polite"></div>'+templateMarkup);
 editor=editor.replace(/<section class="measure-reaction-config">[\s\S]*?<\/section>/,triggerMarkup+'<p class="helper">Reaktion auf Maßnahmen: Maßnahmendokumentation als Triggerbedingung auswählen. Ältere manuelle Reaktionsdaten bleiben im Fall erhalten.</p>');
 editor=editor.replace('Verknüpfungen mit Maßnahmenreaktionen bleiben möglich.','Automatische Trigger können es dennoch verwenden.');
-editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle starten ohne automatisch angelegte Standardereignisse. Der Export erzeugt eine .vitasimexport-Datei mit eingebetteten Bildern für den Import am Pi.','Szenarientrainings · Fallpakete mit Bildern und Sounds exportierbar. Cloud-Pilot: maximal 1 MiB pro Paket.');
+editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle starten ohne automatisch angelegte Standardereignisse. Der Export erzeugt eine .vitasimexport-Datei mit eingebetteten Bildern für den Import am Pi.','Szenarientrainings · Fallpakete mit Bildern und Sounds exportierbar. Cloud-Pilot: maximal 3 MiB pro Paket.');
 editor=editor.replace('<script src="/training/shared.js"></script>','<script src="/training/shared.js"></script>');
 const startup="\nnewCase();";
 if(!editor.includes(startup))throw Error("Original-Editorstart fehlt");
@@ -105,7 +105,7 @@ editor=editor.replace("customDevelopments[i]={name:d.name","customDevelopments[i
 // Changes in visible event titles / hidden state must survive switching events.
 editor=editor.replace("storeEventDraft(previous);currentEventKey=next;","if(previous&&$('ueName').value.trim())persistEvent(previous);else storeEventDraft(previous);currentEventKey=next;");
 editor=editor.replace('src="/training/editor.js"></script>','src="/training/editor.js"></script>');
-editor=editor.replace(/8\*1024\*1024|12\*1024\*1024/g,'700*1024').replace(/größer als (?:8|12) MB/g,'größer als 700 KiB').replace(/bis (?:8|12) MB/g,'bis 700 KiB je Datei, insgesamt 1 MiB pro Fallpaket');
+editor=editor.replace(/8\*1024\*1024|12\*1024\*1024/g,'2*1024*1024').replace(/größer als (?:8|12) MB/g,'größer als 2 MiB').replace(/bis (?:8|12) MB/g,'bis 2 MiB je Datei, insgesamt 3 MiB pro Fallpaket');
 writeFileSync(join(out,"editor.html"),editor);
 console.log("Original-Fallbibliothek und Falleditor erzeugt.");
 

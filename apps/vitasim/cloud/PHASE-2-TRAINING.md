@@ -71,7 +71,7 @@ Free-Limits im Dashboard beobachten; keine Garantien für größere Datenmengen.
   Detailfelder verlieren. JSON-/VitaSim-Paketexport bleibt verfügbar.
 - Shared Catalogue: 7 Bundled Presets, CRUD, Duplikat, Revisionen, Varianten,
   eingebettete PNG/JPEG/WebP und übliche Audioformate sowie die vorhandenen zwei
-  Beispiel-SVGs. Maximal 1 MiB pro Cloud-Fallpaket einschließlich Medien,
+  Beispiel-SVGs. Maximal 3 MiB pro Cloud-Fallpaket einschließlich Medien,
   maximal 96 KiB Fallbeschreibung und 100 geänderte Fall-IDs. Größere Pakete
   bleiben lokal exportierbar und werden ausdrücklich abgelehnt. Kein R2-Tarif nötig.
 - Pilot-Fernbedienung erweitert: Originalereigniskarten (sichtbare), Zielverläufe,

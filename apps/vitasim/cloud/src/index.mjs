@@ -1,7 +1,7 @@
 import {updateArchive} from "./archive.mjs";
 import {ROOMS,ROLES,ready,codeOK,issue,verify,cookieName,getToken} from "./auth.mjs";
 import {initial,apply,view,advance,settleAutomation,alarmAt} from "./state.mjs";
-import {Catalogue, MAX_BODY, measures, assessments, algorithms} from "./catalog.mjs";
+import {Catalogue, MAX_CASE_BODY, measures, assessments, algorithms} from "./catalog.mjs";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff",...headers}});
 const err=(message,status)=>json({ok:false,error:message},status);
 const sameOrigin=(req,url)=>req.headers.get("Origin")===url.origin;
@@ -36,7 +36,7 @@ export default {
       const isWrite=["case-save","case-delete"].includes(action);
       if(req.method!==(isWrite?"POST":"GET"))return err("Methode nicht erlaubt",405);
       if(action==="training-catalog")return json({measures,assessments,algorithms});
-      let body;if(isWrite){try{body=JSON.stringify(await parse(req,action==="case-save"?MAX_BODY:8192));}catch{return err("Ungültige Anfrage oder Fallpaket zu groß (maximal 1 MiB)",413);}}
+      let body;if(isWrite){try{body=JSON.stringify(await parse(req,action==="case-save"?MAX_CASE_BODY:8192));}catch{return err("Ungültige Anfrage oder Fallpaket zu groß (maximal 3 MiB)",413);}}
       const stub=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
       return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
     }
@@ -79,7 +79,7 @@ export class TrainingRoom {
         try{
           if(path==="/catalog/cases"&&req.method==="GET")return json(await catalog.list());
           if(path==="/catalog/case"&&req.method==="GET"){const rec=await catalog.record(new URL(req.url).searchParams.get("id"));return rec?json(rec):err("Fall nicht gefunden",404);}
-          if(path==="/catalog/case-save"&&req.method==="POST")return json(await catalog.save(await parse(req,MAX_BODY)));
+          if(path==="/catalog/case-save"&&req.method==="POST")return json(await catalog.save(await parse(req,MAX_CASE_BODY)));
           if(path==="/catalog/case-delete"&&req.method==="POST")return json(await catalog.remove(await parse(req)));
           return err("Nicht gefunden",404);
         }catch(e){return err(e.status?e.message:"Fall konnte nicht verarbeitet werden",e.status||500);}
@@ -108,7 +108,7 @@ export class TrainingRoom {
       if(path==="/state"&&req.method==="GET")return json(view(state,role));
       if(path==="/action"&&req.method==="POST"&&role==="control"){
         try{
-          const cmd=await parse(req,MAX_BODY),old=advance(state);
+          const cmd=await parse(req,1024*1024),old=advance(state);
           state=apply(state,cmd,Date.now(),["load","startCase"].includes(cmd.type)?cmd.preset:undefined);
           const completed=cmd.type==="stop"?state:["load","startCase"].includes(cmd.type)&&old.phase==="stopped"?old:null;
           if(completed&&completed.startedAt!==null){

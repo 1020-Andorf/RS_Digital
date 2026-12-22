@@ -146,3 +146,27 @@ test("RS-Prüfungsbeispiele: explizite Freigabe, alte Bezeichnung und Widerruf",
  const saved=await save({...p,name:"Fall – Prüfungsbeispiel",rsExamExample:false},row.revision);assert.equal(saved.status,200);
  assert.equal((await list()).find(x=>x.id===p.id).rsExamExample,false);
 });
+
+test("Fallpaket über 2 MiB: Speichern, raumübergreifend lesen und zu große Pakete ablehnen",async()=>{
+ const token=await issue(env,"1","control"),other=await issue(env,"2","control"),monitor=await issue(env,"1","monitor");
+ const base=await (await req("1","case?id=normal",{token})).json();
+ // Synthetische WAV-Datei: 1.5 MiB PCM plus Header, Base64 ergibt etwas mehr als 2 MiB.
+ const pcm=1536*1024, wav=Buffer.alloc(44+pcm);
+ wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);
+ wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);
+ wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write("data",36);wav.writeUInt32LE(pcm,40);
+ const sound={name:"test.wav",data:"data:audio/wav;base64,"+wav.toString("base64")};
+ const preset={...base.preset,id:"large-import-test",name:"Großes Importpaket",images:[],sounds:[sound.name]};
+ const pack={preset,images:[],sounds:[sound],expectedRevision:null};
+ const post=(body,who=token)=>req("1","case-save",{token:who,method:"POST",body});
+ assert.ok(Buffer.byteLength(JSON.stringify(pack))>2*1024*1024);
+ assert.equal((await post(pack,monitor)).status,403);
+ const saved=await post(pack);assert.equal(saved.status,200);const rec=await saved.json();
+ const shared=await (await req("2","case?id="+preset.id,{token:other})).json();
+ assert.equal(shared.sounds[0].data,sound.data);assert.equal(shared.revision,rec.revision);
+ const second={...sound,name:"second.wav"};
+ const tooLarge={...pack,preset:{...preset,sounds:[sound.name,second.name]},sounds:[sound,second],expectedRevision:rec.revision};
+ assert.ok(Buffer.byteLength(JSON.stringify(tooLarge))>3*1024*1024);
+ assert.equal((await post(tooLarge)).status,413);
+ assert.equal((await (await req("1","case?id="+preset.id,{token})).json()).revision,rec.revision);
+});
