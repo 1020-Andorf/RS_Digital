@@ -472,13 +472,13 @@ body.ost-academy .ac-brand-mark{flex-shrink:0}
 .ac-progress-plan-title{margin-bottom:16px}
 .ac-progress-plan-title h2,.ac-course-head h3,.ac-checkpoint-card-head h3{margin:0!important}
 .ac-course-list{display:grid;gap:20px}
-.ac-course-row{display:grid;gap:15px;min-width:0;padding:0 0 20px;border-bottom:1px solid #dce5e9}
-.ac-course-row:last-child{padding-bottom:0;border-bottom:0}
+.ac-course-row{display:grid;gap:15px;min-width:0}
+body.ost-academy .ac-course-overview .ac-course-row{border-top:3px solid var(--course-color,#216781)}
 .ac-progress-row-title{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
 .ac-course-head h3,.ac-checkpoint-card-head h3{font-size:clamp(1.05rem,1.3vw,1.25rem)}
 .ac-progress-row-title span,.ac-timebar-countdown{font-size:.875rem;color:#526b79}
 .ac-course-percent{font-size:1.2rem;color:#216781;font-variant-numeric:tabular-nums}
-.ac-timebar{display:grid;gap:9px;min-width:0}
+.ac-timebar{position:relative;display:grid;gap:9px;min-width:0}
 .ac-timebar-track{position:relative;display:flex;align-items:center;min-height:26px}
 .ac-timebar-track progress{appearance:none;display:block;width:100%;height:17px;border:0;border-radius:20px;overflow:hidden;background:#dfe9ee;accent-color:#216781;margin:0}
 .ac-timebar-track progress::-webkit-progress-bar{background:#dfe9ee;border-radius:20px}
@@ -512,7 +512,7 @@ body.ost-academy .ac-timebar-marker{--marker-color:var(--course-color,#216781);w
 .ac-progress-empty{display:grid;gap:10px;justify-items:start}
 .ac-progress-empty h2,.ac-progress-empty p{margin:0!important}
 #ac-progress-status{color:#a32e38;font-weight:600;margin:0}
-@media(max-width:640px){.ac-progress{gap:16px}.ac-course-list{gap:16px}.ac-course-row{padding-bottom:16px}.ac-progress-plan-title{gap:8px}.ac-timebar-dates{font-size:.78rem}}
+@media(max-width:640px){.ac-progress{gap:16px}.ac-course-list{gap:16px}.ac-progress-plan-title{gap:8px}.ac-timebar-dates{font-size:.78rem}}
 
 /* Central course administration, independent of the public timeline. */
 .ac-course-manager{box-sizing:border-box;width:min(1080px,calc(100% - 32px));max-width:none;max-height:90vh;padding:0;overflow:auto;background:#fff;color:var(--ac-text,#143247);border:1px solid #c8d6dd;border-radius:16px;box-shadow:0 20px 70px #102f4655;font:inherit}
@@ -549,9 +549,20 @@ body.ost-academy .ac-timebar-marker{--marker-color:var(--course-color,#216781);w
 .ac-manager-delete button{color:#a32e38!important}
 .ac-manager-footer{position:sticky;bottom:0;z-index:2;border-top:1px solid #dce5e9;justify-content:flex-end;flex-wrap:wrap}
 .ac-manager-footer p{margin:0;flex:1;min-width:160px;font-size:13px;color:#526b79;overflow-wrap:anywhere}
-.ac-marker-labels{row-gap:12px}
-.ac-marker-label{position:relative;isolation:isolate;background:#fff;border-radius:6px}
-.ac-marker-label::before{content:"";position:absolute;left:var(--pin,50%);bottom:100%;height:var(--stem,0px);border-left:1px solid var(--course-color,#216781);opacity:.5;pointer-events:none}
+.ac-marker-labels{row-gap:20px;margin-top:8px;position:relative;z-index:1}
+.ac-marker-label{position:relative;background:#fff;border-radius:6px}
+.ac-marker-leaders{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden;color:var(--course-color,#216781)}
+.ac-marker-leader{position:absolute;display:block;opacity:.65}
+.ac-marker-leader::before,.ac-marker-leader::after,.ac-marker-leader>span{content:"";position:absolute;display:block}
+.ac-marker-leader::before{left:var(--from);top:0;bottom:var(--elbow);border-left:1px solid currentColor}
+.ac-marker-leader>span{left:0;right:0;bottom:var(--elbow);border-top:1px solid currentColor}
+.ac-marker-leader::after{left:var(--to);height:var(--elbow);bottom:0;border-left:1px solid currentColor}
+.ac-timebar-dates{padding-top:12px;margin-top:5px;border-top:1px solid #e0e8ec;align-items:stretch}
+.ac-timebar-dates .ac-course-date{padding:9px 13px;background:#f3f7f8;border-radius:8px;min-width:0;gap:4px}
+.ac-timebar-dates .ac-course-date-start{border-left:3px solid var(--course-color,#216781)}
+.ac-timebar-dates .ac-course-date-exam{border-right:3px solid var(--course-color,#216781)}
+.ac-timebar-dates .ac-course-date small{font-size:.8rem;font-weight:650}
+.ac-timebar-dates .ac-course-date strong{font-size:1.06rem;color:var(--course-color,#216781);font-weight:750}
 @media(max-width:700px){.ac-manager-layout{grid-template-columns:1fr}.ac-manager-sidebar{border-right:0;border-bottom:1px solid #dce5e9}.ac-manager-course-list{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.ac-manager-detail,.ac-manager-header,.ac-manager-footer{padding:14px}.ac-manager-point{padding:12px}.ac-manager-footer p{flex-basis:100%}}
 @media(max-width:420px){.ac-manager-fields,.ac-manager-point{grid-template-columns:1fr}}
 

@@ -55,6 +55,11 @@ export function markerLabels(markers,width=22){
   return {...m,col,span:width,lane:lane+1};
  });
 }
+// A three-part leader links the actual marker to the center of its label.
+export function markerLeader(markerX,markerY,labelX,labelY){
+ const left=Math.min(markerX,labelX),height=Math.max(0,labelY-markerY);
+ return {left,top:markerY,width:Math.abs(markerX-labelX),height,from:markerX-left,to:labelX-left,elbow:Math.min(9,height/2)};
+}
 // Reserve space for both the date-accurate segment and its readable label.
 export function phaseSegments(course,today=localToday()){
  const start=dayNumber(course.start),end=dayNumber(course.exam),now=dayNumber(today);

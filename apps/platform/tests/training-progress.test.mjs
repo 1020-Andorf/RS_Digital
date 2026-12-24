@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers,markerLabels,courseColor,phaseSegments} from '../../wissen/training-progress.mjs';
+import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers,markerLabels,courseColor,phaseSegments,markerLeader} from '../../wissen/training-progress.mjs';
 const course={id:'april',name:'Frühjahr',start:'2027-01-10',exam:'2027-04-15',points:[]};
 test('relative Checkpoints berechnen sich unabhängig pro Kurs neu',()=>{
  const points=examplePoints(course);
@@ -119,4 +119,16 @@ test('Übungsphasen liegen datumsgerecht und kollisionsfrei über dem Kursbalken
   for(const b of segments)if(a!==b&&a.lane===b.lane)assert.ok(a.col+a.span<=b.col||b.col+b.span<=a.col);
  }
  assert.notEqual(ost.lane,segments.find(p=>p.id==='2').lane);
+});
+
+test('Leaderlines verbinden versetzte Beschriftungen am Kursanfang und Kursende mittig mit dem Punkt',()=>{
+ const nearEnd=markerLeader(1170,100,1060,125);
+ assert.deepEqual(nearEnd,{left:1060,top:100,width:110,height:25,from:110,to:0,elbow:9});
+ const nearStart=markerLeader(11,100,125,125);
+ assert.deepEqual(nearStart,{left:11,top:100,width:114,height:25,from:0,to:114,elbow:9});
+ const centered=markerLeader(500,100,500,130);
+ assert.equal(centered.width,0);assert.equal(centered.from,0);assert.equal(centered.to,0);
+ const lowerLane=markerLeader(600,100,550,200);
+ assert.equal(lowerLane.height,100);assert.equal(lowerLane.elbow,9);
+ assert.equal(markerLeader(0,0,10,4).elbow,2);
 });

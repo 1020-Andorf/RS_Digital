@@ -283,17 +283,21 @@
           const labelFor=m=>m.points.map(p=>p.title).join(' · ')+' · '+fmtDate(m.date);
           const markers=groups.map(m=>`<span class="ac-timebar-marker" style="--marker:${m.position}%" title="${esc(labelFor(m))}" aria-hidden="true"></span>`).join('');
           const labels=groups.map(m=>`<div class="ac-marker-label" data-marker-position="${m.position}" style="--col:${m.col};--span:${m.span};--lane:${m.lane}"><strong class="ac-marker-date">${fmtDate(m.date)}</strong>${m.points.map(p=>`<span>${esc(p.title)}</span>`).join('')}</div>`).join('');
-          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar">${phases?'<div class="ac-phase-grid" aria-label="Übungsphasen">'+phases+'</div>':''}<div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
+          const leaders=groups.map(()=>'<span class="ac-marker-leader"><span></span></span>').join('');
+          return `<article class="ac-panel ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar">${leaders?'<div class="ac-marker-leaders" aria-hidden="true">'+leaders+'</div>':''}${phases?'<div class="ac-phase-grid" aria-label="Übungsphasen">'+phases+'</div>':''}<div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span class="ac-course-date ac-course-date-start"><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span class="ac-course-date ac-course-date-exam"><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
         };
-        host.innerHTML=toolbar+`<section class="ac-panel ac-course-overview"><div class="ac-progress-plan-title"><h2>Kursübersicht</h2></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
+        host.innerHTML=toolbar+`<section class="ac-course-overview" aria-labelledby="ac-course-overview-title"><div class="ac-progress-plan-title"><h2 id="ac-course-overview-title">Kursübersicht</h2></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
         const connectLabels=()=>{
           for(const row of host.querySelectorAll('.ac-timebar')){
-            const track=$('.ac-timebar-track',row).getBoundingClientRect();
-            for(const label of row.querySelectorAll('[data-marker-position]')){
-              const rect=label.getBoundingClientRect(),x=track.left+Math.max(11,Math.min(track.width-11,track.width*Number(label.dataset.markerPosition)/100));
-              label.style.setProperty('--pin',Math.max(0,Math.min(rect.width,x-rect.left))+'px');
-              label.style.setProperty('--stem',Math.max(0,rect.top-track.top-track.height/2-9)+'px');
-            }
+            const bounds=row.getBoundingClientRect(),markers=row.querySelectorAll('.ac-timebar-marker'),leaders=row.querySelectorAll('.ac-marker-leader');
+            row.querySelectorAll('.ac-marker-label').forEach((label,i)=>{
+              const marker=markers[i].getBoundingClientRect(),rect=label.getBoundingClientRect();
+              const g=model.markerLeader(marker.left+marker.width/2-bounds.left,marker.bottom-bounds.top,rect.left+rect.width/2-bounds.left,rect.top-bounds.top);
+              const style=leaders[i].style;
+              for(const key of ['left','top','width','height'])style[key]=g[key]+'px';
+              style.setProperty('--from',g.from+'px');style.setProperty('--to',g.to+'px');
+              style.setProperty('--elbow',g.elbow+'px');
+            });
           }
         };
         requestAnimationFrame(connectLabels);
