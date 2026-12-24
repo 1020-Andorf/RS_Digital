@@ -8,7 +8,8 @@
  }
  function go(path,params={}){location.href="/training/"+path+"?"+new URLSearchParams({room,...params});}
  const home=()=>location.href="/vitasim/?room="+encodeURIComponent(room)+"&resume=control";
+ async function editorAllowed(){try{const r=await fetch("/api/platform/me",{cache:"no-store"});return r.ok&&(await r.json()).permissions?.redaktion===true;}catch{return false;}}
  async function authorize(){await api("cases");return true;}
- window.VitaCloud={room,roomName:"OST Übungsraum",api,go,home,authorize};
+ window.VitaCloud={room,roomName:"OST Übungsraum",api,go,home,authorize,editorAllowed};
  if(valid)document.querySelectorAll?.('a[href="/"]:not(.rs-platform-nav a)').forEach(a=>a.href="/vitasim/?room="+room+"&resume=control");
 })();

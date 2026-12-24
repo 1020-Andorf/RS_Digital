@@ -1,7 +1,7 @@
 "use strict";
 const vc=window.VitaCloud,params=new URLSearchParams(location.search);
 const metaFields={cloudCategory:"category",cloudKeywords:"keywordsText",cloudScene:"scene",cloudSafety:"safety",cloudSituation:"situation",cloudGoal:"trainingGoal",cloudInstructor:"instructorText"};
-function fillMeta(p){for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;document.getElementById("cloudDifficulty").value=["easy","medium","hard"].includes(p.difficulty)?p.difficulty:"unrated";}
+function fillMeta(p){for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):key==="category"?(p.category==="Trauma"||!p.category&&/fraktur|trauma|sturz|schnitt|vu |verätzung|wunde/i.test([p.name,p.description,p.instructorText].join(" "))?"Trauma":"Internistisch"):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;document.getElementById("cloudDifficulty").value=["easy","medium","hard"].includes(p.difficulty)?p.difficulty:"unrated";}
 function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);meta.rsExamExample=document.getElementById("cloudExamExample").checked===true;meta.difficulty=document.getElementById("cloudDifficulty").value||"unrated";return meta;}
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
@@ -102,6 +102,7 @@ document.getElementById("saveCloudCase").onclick=async()=>{
  }catch(e){setStatus("Cloud-Speichern fehlgeschlagen: "+e.message);}finally{b.disabled=false;}
 };
 (async()=>{try{
+ if(!await vc.editorAllowed())throw Error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich.");
  await vc.authorize();const trainingCatalog=await vc.api("training-catalog");
  caseMeasureCatalog=trainingCatalog.measures||{measures:[]};const m=caseMeasureCatalog.measures||[];offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,x.label]));MEASURE_REACTION_LABELS.splice(0,MEASURE_REACTION_LABELS.length,...m.map(x=>x.label));
  cloudAlgorithms=trainingCatalog.algorithms?.paths||[];const alg=document.getElementById("presetAlgorithmId");if(alg){alg.replaceChildren(new Option("Bitte auswählen",""),...cloudAlgorithms.map(x=>new Option(x.title,x.id)));alg.addEventListener('change',()=>{$('cloudChecklistStatus').textContent='';});}

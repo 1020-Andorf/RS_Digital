@@ -5,11 +5,12 @@ import sim,{TrainingRoom} from "../../vitasim/cloud/src/index.mjs";
 import {verify} from "../../vitasim/cloud/src/auth.mjs";
 const host="https://platform.example";
 const users=new Map([
- ["admin@example.org",{id:"original-id",email:"admin@example.org",display_name:"Admin",active:1,role:"admin"}],
- ["examiner@example.org",{id:"examiner-id",email:"examiner@example.org",display_name:"Prüfer",active:1,role:"examiner"}],
- ["disabled@example.org",{id:"disabled-id",email:"disabled@example.org",active:0,role:"examiner"}]
+ ["admin@example.org",{id:"original-id",email:"admin@example.org",display_name:"Admin",active:1,role:"admin",pruefung:1,redaktion:1}],
+ ["examiner@example.org",{id:"examiner-id",email:"examiner@example.org",display_name:"Prüfer",active:1,role:"examiner",pruefung:1,redaktion:0}],
+ ["editor@example.org",{id:"editor-id",email:"editor@example.org",display_name:"Redaktion",active:1,role:"reader",pruefung:0,redaktion:1}],
+ ["both@example.org",{id:"both-id",email:"both@example.org",display_name:"Beides",active:1,role:"examiner",pruefung:1,redaktion:1}],
+ ["disabled@example.org",{id:"disabled-id",email:"disabled@example.org",active:0,role:"examiner",pruefung:1,redaktion:1}]
 ]);
-const editors=new Set(["admin@example.org","editor@example.org"]);
 const attempts=new Map();
 const simEnv={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2","3"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
@@ -22,7 +23,6 @@ const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL
  prepare(sql){return {bind(...args){return {first:async()=>{
  if(sql.includes("platform_pin_attempts")){const [room,window]=args;const old=attempts.get(room);const n=old?.window===window?Math.min(old.attempts+1,13):1;attempts.set(room,{window,attempts:n});return {attempts:n};}
  if(sql.includes("app_users")){const m=users.get(args[0]);return m?.active?m:null;}
- if(sql.includes("platform_members"))return editors.has(args[0])?{redaktion:1}:null;
  throw Error("Unexpected SQL "+sql);
  }}}}}
  },
@@ -191,4 +191,37 @@ test("Nur OST Übungsraum ist mit Trainings-PIN steuerbar; alte Prüfungscookies
  assert.equal((await request("/api/room/3/state",{cookie:cookies(login)})).status,200);
  const ble=await request("/api/room/3/login",{body:{role:"ble",code:simEnv.ROOM3_BLE}});assert.equal(ble.status,200);
  assert.equal((await request("/api/room/1/state",{cookie:cookies(ble)})).status,401);
+});
+
+test("VitaSim: Raum-PIN allein liest und startet; nur persönliche Redaktion kann Fälle verändern oder löschen",async()=>{
+ attempts.clear();
+ const room=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
+ const edit=room+"; "+session("editor@example.org"),examOnly=room+"; "+session("examiner@example.org"),both=room+"; "+session("both@example.org");
+ const base=await (await request("/api/room/3/case?id=normal",{cookie:room})).json();
+ const preset={...base.preset,id:"protected-case",name:"Berechtigungstest",category:"Kreislauf"};
+ const save={preset,images:base.images,sounds:base.sounds,expectedRevision:null};
+ for(const [cookie,status] of [[room,401],[examOnly,403],[room+"; "+session("disabled@example.org"),401]]){
+  assert.equal((await request("/api/room/3/case-save",{cookie,body:save,headers:{"X-VS-Role":"control","X-Editor":"true"}})).status,status);
+  assert.equal((await request("/api/room/3/case-delete",{cookie,body:{id:"normal",expectedRevision:0}})).status,status);
+  assert.equal((await request("/api/room/3/archive-clear",{cookie,body:{confirm:"LEEREN"}})).status,status);
+  assert.equal((await request("/training/editor.html",{cookie})).status,status);
+  assert.equal((await request("/training/editor.js",{cookie})).status,status);
+  assert.equal((await request("/training/library.html",{cookie})).status,200);
+ }
+ assert.equal((await request("/api/room/3/case-save",{cookie:session("editor@example.org"),body:save})).status,401);
+ assert.equal((await request("/training/editor.html",{cookie:session("editor@example.org")})).headers.get("Location"),"/vitasim/");
+ assert.equal((await request("/training/editor.html",{cookie:edit})).status,200);
+ const created=await request("/api/room/3/case-save",{cookie:edit,body:save});assert.equal(created.status,200,await created.clone().text());const rec=await created.json();
+ assert.equal(rec.preset.category,"Internistisch");
+ assert.equal((await request("/api/room/3/case-delete",{cookie:both,body:{id:preset.id,expectedRevision:rec.revision+1}})).status,409);
+ assert.equal((await request("/api/room/3/case-delete",{cookie:both,body:{id:preset.id,expectedRevision:rec.revision}})).status,200);
+ assert.equal((await request("/api/room/3/case?id="+preset.id,{cookie:room})).status,404);
+ assert.ok(!(await (await request("/api/room/3/cases",{cookie:room})).json()).some(x=>x.id===preset.id));
+ // The neutral default cannot be lost from the runtime; its catalogue entry can be deleted.
+ assert.equal((await request("/api/room/3/case-delete",{cookie:both,body:{id:"normal",expectedRevision:base.revision}})).status,200);
+ assert.equal((await request("/api/room/3/case?id=normal",{cookie:room})).status,404);
+ assert.equal((await request("/api/room/3/state",{cookie:room})).status,200);
+ assert.equal((await request("/api/me",{cookie:edit})).status,403);
+ assert.equal((await request("/api/me",{cookie:both})).status,200);
+ assert.equal((await request("/api/wissen/progress",{cookie:both,method:"PUT",body:{}})).status,200);
 });

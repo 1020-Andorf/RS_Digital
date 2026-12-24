@@ -12,6 +12,7 @@
         <label>E-Mail <input type="email" name="email" autocomplete="off" placeholder="name@beispiel.at" maxlength="254" required></label>
         <label>Name <input name="display_name" autocomplete="off" minlength="2" maxlength="100" required></label>
         <label>Kürzel <input name="initials" autocomplete="off" maxlength="12" required></label>
+        <fieldset class="permissions"><legend>Plattformrechte</legend><label><input type="checkbox" name="pruefung" checked> Digitale RS Prüfung</label><label><input type="checkbox" name="redaktion"> Inhalte bearbeiten</label></fieldset>
         <button class="primary" type="submit">Benutzer hinzufügen</button>
       </form>
       <aside class="notice"><strong>Cloudflare Access</strong><p>Die E-Mail-Adresse anschließend manuell in der bestehenden Allow-Policy freigeben. Die Freigabe eines Prüfungstermins erfolgt in der Digitalen RS Prüfung.</p><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener noreferrer">Cloudflare-Dashboard öffnen ↗</a></aside>
@@ -19,12 +20,12 @@
     <section class="panel users-panel" aria-labelledby="usersTitle">
       <div class="section-title"><h2 id="usersTitle">Benutzerverwaltung</h2><span id="userCount" class="count"></span></div>
       <div class="filters"><label><span class="sr-only">Benutzer suchen</span><input id="search" type="search" placeholder="Name, E-Mail oder Kürzel suchen …"></label><label><span class="sr-only">Kontostatus</span><select id="filter"><option value="all">Alle Benutzer</option><option value="active">Aktiv</option><option value="inactive">Gesperrt</option><option value="admin">Administratoren</option></select></label></div>
-      <p class="hint">Prüferfunktionen werden weiterhin je Termin zugewiesen. Redaktionsfreigaben sind davon unabhängig.</p>
+      <p class="hint">Prüfungszugang und Bearbeitungsrecht sind unabhängig. Prüferfunktionen werden weiterhin je Termin zugewiesen.</p>
       <div id="users" class="user-list"></div>
     </section>
   </div>
   <dialog id="actionDialog" aria-labelledby="actionTitle" aria-describedby="actionDescription">
-    <form method="dialog" id="actionForm"><h2 id="actionTitle"></h2><p id="actionDescription"></p><label id="initialsLabel" hidden>Neues Kürzel<input id="initials" maxlength="12" autocomplete="off"></label><div class="dialog-actions"><button value="cancel" type="submit" formnovalidate>Abbrechen</button><button id="actionConfirm" class="primary" value="confirm" type="submit">Bestätigen</button></div></form>
+    <form method="dialog" id="actionForm"><h2 id="actionTitle"></h2><p id="actionDescription"></p><label id="initialsLabel" hidden>Neues Kürzel<input id="initials" maxlength="12" autocomplete="off"></label><fieldset id="permissionFields" class="permissions" hidden><legend>Plattformrechte</legend><label><input type="checkbox" id="permissionExam"> Digitale RS Prüfung</label><label><input type="checkbox" id="permissionEdit"> Inhalte bearbeiten (Wissen, Praxisanleiter, VitaSim)</label></fieldset><div class="dialog-actions"><button value="cancel" type="submit" formnovalidate>Abbrechen</button><button id="actionConfirm" class="primary" value="confirm" type="submit">Bestätigen</button></div></form>
   </dialog>
 </main>
 </body></html>

@@ -23,9 +23,9 @@ export async function listAssignments(env,u,sessionId){
 export async function assignUser(env,u,sessionId,b){
  if(u.role!=='admin')return fail('Nur Administration',403);
  if(!b||typeof b.user_id!=='string'||!['examiner','observer','commission','reader'].includes(b.function))return fail('Benutzer und Funktion auswählen');
- const exists=await env.DB.prepare('SELECT id,active FROM app_users WHERE id=?').bind(b.user_id).first();
+ const exists=await env.DB.prepare('SELECT id,active,pruefung FROM app_users WHERE id=?').bind(b.user_id).first();
  const s=await env.DB.prepare('SELECT id FROM exam_sessions WHERE id=? AND archived_at IS NULL').bind(sessionId).first();
- if(!exists||!exists.active||!s)return fail('Aktiver Benutzer oder Termin fehlt',409);
+ if(!exists||!exists.active||!exists.pruefung||!s)return fail('Aktiver Benutzer oder Termin fehlt',409);
  await env.DB.batch([
   env.DB.prepare('DELETE FROM exam_user_assignments WHERE session_id=? AND user_id=?').bind(sessionId,b.user_id),
   env.DB.prepare('INSERT INTO exam_user_assignments(session_id,user_id,function,assigned_by) VALUES(?,?,?,?)').bind(sessionId,b.user_id,b.function,u.id),

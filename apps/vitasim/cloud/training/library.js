@@ -4,12 +4,13 @@ const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=doc
 
 const el=id=>document.getElementById(id);
 let libraryMode=["exam","free"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
+let canEditCases=false,deleting=false;
 let roomState,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 function status(t){statusEl.textContent=t;}
 function setLibraryMode(mode){
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
  el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));
- const free=mode==="free";el("freeSetup").hidden=!free;for(const node of [document.querySelector(".case-library-tools"),count,grid,el("importCase")])node.hidden=free;
+ const free=mode==="free";el("freeSetup").hidden=!free;for(const node of [document.querySelector(".case-library-tools"),count,grid])node.hidden=free;el("importCase").hidden=free||!canEditCases;
  el("libraryHeading").classList.toggle("free-setup-heading",free);
  el("libraryHeading").textContent=free?"Startparameter · Freies Training":mode==="exam"?"RS-Prüfungsbeispiele":"Fallbibliothek";
  const url=new URL(location.href);if(mode!=="scenario")url.searchParams.set("view",mode);else url.searchParams.delete("view");history.replaceState(null,"",url);
@@ -22,7 +23,7 @@ function updateRoom(s){
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
-async function reload(){try{const [rows,s]=await Promise.all([cloud.api("cases"),cloud.api("state")]);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
+async function reload(){try{const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("importCase").hidden=!allowed||libraryMode==="free";el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
 el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
@@ -36,8 +37,8 @@ el("freeSetupForm").onsubmit=async e=>{
   await cloud.api("action",{type:"freeStart",version:s.version,rhythm,values});cloud.go("free-simulation.html");
  }catch(e){startPending=false;error.textContent=e.message;button.disabled=["running","paused"].includes(roomState?.phase);}
 };
-el("newCase").onclick=()=>cloud.go("editor.html",{view:libraryMode});
-el("importCase").onclick=()=>cloud.go("editor.html",{import:"1",view:libraryMode});
+el("newCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{view:libraryMode});};
+el("importCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{import:"1",view:libraryMode});};
 el("openNotes").onclick=()=>cloud.go("notes.html");
 el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");
 el("cloudLogout").onclick=async()=>{try{await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
@@ -45,17 +46,26 @@ el("archiveToggle").onclick=async()=>{const panel=el("archivePanel");panel.hidde
 async function refreshArchive(){const list=el("archiveList");el("archiveClear").disabled=true;list.textContent="Lade Trainings …";try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);updateRoom(s);list.replaceChildren();el("archiveClear").disabled=!rows.length||["running","paused"].includes(s.phase);if(!rows.length)list.textContent="Keine abgeschlossenen Trainings.";for(const a of rows){const row=document.createElement("li"),label=document.createElement("span"),report=document.createElement("a");label.textContent=new Date(a.archivedAt).toLocaleString("de-AT")+" · "+a.caseName;report.textContent="Dokumentation öffnen";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
  if(s.phase==="stopped"&&!s.freeMode&&a.id===s.runId){const guide=document.createElement("a");guide.textContent="Debriefing";guide.href="/training/remote.html?"+new URLSearchParams({room:cloud.room,review:a.id});actions.append(guide);}
  const download=document.createElement("a");download.textContent="JSON";download.href="/api/room/"+cloud.room+"/archive?id="+encodeURIComponent(a.id);download.download="vitasim-"+a.id+".json";actions.append(download);row.append(label,actions);list.append(row);}}catch(e){list.textContent=e.message;}}
-el("archiveClear").onclick=async()=>{const b=el("archiveClear"),line=el("archiveClearStatus");b.disabled=true;try{const typed=await window.RSDialog.ask("Alle abgeschlossenen Trainings in Raum "+cloud.room+" endgültig löschen? Die Dokumentationen und Bewertungen dieses Raums werden entfernt. Fallvorlagen und andere Räume bleiben erhalten. Bitte LEEREN eingeben.");if(typed===null)return;if(typed.trim()!=="LEEREN"){line.textContent="Nicht gelöscht: Löschbestätigung stimmt nicht.";return;}const r=await cloud.api("archive-clear",{confirm:"LEEREN"});line.textContent=r.deleted+" abgeschlossene Trainings gelöscht.";}catch(e){line.textContent=e.message;}finally{await refreshArchive();}};
+el("archiveClear").onclick=async()=>{if(!canEditCases)return;const b=el("archiveClear"),line=el("archiveClearStatus");b.disabled=true;try{const typed=await window.RSDialog.ask("Alle abgeschlossenen Trainings in Raum "+cloud.room+" endgültig löschen? Die Dokumentationen und Bewertungen dieses Raums werden entfernt. Fallvorlagen und andere Räume bleiben erhalten. Bitte LEEREN eingeben.");if(typed===null)return;if(typed.trim()!=="LEEREN"){line.textContent="Nicht gelöscht: Löschbestätigung stimmt nicht.";return;}const r=await cloud.api("archive-clear",{confirm:"LEEREN"});line.textContent=r.deleted+" abgeschlossene Trainings gelöscht.";}catch(e){line.textContent=e.message;}finally{await refreshArchive();}};
 setLibraryMode(libraryMode);
 async function openDuplicate(id){
+ if(!canEditCases)return;
  const newId=await window.RSDialog.ask("Neue eindeutige Fall-ID (Kleinbuchstaben, Zahlen, Bindestrich):",id+"-kopie");if(!newId)return;
  const name=await window.RSDialog.ask("Titel der Fallkopie:",(cases.find(c=>c.id===id)?.name||id)+" – Kopie");if(!name)return;
  try{const item=await cloud.api("case?id="+encodeURIComponent(id));item.preset.id=newId;item.preset.name=name;item.preset.rsExamExample=false;await cloud.api("case-save",{preset:item.preset,images:item.images,sounds:item.sounds,expectedRevision:null});await reload();}catch(e){status(e.message);}
 }
-function openVariant(id){cloud.go("editor.html",{id,variant:"1",view:libraryMode});}
+function openVariant(id){if(!canEditCases)return;cloud.go("editor.html",{id,variant:"1",view:libraryMode});}
 async function openDelete(id){
- const p=cases.find(x=>x.id===id);if(!p||!await window.RSDialog.choice("Fall "+p.name+" aus der gemeinsamen Cloud-Bibliothek löschen?"))return;
- try{await cloud.api("case-delete",{id,expectedRevision:p.revision});await reload();}catch(e){status(e.message);}
+ if(!canEditCases||deleting)return;
+ const p=cases.find(x=>x.id===id);if(!p)return;
+ deleting=true;
+ try{
+  if(!await window.RSDialog.choice("Fall „"+p.name+"“ aus der gemeinsamen Cloud-Bibliothek löschen?"))return;
+  await cloud.api("case-delete",{id,expectedRevision:p.revision});
+  await reload();
+  window.RSDialog.notice("Fall gelöscht: "+p.name);
+ }catch(e){status(e.message);window.RSDialog.notice("Fall konnte nicht gelöscht werden: "+e.message);}
+ finally{deleting=false;}
 }
 function watchRoom(){
  if(libraryClosed||cloud.room!=="3")return;

@@ -400,7 +400,7 @@ bindIdentityPicker('commissionPick',async(a,payload)=>{
 async function loadAssignments(){
  if(!isAdmin()||!session)return;
  const [users,assign]=await Promise.all([api('/api/users'),api(`/api/sessions/${session.id}/assignments`)]);
- const select=$('assignUser');select.innerHTML='<option value="">Benutzer auswählen</option>'+opts(users.users.filter(x=>x.active&&x.role!=='admin').map(x=>[x.id,`${x.display_name} · ${x.email}`]));
+ const select=$('assignUser');select.innerHTML='<option value="">Benutzer auswählen</option>'+opts(users.users.filter(x=>x.active&&x.pruefung&&x.role!=='admin').map(x=>[x.id,`${x.display_name} · ${x.email}`]));
  $('assignmentsList').innerHTML=assign.assignments.map(a=>`<div class="report-entry"><span>${esc(a.display_name)} · ${esc(a.function)}</span><button class="secondary-button" data-remove-assignment="${esc(a.user_id)}">Entfernen</button></div>`).join('')||'<p class="meta">Noch keine zugewiesenen Prüfer.</p>';
  $('assignmentsList').querySelectorAll('[data-remove-assignment]').forEach(button=>button.onclick=async()=>{if(!await askConfirm('Zuweisung für diesen Termin entfernen?'))return;try{await api(`/api/sessions/${session.id}/assignments/${button.dataset.removeAssignment}`,'DELETE',{});await loadAssignments()}catch(e){notice(e.message)}});
 }

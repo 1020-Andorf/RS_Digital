@@ -101,11 +101,9 @@ async function account(req,env,identity,{login=false}={}){
  if(!env.DB)fail("Plattformdatenbank fehlt",503);
  const {email}=await identity(login?req:sessionRequest(new Request(req.url,{headers:req.headers})),env);
  if(!safeEmail(email))fail("Ungültige Access-Identität",403);
- const user=await env.DB.prepare("SELECT id,email,display_name,role FROM app_users WHERE email=? AND active=1").bind(email).first();
- // Retain existing editorial authorization only, never a second exam user list.
- const editor=await env.DB.prepare("SELECT redaktion FROM platform_members WHERE email=? COLLATE NOCASE AND active=1 AND redaktion=1").bind(email).first();
- if(!user&&!editor)fail("Dieses Konto ist nicht freigeschaltet",403);
- return {email,name:user?.display_name||email,pruefung:!!user,redaktion:!!editor,admin:user?.role==="admin"};
+ const user=await env.DB.prepare("SELECT id,email,display_name,role,pruefung,redaktion FROM app_users WHERE email=? AND active=1 AND deleted_at IS NULL").bind(email).first();
+ if(!user)fail("Dieses Konto ist nicht freigeschaltet",403);
+ return {email,name:user.display_name||email,pruefung:user.role==="admin"||!!user.pruefung,redaktion:!!user.redaktion,admin:user.role==="admin"};
 }
 async function optionalAccount(req,env,identity){
  if(!cookie(req,loginCookie))return null;
@@ -154,6 +152,10 @@ export function createRouter({identity,exam,knowledge}){
    if(r){
     if(!env.VITASIM)return error("VitaSim-Raumspeicher fehlt",503);
     if(r[2]==="login"){if(req.method!=="POST")return error("Methode nicht erlaubt",405);return await roomLogin(req,env,r[1]);}
+    if(["case-save","case-delete","archive-clear"].includes(r[2])){
+     const editor=await optionalAccount(req,env,identity);
+     if(!editor?.redaktion)return error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich",editor?403:401);
+    }
     // Forward only the room cookie, never the common Access credential or bearer token.
     if(r[2]==="socket"&&!ownOrigin(req))return error("Ursprung nicht erlaubt",403);
     const response=await env.VITASIM.fetch(pathRequest(req,p,roomCookieHeaders(req,r[1])));
@@ -161,6 +163,11 @@ export function createRouter({identity,exam,knowledge}){
     return response;
    }
    if(p.startsWith("/vitasim/")||p.startsWith("/training/")){
+    if(["/training/editor.html","/training/editor.js"].includes(p)){
+     const editor=await optionalAccount(req,env,identity);
+     if(!editor?.redaktion)return error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich",editor?403:401);
+     if(!await validTicket(req,env,"3"))return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
+    }
     const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
     if(!loginAssets.includes(p)&&!await validTicket(req,env,"3")&&!(await optionalAccount(req,env,identity))?.pruefung)return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));

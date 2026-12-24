@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {join,dirname} from "node:path";
+import {CATEGORIES} from "./src/case-category.mjs";
 import {DIFFICULTIES} from "./src/case-difficulty.mjs";
 const difficultyOptions=Object.entries(DIFFICULTIES).map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
@@ -12,8 +13,8 @@ const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
 if(lim<0||!preview)throw Error("Originalbibliothek geändert");
 lib=lib.slice(0,lim)+`
-<div class="library-bottom-actions"><button id="importCase" class="library-bottom-link">Fallpaket importieren</button></div>
-<section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><div class="archive-panel-tools"><button type="button" id="archiveClear" disabled>Fallarchiv leeren</button></div><p id="archiveClearStatus" role="status"></p><ul id="archiveList"></ul></div></section>
+<div class="library-bottom-actions"><button id="importCase" hidden class="library-bottom-link">Fallpaket importieren</button></div>
+<section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><div class="archive-panel-tools"><button type="button" id="archiveClear" hidden disabled>Fallarchiv leeren</button></div><p id="archiveClearStatus" role="status"></p><ul id="archiveList"></ul></div></section>
 ${preview.replace('<div class="case-start-launch">','<p id="caseStartStatus" role="alert"></p><div class="case-start-launch">')}
 </main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script></body></html>`;
 lib=lib.replace(/<nav class="page-quicknav"[\s\S]*?<\/nav>/,'');
@@ -22,13 +23,14 @@ lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">
 <button type="button" id="scenarioTab" class="workspace-tile scenario" aria-pressed="true"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3zM8 6V3h8v3M9 13h6m-3-3v6"/></svg></span><span>Szenarientrainings</span></button>
 <button type="button" id="examTab" class="workspace-tile exam" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 8 2 2 5-5m-6 8h6"/></svg></span><span>RS-Prüfungsbeispiele</span></button>
 <button type="button" id="freeSimulation" class="workspace-tile free" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span>Freies Training</span></button>
-<button type="button" id="newCase" class="workspace-tile editor"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h14v-7m-9 3 2-5 7-7 3 3-7 7-5 2z"/></svg></span><span>Falleditor</span></button>
+<button type="button" id="newCase" hidden class="workspace-tile editor"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h14v-7m-9 3 2-5 7-7 3 3-7 7-5 2z"/></svg></span><span>Falleditor</span></button>
 </nav><div id="activeTraining" class="workspace-active" hidden><span id="activeTrainingLabel"></span><div class="workspace-active-actions"><button id="openNotes" type="button">Notizansicht</button><button id="resumeTraining" type="button">Fortsetzen →</button></div></div>
 <p id="cloudLibraryStatus" role="status"></p><h2 id="libraryHeading" class="workspace-heading">Fallbibliothek</h2><div class="case-library-tools">`);
 lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.css|typography-unified\.css|trainer-preview\.css|js\/vitasim-notice\.js)/g,'$1="/training/$2');
 // Free training is configured in the library, before entering the live control page.
 const freeFields=[["hr","Herzfrequenz","/min",80,0,300,1],["spo2","SpO₂","%",98,0,100,1],["rr","Atemfrequenz","/min",16,0,100,1],["systolic","RR systolisch","mmHg",120,0,300,1],["diastolic","RR diastolisch","mmHg",80,0,200,1],["temp","Temperatur","°C",36.8,20,45,.1],["etco2","EtCO₂","mmHg",35,0,150,1],["glucose","Blutzucker","mg/dl",100,0,800,1]];
 lib=lib.replace('<div class="case-library-tools">',`<section id="freeSetup" class="free-setup" hidden><form id="freeSetupForm"><div class="free-setup-grid">${freeFields.map(([key,label,unit,value,min,max,step])=>`<label class="free-setup-field"><span>${label}</span><div><input name="${key}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required><span>${unit}</span></div></label>`).join("")}<label class="free-setup-field"><span>EKG-Rhythmus</span><select name="rhythm">${[["sinus","Sinusrhythmus"],["svt","SVT"],["vt","VT"],["vf","Kammerflimmern"],["asystole","Asystolie"],["stemi","STEMI"],["bigeminy","Bigeminus"],["torsades","Torsade de pointes"],["av1","AV-Block I°"],["av2mobitz1","AV-Block II° Wenckebach"],["av2mobitz2","AV-Block II° Mobitz II"],["av3","AV-Block III°"]].map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></label></div><div class="free-setup-actions"><p id="freeSetupError" role="alert"></p><button id="freeSetupStart" type="submit" disabled>Training starten</button></div></form></section><div class="case-library-tools">`);
+lib=lib.replace(/<select id="cat">[\s\S]*?<\/select>/,`<select id="cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATEGORIES.map(c=>'<option>'+c+'</option>').join("")}</select>`);
 lib=lib.replace('<select id="diff">',`<select id="difficultyFilter" aria-label="Schwierigkeitsstufe"><option value="">Alle Schwierigkeitsstufen</option>${difficultyOptions}</select><select id="diff" aria-label="Fallmerkmale">`);
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 writeFileSync(join(out,"library.html"),lib);
@@ -47,6 +49,9 @@ cards=cards.replace('<h3>${esc(p.name)}</h3><div class="case-tags">','<h3>${esc(
  .replace('</div></div></div>\n    ${keywordMarkup(p)}','</div>\n    ${keywordMarkup(p)}')
  .replace(/return tags.length\?/, "return ")
  .replace(/join\(''\)}<\/div>`:''}/,"join('')}</div>`}");
+cards=cards.replace(/function catOf\(p\)\{[^\n]*\}/,'function catOf(p){return p.category==="Trauma"||!p.category&&inferredCat(p)==="Trauma"?"Trauma":"Internistisch"}');
+cards=cards.replace('<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>', '${canEditCases?`<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>`:""}');
+cards=cards.replace('<div class="case-tile-utilities">','${canEditCases?`<div class="case-tile-utilities">').replace('Löschen</button></div>\n  </article>', 'Löschen</button></div>`:""}\n  </article>');
 writeFileSync(join(out,"library-cards.js"),cards);
 // Reuse the Pi preview renderer and preflight; replace only monitor-specific behavior.
 function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
@@ -71,7 +76,7 @@ editor=editor.replace('<script src="/js/core/device-client.js"></script>','<scri
 editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><button type="button" id="backToLibrary" aria-label="Zurück zur Fallbibliothek" title="Fallbibliothek">←</button><h1>Falleditor</h1></div></header>');
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
-<div class="field"><label>Kategorie</label><select id="cloudCategory"><option value="">Automatisch</option>${["Internistisch","Trauma","Pädiatrisch","Neurologie","Atemweg","Kreislauf","Reanimation","Gynäkologie","Toxikologie","Sonstiges"].map(c=>'<option>'+c+'</option>').join("")}</select></div>
+<div class="field"><label>Kategorie</label><select id="cloudCategory">${CATEGORIES.map(c=>'<option>'+c+'</option>').join("")}</select></div>
 <div class="field"><label for="cloudDifficulty">Schwierigkeitsstufe</label><select id="cloudDifficulty"><option value="unrated">Nicht eingestuft</option>${difficultyOptions.replace('<option value="unrated">Nicht eingestuft</option>','')}</select></div>
 <div class="field full"><label>Schlagwörter (Komma)</label><input id="cloudKeywords"></div><div class="field full"><label class="cloud-exam-check"><input type="checkbox" id="cloudExamExample"> Für RS-Prüfungsbeispiele freigeben</label></div>
 <div class="field full"><label>Szene</label><textarea id="cloudScene"></textarea></div><div class="field full"><label>Sicherheit</label><textarea id="cloudSafety"></textarea></div>

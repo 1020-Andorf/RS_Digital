@@ -19,7 +19,7 @@ const actorRoles = { read:['admin','examiner','commission','reader'], practice:[
 const allow = (user, action) => actorRoles[action]?.includes(user.role);
 async function authenticate(request, env) {
   const {email}=await accessIdentity(request,env);
-  const user = await env.DB.prepare('SELECT id,email,display_name,initials,role FROM app_users WHERE email=? AND active=1').bind(email).first();
+  const user = await env.DB.prepare('SELECT id,email,display_name,initials,role FROM app_users WHERE email=? AND active=1 AND deleted_at IS NULL AND (pruefung=1 OR role=\'admin\')').bind(email).first();
   if (!user) throw Object.assign(new Error('Dieses Konto ist nicht als Prüfer/Benutzer freigeschaltet'),{status:403});
   const grants=await env.DB.prepare('SELECT permission FROM user_grants WHERE user_id=?').bind(user.id).all();
   user.permissions=grants.results.map(x=>x.permission);
@@ -163,6 +163,8 @@ async function api(req,env) {
   }
   if(method==='GET'&&p==='/api/users')return v07.listUsers(env,user);
   if(method==='POST'&&p==='/api/users')return v07.saveUser(env,user,await bodyOf(req));
+  const userPermissions=p.match(/^\/api\/users\/([a-zA-Z0-9-]+)\/permissions$/);
+  if(method==='PUT'&&userPermissions)return v07.setUserPermissions(env,user,userPermissions[1],await bodyOf(req));
   let v18Path=p.match(/^\/api\/sessions\/([a-zA-Z0-9-]+)\/assignments(?:\/([a-zA-Z0-9-]+))?$/);
   if(v18Path&&method==='GET')return v18.listAssignments(env,user,v18Path[1]);
   if(v18Path&&method==='POST'&&!v18Path[2])return v18.assignUser(env,user,v18Path[1],await bodyOf(req));
@@ -234,6 +236,7 @@ async function api(req,env) {
   if(v8&&method==='GET'&&v8[2]==='question-detail')return v08.getQuestions(env,user,v8[1]);
   if(method==='GET'&&p==='/api/users')return v07.listUsers(env,user);
   if(method==='POST'&&p==='/api/users')return v07.saveUser(env,user,await bodyOf(req));
+
   const editUser=p.match(/^\/api\/users\/([a-zA-Z0-9-]+)\/(initials|delete)$/);
   if(editUser&&method==='PUT'&&editUser[2]==='initials')return v07.updateUserInitials(env,user,editUser[1],await bodyOf(req));
   if(editUser&&method==='DELETE'&&editUser[2]==='delete')return v07.deleteUser(env,user,editUser[1],await bodyOf(req));

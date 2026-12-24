@@ -1,5 +1,6 @@
 import {CASES} from "./cases.mjs";
 import {DIFFICULTIES,caseDifficulty} from "./case-difficulty.mjs";
+import {caseCategory} from "./case-category.mjs";
 import bundledMedia from "./bundled-media.json" with {type:"json"};
 import measures from "../../data/measures.json" with {type:"json"};
 import assessments from "../../data/assessment-catalog.json" with {type:"json"};
@@ -35,7 +36,7 @@ function media(items,kind){
 export function isExamExample(p){return typeof p?.rsExamExample==="boolean"?p.rsExamExample:/(?:^|[\s–-])prüfungsbeispiel\s*$/i.test(p?.name||"");}
 export function builtin(id){
  if(!Object.hasOwn(CASES,id))return null;
- const preset={...structuredClone(CASES[id]),id,rsExamExample:isExamExample(CASES[id]),difficulty:caseDifficulty(CASES[id])};
+ const preset={...structuredClone(CASES[id]),id,rsExamExample:isExamExample(CASES[id]),difficulty:caseDifficulty(CASES[id]),category:caseCategory(CASES[id])};
  return {id,revision:0,preset,images:(preset.images||[]).map(n=>bundledMedia[n]).filter(Boolean),sounds:[]};
 }
 function validateRules(p){
@@ -74,22 +75,22 @@ export function validatePackage(pack){
  // Never silently drop a referenced file or a field the editor could not understand.
  for(const n of p.images||[])if(!imageNames.includes(n))err("Fallbild fehlt: "+n+" – erst im Editor importieren");
  for(const n of p.sounds||[])if(!soundNames.includes(n))err("Fallton fehlt: "+n+" – erst im Editor importieren");
- const preset={...structuredClone(p),name:p.name.trim(),rsExamExample:isExamExample(p),difficulty:caseDifficulty(p),images:imageNames,sounds:soundNames};
+ const preset={...structuredClone(p),name:p.name.trim(),rsExamExample:isExamExample(p),difficulty:caseDifficulty(p),category:caseCategory(p),images:imageNames,sounds:soundNames};
  for(const k of ["introImages","monitorImages"])if(Array.isArray(preset[k]))preset[k]=preset[k].filter(n=>imageNames.includes(n));
  const result={id:p.id,preset,images,sounds};
  if(new TextEncoder().encode(JSON.stringify(result)).length>MAX_CASE_BODY-1024)err("Fallpaket zu groß (maximal 3 MiB inklusive Medien)",413);
  return result;
 }
 function summary(data){
- const p=data.preset;return {id:data.id,revision:data.revision,name:p.name,caseMode:p.caseMode||"scenario",rsExamExample:isExamExample(p),difficulty:caseDifficulty(p),description:String(p.description||"").slice(0,600),category:String(p.category||"").slice(0,100),libraryText:String(p.libraryText||"").slice(0,600),caseText:String(p.caseText||"").slice(0,1800),instructorText:String(p.instructorText||"").slice(0,600),keywords:p.keywords||[],keywordsText:p.keywordsText||"",variants:(p.variants||[]).map(v=>({name:v.name})),images:p.images||[],customDevelopments:(p.customDevelopments||[]).map(d=>({name:d.name}))};
+ const p=data.preset;return {id:data.id,revision:data.revision,name:p.name,caseMode:p.caseMode||"scenario",rsExamExample:isExamExample(p),difficulty:caseDifficulty(p),description:String(p.description||"").slice(0,600),category:caseCategory(p),libraryText:String(p.libraryText||"").slice(0,600),caseText:String(p.caseText||"").slice(0,1800),instructorText:String(p.instructorText||"").slice(0,600),keywords:p.keywords||[],keywordsText:p.keywordsText||"",variants:(p.variants||[]).map(v=>({name:v.name})),images:p.images||[],customDevelopments:(p.customDevelopments||[]).map(d=>({name:d.name}))};
 }
 export class Catalogue{
  constructor(storage){this.storage=storage;}
- async record(id){if(!idOK(id))err("Ungültige Fall-ID");const stored=await this.storage.get("case:"+id);return stored?.deleted?null:stored?{...stored,preset:{...stored.preset,rsExamExample:isExamExample(stored.preset),difficulty:caseDifficulty(stored.preset)}}:builtin(id);}
+ async record(id){if(!idOK(id))err("Ungültige Fall-ID");const stored=await this.storage.get("case:"+id);return stored?.deleted?null:stored?{...stored,preset:{...stored.preset,rsExamExample:isExamExample(stored.preset),difficulty:caseDifficulty(stored.preset),category:caseCategory(stored.preset)}}:builtin(id);}
  async list(){
   const m=await this.storage.list({prefix:"meta:"});
   const ids=new Set([...Object.keys(CASES),...Array.from(m.keys(),k=>k.slice(5))]);
-  return [...ids].map(id=>m.has("meta:"+id)?m.get("meta:"+id):summary(builtin(id))).filter(x=>x&&!x.deleted).map(x=>({...x,rsExamExample:isExamExample(x),difficulty:caseDifficulty(x)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+  return [...ids].map(id=>m.has("meta:"+id)?m.get("meta:"+id):summary(builtin(id))).filter(x=>x&&!x.deleted).map(x=>({...x,rsExamExample:isExamExample(x),difficulty:caseDifficulty(x),category:caseCategory(x)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
  }
  async save(body){
   const next=validatePackage(body),old=await this.record(next.id),prior=await this.storage.get("case:"+next.id);
@@ -103,7 +104,7 @@ export class Catalogue{
  async remove(body){
   const old=await this.record(body.id);
   if(!old)err("Fall nicht gefunden",404);
-  if(body.id==="normal")err("Standardfall Normal bleibt als Rückfall erhalten");
+  // The internal neutral initial state uses CASES.normal, not the catalogue. It stays available after catalogue removal.
   if(body.expectedRevision!==old.revision)err("Fall wurde zwischenzeitlich geändert – neu laden",409);
   const marker={deleted:true,revision:old.revision+1};await this.storage.put({["case:"+body.id]:marker,["meta:"+body.id]:marker});
   return {ok:true};

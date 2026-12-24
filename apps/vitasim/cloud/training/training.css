@@ -137,3 +137,10 @@
 .case-tag.difficulty-unrated{background:#eaf0f3;color:#4f6472}
 @media(max-width:980px){.case-library-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.case-library-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.case-library-tools #difficultyFilter{grid-column:1/-1}}
+
+/* Personal account privileges; hidden by default until the server confirms the right. */
+#newCase[hidden],#archiveClear[hidden]{display:none!important}
+.workspace-tiles:not(.can-edit-cases){grid-template-columns:repeat(3,minmax(0,1fr))}
+.case-tile-grid:not(.can-edit-cases) .case-tile{grid-template-rows:48px 26px 34px 44px}
+.case-tile-grid:not(.can-edit-cases) .case-tile-actions{grid-template-rows:44px;height:44px}
+@media(max-width:800px){.workspace-tiles:not(.can-edit-cases){grid-template-columns:repeat(2,minmax(0,1fr))}}

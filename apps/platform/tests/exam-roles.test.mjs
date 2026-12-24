@@ -25,7 +25,7 @@ test("Persönliche Prüfungsidentität: Zuordnungen je Termin, Rollenwechsel und
 });
 
 test("Zentrale Benutzerverwaltung nutzt die vorhandenen Konten, Zuteilungen und Auditdaten",async()=>{
- const {listUsers,saveUser,updateUserInitials,setUserActive,setPermanentAdmin,deleteUser}=await import("../../pruefung/src/v07.js");
+ const {listUsers,saveUser,updateUserInitials,setUserActive,setPermanentAdmin,deleteUser,setUserPermissions}=await import("../../pruefung/src/v07.js");
  const db=new DatabaseSync(":memory:");for(const f of readdirSync(migrations).filter(f=>f.endsWith(".sql")).sort())db.exec(readFileSync(new URL(f,migrations),"utf8"));
  db.exec("INSERT INTO app_users(id,email,display_name,initials,role) VALUES('admin','admin@example.test','Admin','A','admin'); INSERT INTO exam_sessions(id,title,exam_date,venue) VALUES('a','Termin A','2026-12-24','Ort');");
  const wrap=(query,args=[])=>({bind(...x){return wrap(query,x)},first:async()=>db.prepare(query).get(...args)||null,all:async()=>({results:db.prepare(query).all(...args)}),run:async()=>db.prepare(query).run(...args)});
@@ -36,7 +36,14 @@ test("Zentrale Benutzerverwaltung nutzt die vorhandenen Konten, Zuteilungen und 
  assert.equal((await listUsers(env,standard)).status,403);
  assert.equal((await saveUser(env,admin,data)).status,201);
  const person=(await (await listUsers(env,admin)).json()).users.find(x=>x.email==="person@example.test");
- assert.equal(person.role,"reader");assert.equal(person.active,1);
+ assert.equal(person.role,"reader");assert.equal(person.active,1);assert.equal(person.pruefung,1);assert.equal(person.redaktion,0);
+ assert.equal((await setUserPermissions(env,standard,person.id,{pruefung:true,redaktion:true})).status,403);
+ assert.equal((await setUserPermissions(env,admin,person.id,{pruefung:0,redaktion:true})).status,400);
+ assert.equal((await setUserPermissions(env,admin,admin.id,{pruefung:false,redaktion:true})).status,409);
+ assert.equal((await setUserPermissions(env,admin,person.id,{pruefung:false,redaktion:true})).status,200);
+ assert.equal((await assignUser(env,admin,"a",{user_id:person.id,function:"examiner"})).status,409);
+ assert.deepEqual({...db.prepare("SELECT pruefung,redaktion FROM app_users WHERE id=?").get(person.id)},{pruefung:0,redaktion:1});
+ assert.equal((await setUserPermissions(env,admin,person.id,{pruefung:true,redaktion:true})).status,200);
  assert.equal((await assignUser(env,admin,"a",{user_id:person.id,function:"examiner"})).status,200);
  assert.equal((await updateUserInitials(env,admin,person.id,{initials:"PP"})).status,200);
  assert.equal((await setUserActive(env,admin,person.id,{active:false})).status,200);
@@ -50,5 +57,5 @@ test("Zentrale Benutzerverwaltung nutzt die vorhandenen Konten, Zuteilungen und 
  assert.equal(db.prepare("SELECT active FROM app_users WHERE id=?").get(person.id).active,0);
  assert.equal(db.prepare("SELECT function FROM exam_user_assignments WHERE user_id=?").get(person.id).function,"examiner");
  assert.equal((await (await listUsers(env,admin)).json()).users.length,1);
- assert.equal(db.prepare("SELECT count(*) AS n FROM audit_events WHERE actor_id='admin'").get().n,8);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM audit_events WHERE actor_id='admin'").get().n,10);
 });

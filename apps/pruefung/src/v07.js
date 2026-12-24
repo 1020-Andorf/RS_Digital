@@ -73,17 +73,32 @@ export async function closure(env,u,id,body,checkPin){
  try{await env.DB.batch([env.DB.prepare('INSERT INTO commission_closures(attempt_id,closed_by) VALUES(?,?)').bind(id,u.id),env.DB.prepare(`INSERT INTO audit_events(actor_id,action,entity,entity_id) VALUES(?,'commission_closed_demo','exam_attempt',?)`).bind(u.id,id)]);}catch{return fail('Abschluss bereits vorhanden oder Datenkonflikt',409)}
  return apiJson({ok:true,disclaimer:'Technischer Testabschluss; kein offizieller Rechtsnachweis'});
 }
-export async function listUsers(env,u){if(!admin(u))return fail('Nur Admin',403);const rows=await env.DB.prepare(`SELECT a.id,a.email,a.display_name,a.initials,a.role,a.active,CASE WHEN g.permission IS NULL THEN 0 ELSE 1 END AS observer FROM app_users a LEFT JOIN user_grants g ON g.user_id=a.id AND g.permission='question_observer' WHERE a.deleted_at IS NULL ORDER BY a.display_name`).all();return apiJson({users:rows.results});}
+export async function listUsers(env,u){if(!admin(u))return fail('Nur Admin',403);const rows=await env.DB.prepare(`SELECT a.id,a.email,a.display_name,a.initials,a.role,a.active,a.pruefung,a.redaktion,CASE WHEN g.permission IS NULL THEN 0 ELSE 1 END AS observer FROM app_users a LEFT JOIN user_grants g ON g.user_id=a.id AND g.permission='question_observer' WHERE a.deleted_at IS NULL ORDER BY a.display_name`).all();return apiJson({users:rows.results});}
 export async function saveUser(env,u,b){
  if(!admin(u))return fail('Nur Administration',403);
  if(!b||typeof b.email!=='string'||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(b.email)||typeof b.display_name!=='string'||b.display_name.trim().length<2||b.display_name.length>100||typeof b.initials!=='string'||b.initials.trim().length<1||b.initials.length>12)return fail('Ungültige Benutzerdaten');
  // Global users have no examiner function until they are assigned to a session.
  // Keep legacy DB CHECK-compatible 'reader' value; this grants no session access.
+ if((b.pruefung!==undefined&&typeof b.pruefung!=="boolean")||(b.redaktion!==undefined&&typeof b.redaktion!=="boolean"))return fail("Ungültige Plattformberechtigungen");
+ const pruefung=b.pruefung!==false,redaktion=b.redaktion===true;
  const id=crypto.randomUUID(),email=b.email.trim().toLowerCase();
- const cmds=[env.DB.prepare(`INSERT INTO app_users(id,email,display_name,initials,role,active) VALUES(?,?,?,?, 'reader',1)`).bind(id,email,b.display_name.trim(),b.initials.trim())];
- cmds.push(env.DB.prepare(`INSERT INTO audit_events(actor_id,action,entity,entity_id,new_value) VALUES(?,'user_created','app_user',?,?)`).bind(u.id,id,JSON.stringify({email,account_type:'standard'})));
+ const cmds=[env.DB.prepare(`INSERT INTO app_users(id,email,display_name,initials,role,active,pruefung,redaktion) VALUES(?,?,?,?, 'reader',1,?,?)`).bind(id,email,b.display_name.trim(),b.initials.trim(),+pruefung,+redaktion)];
+ cmds.push(env.DB.prepare(`INSERT INTO audit_events(actor_id,action,entity,entity_id,new_value) VALUES(?,'user_created','app_user',?,?)`).bind(u.id,id,JSON.stringify({email,account_type:'standard',pruefung,redaktion})));
  try{await env.DB.batch(cmds)}catch{return fail('Benutzer existiert bereits oder Daten ungültig',409)}
  return apiJson({ok:true,notice:'Benutzer angelegt. E-Mail zusätzlich in Cloudflare Access zulassen; Prüferfunktion je Termin zuweisen.'},201);
+}
+/** Global exam access and content editing are independent of session functions. */
+export async function setUserPermissions(env,u,id,b){
+ if(!admin(u))return fail("Nur Administratoren",403);
+ if(typeof b?.pruefung!=="boolean"||typeof b?.redaktion!=="boolean")return fail("Ungültige Plattformberechtigungen");
+ const target=await env.DB.prepare("SELECT role,pruefung,redaktion FROM app_users WHERE id=? AND deleted_at IS NULL").bind(id).first();
+ if(!target)return fail("Benutzer nicht gefunden",404);
+ if(target.role==="admin"&&!b.pruefung)return fail("Administratoren benötigen Prüfungszugriff",409);
+ await env.DB.batch([
+  env.DB.prepare("UPDATE app_users SET pruefung=?,redaktion=? WHERE id=? AND deleted_at IS NULL AND (role<>'admin' OR ?=1)").bind(+b.pruefung,+b.redaktion,id,+b.pruefung),
+  env.DB.prepare("INSERT INTO audit_events(actor_id,action,entity,entity_id,old_value,new_value) VALUES(?,'platform_permissions_changed','app_user',?,?,?)").bind(u.id,id,JSON.stringify({pruefung:!!target.pruefung,redaktion:!!target.redaktion}),JSON.stringify({pruefung:b.pruefung,redaktion:b.redaktion}))
+ ]);
+ return apiJson({ok:true});
 }
 /** Permanent administrators are global. Only an active admin may grant or revoke. */
 export async function setPermanentAdmin(env,u,id,b){
@@ -96,7 +111,7 @@ export async function setPermanentAdmin(env,u,id,b){
  if(b.enabled && target.role==='admin')return fail('Bereits Administrator',409);
  if(!b.enabled && target.role!=='admin')return fail('Kein Administrator',409);
  const newRole=b.enabled?'admin':'reader';
- const changed=await env.DB.prepare('UPDATE app_users SET role=? WHERE id=? AND active=1 AND role=? RETURNING id').bind(newRole,id,target.role).first();
+ const changed=await env.DB.prepare('UPDATE app_users SET role=?,pruefung=CASE WHEN ?=1 THEN 1 ELSE pruefung END WHERE id=? AND active=1 AND role=? RETURNING id').bind(newRole,+b.enabled,id,target.role).first();
  if(!changed)return fail('Berechtigung wurde zwischenzeitlich geändert. Bitte neu laden.',409);
  await env.DB.prepare(`INSERT INTO audit_events(actor_id,action,entity,entity_id,old_value,new_value) VALUES(?,?,?,?,?,?)`)
    .bind(u.id,b.enabled?'permanent_admin_granted':'permanent_admin_revoked','app_user',id,JSON.stringify({role:target.role}),JSON.stringify({role:newRole,email:target.email})).run();
@@ -128,7 +143,7 @@ export async function deleteUser(env,u,id,b){
  if(!admin(u))return fail('Nur Administratoren',403);
  if(id===u.id)return fail('Das eigene Konto kann nicht gelöscht werden',409);
  if(b?.confirm!=='BENUTZER LÖSCHEN')return fail('Bestätigung BENUTZER LÖSCHEN erforderlich',400);
- const changed=await env.DB.prepare(`UPDATE app_users SET active=0,role='reader',email='deleted-' || id || '@deleted.invalid',display_name='Gelöschter Benutzer',initials='–',deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+ const changed=await env.DB.prepare(`UPDATE app_users SET active=0,pruefung=0,redaktion=0,role='reader',email='deleted-' || id || '@deleted.invalid',display_name='Gelöschter Benutzer',initials='–',deleted_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')
  WHERE id=? AND deleted_at IS NULL AND id<>? AND (role<>'admin' OR (SELECT COUNT(*) FROM app_users WHERE role='admin' AND active=1 AND deleted_at IS NULL)>1) RETURNING id`).bind(id,u.id).first();
  if(!changed)return fail('Benutzer nicht gefunden, bereits gelöscht oder letzter aktiver Administrator',409);
  await env.DB.prepare(`INSERT INTO audit_events(actor_id,action,entity,entity_id,new_value) VALUES(?,'user_account_deleted','app_user',?,?)`).bind(u.id,id,JSON.stringify({login_revoked:true,account_anonymized:true})).run();
