@@ -71,9 +71,15 @@ test("Ausbildungsfortschritt: öffentlich lesen, nur Redaktion schreibt, Version
  const cur=await (await req(e,"/progress")).json();
  assert.equal((await req(e,"/progress","PUT",{sha:cur.sha,items:[{...items[0],exam:"2026-01-01"}]})).status,400);
  assert.deepEqual((await (await req(e,"/progress")).json()).items,items);
- const mixed=[{...items[0],exam:"2027-04-29",color:"purple",points:[...items[0].points,{id:"fixed",title:"Praxiseinführung",anchor:"fixed",date:"2027-03-05",done:false}]}];
+ const mixed=[{...items[0],exam:"2027-04-29",color:"purple",phases:[{id:"ost",title:"Üben für Zertifizierung an den OST",start:"2027-01-20",end:"2027-01-29"}],points:[...items[0].points,{id:"fixed",title:"Praxiseinführung",anchor:"fixed",date:"2027-03-05",done:false}]}];
  const update=await req(e,"/progress","PUT",{sha:cur.sha,items:mixed});assert.equal(update.status,200);
  assert.deepEqual((await (await req(e,"/progress")).json()).items,mixed);
+ const phaseVersion=(await (await req(e,"/progress")).json()).sha;
+ assert.equal((await req(e,"/progress","PUT",{sha:phaseVersion,items:[{...mixed[0],phases:[{...mixed[0].phases[0],end:"2027-01-19"}]}]})).status,400);
+ delete e.EDITOR_EMAIL;
+ assert.deepEqual((await (await req(e,"/progress")).json()).items,mixed);
+ assert.equal((await req(e,"/progress","PUT",{sha:phaseVersion,items:[]})).status,403);
+ e.EDITOR_EMAIL="editor@example.invalid";
  const backup=await store.saveBackup(e);assert.deepEqual((await store.downloadBackup(e,backup.key)).records.trainingProgress,mixed);
 });
 test("Ausbildungsfortschritt initialisiert auch bestehende D1-Datenbank ohne neue Migration",async()=>{

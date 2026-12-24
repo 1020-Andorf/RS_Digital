@@ -554,3 +554,14 @@ body.ost-academy .ac-timebar-marker{--marker-color:var(--course-color,#216781);w
 .ac-marker-label::before{content:"";position:absolute;left:var(--pin,50%);bottom:100%;height:var(--stem,0px);border-left:1px solid var(--course-color,#216781);opacity:.5;pointer-events:none}
 @media(max-width:700px){.ac-manager-layout{grid-template-columns:1fr}.ac-manager-sidebar{border-right:0;border-bottom:1px solid #dce5e9}.ac-manager-course-list{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}.ac-manager-detail,.ac-manager-header,.ac-manager-footer{padding:14px}.ac-manager-point{padding:12px}.ac-manager-footer p{flex-basis:100%}}
 @media(max-width:420px){.ac-manager-fields,.ac-manager-point{grid-template-columns:1fr}}
+
+/* Training periods share the course's calendar scale above the progress track. */
+.ac-phase-grid{display:grid;grid-template-columns:repeat(100,minmax(0,1fr));row-gap:10px;align-items:end;margin-bottom:3px}
+.ac-phase{grid-column:var(--col)/span var(--span);grid-row:var(--lane);min-width:0;display:grid;gap:4px;align-self:end}
+.ac-phase-label{display:grid;text-align:center;gap:2px;padding:0 6px;font-size:.81rem;line-height:1.35;overflow-wrap:anywhere}
+.ac-phase-label strong{font-weight:650;color:var(--course-color,#216781)}
+.ac-phase-label small{font-size:.75rem;color:#526b79;font-variant-numeric:tabular-nums}
+.ac-phase-rail{position:relative;height:9px}
+.ac-phase-rail span{position:absolute;top:0;bottom:0;left:clamp(0px,var(--phase-left),calc(100% - 4px));width:max(4px,var(--phase-width));border-radius:5px;background:var(--course-color,#216781);opacity:.48}
+.ac-phase[data-active="true"] .ac-phase-rail span{opacity:1}
+.ac-phase[data-active="true"] .ac-phase-label small{color:var(--course-color,#216781);font-weight:650}

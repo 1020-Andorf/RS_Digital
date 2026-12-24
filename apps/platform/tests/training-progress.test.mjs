@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers,markerLabels,courseColor} from '../../wissen/training-progress.mjs';
+import {checkpointDate,relativeLabel,timeline,validateCourses,examplePoints,localToday,checkpointMarkers,markerLabels,courseColor,phaseSegments} from '../../wissen/training-progress.mjs';
 const course={id:'april',name:'Frühjahr',start:'2027-01-10',exam:'2027-04-15',points:[]};
 test('relative Checkpoints berechnen sich unabhängig pro Kurs neu',()=>{
  const points=examplePoints(course);
@@ -83,4 +83,40 @@ test('Fixe und relative Meilensteine bleiben pro Kurs unabhängig editierbar',()
  assert.equal(relativeLabel(c.points[2]),'Fixes Datum');
  assert.equal(timeline(shifted,'2027-03-01').points.find(p=>p.id==='fixed').date,'2027-03-15');
  for(const date of ['2027-02-29','2027-01-01','2027-05-01',''])assert.throws(()=>validateCourses([{...course,points:[{...points[2],date}]}]));
+});
+
+test('Übungsphasen sind optional, kursspezifisch und auf gültige Kalenderdaten beschränkt',()=>{
+ const phase={id:'ost',title:' Üben für Zertifizierung an den OST ',start:'2027-01-10',end:'2027-01-29'};
+ const c=validateCourses([{...course,phases:[phase]}])[0];
+ assert.equal(c.phases[0].title,phase.title.trim());
+ assert.deepEqual(phaseSegments(course,'2027-01-10'),[]);
+ for(const p of [{...phase,start:'2027-01-09'},{...phase,end:'2027-04-16'},{...phase,end:'2027-01-09'},{...phase,end:'2027-02-29'},{...phase,title:' '}]){
+  assert.throws(()=>validateCourses([{...course,phases:[p]}]));
+ }
+ assert.throws(()=>validateCourses([{...course,phases:[phase,phase]}]));
+ assert.throws(()=>validateCourses([{...course,phases:null}]));
+ const shifted=validateCourses([{...c,exam:'2027-04-29'}])[0];
+ assert.deepEqual(shifted.phases,c.phases);
+ assert.ok(phaseSegments(shifted,'2027-01-10')[0].right<phaseSegments(c,'2027-01-10')[0].right);
+});
+test('Übungsphasen liegen datumsgerecht und kollisionsfrei über dem Kursbalken',()=>{
+ const phases=[
+  {id:'1',title:'OST',start:'2027-01-10',end:'2027-01-29'},
+  {id:'2',title:'Skills',start:'2027-01-20',end:'2027-02-05'},
+  {id:'3',title:'Prüfung',start:'2027-04-15',end:'2027-04-15'},
+  {id:'4',title:'Vorbereitung',start:'2027-03-10',end:'2027-04-15'},
+  {id:'5',title:'Ganzer Kurs',start:course.start,end:course.exam},
+ ];
+ const c=validateCourses([{...course,phases}])[0];
+ const segments=phaseSegments(c,'2027-01-29');
+ const ost=segments.find(p=>p.id==='1');assert.equal(ost.left,0);assert.equal(ost.right,20);assert.equal(ost.active,true);
+ assert.equal(phaseSegments(c,'2027-01-30').find(p=>p.id==='1').active,false);
+ assert.equal(segments.find(p=>p.id==='3').right,100);
+ for(const a of segments){
+  assert.ok(a.col>=1&&a.col+a.span<=101);
+  assert.ok(Math.abs(a.col-1+a.barLeft/100*a.span-a.left)<1e-8);
+  assert.ok(Math.abs(a.barWidth/100*a.span-(a.right-a.left))<1e-8);
+  for(const b of segments)if(a!==b&&a.lane===b.lane)assert.ok(a.col+a.span<=b.col||b.col+b.span<=a.col);
+ }
+ assert.notEqual(ost.lane,segments.find(p=>p.id==='2').lane);
 });

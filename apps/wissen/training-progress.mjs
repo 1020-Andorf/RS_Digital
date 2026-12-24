@@ -55,6 +55,29 @@ export function markerLabels(markers,width=22){
   return {...m,col,span:width,lane:lane+1};
  });
 }
+// Reserve space for both the date-accurate segment and its readable label.
+export function phaseSegments(course,today=localToday()){
+ const start=dayNumber(course.start),end=dayNumber(course.exam),now=dayNumber(today);
+ const segments=(course.phases||[]).map(p=>{
+  const from=dayNumber(p.start),to=dayNumber(p.end);
+  const left=elapsedPercent(start,end,from),right=elapsedPercent(start,end,to);
+  const labelStart=Math.max(0,Math.min(70,(left+right)/2-15));
+  const first=Math.floor(Math.min(left,labelStart)),last=Math.ceil(Math.max(right,labelStart+30));
+  return {...p,left,right,col:first+1,span:last-first,active:from<=now&&now<=to};
+ }).sort((a,b)=>a.col-b.col||a.left-b.left||a.right-b.right);
+ const lanes=[];
+ return segments.map(p=>{
+  let lane=lanes.findIndex(end=>end<p.col-1);
+  if(lane===-1)lane=lanes.length;
+  lanes[lane]=p.col+p.span-1;
+  return {...p,lane:lane+1,barLeft:(p.left-p.col+1)/p.span*100,barWidth:(p.right-p.left)/p.span*100};
+ });
+}
+export function validatePhaseDates(course,phase){
+ const start=dayNumber(phase.start),end=dayNumber(phase.end);
+ if(end<start)throw Error('Das Ende der Übungsphase darf nicht vor dem Beginn liegen.');
+ if(start<dayNumber(course.start)||end>dayNumber(course.exam))throw Error('Übungsphase liegt außerhalb des Kurszeitraums.');
+}
 const text=(v,max)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v);
 export function validateCourses(items){
@@ -79,8 +102,19 @@ export function validateCourses(items){
    if(!Number.isInteger(p.days)||p.days<0||p.days>duration)throw Error('Relativer Meilenstein liegt außerhalb des Kurszeitraums.');
    return {...fields,days:p.days};
   });
+  let phases;
+  if(c.phases!==undefined){
+   if(!Array.isArray(c.phases)||c.phases.length>100)throw Error('Maximal 100 Übungsphasen pro Kurs möglich.');
+   const phaseIds=new Set();
+   phases=c.phases.map(p=>{
+    if(!p||!id(p.id)||phaseIds.has(p.id)||!text(p.title,160))throw Error('Ungültige Übungsphase: Bitte eine Beschreibung eingeben.');
+    phaseIds.add(p.id);
+    validatePhaseDates(c,p);
+    return {id:p.id,title:p.title.trim(),start:p.start,end:p.end};
+   });
+  }
   if(c.color!==undefined&&!Object.hasOwn(COURSE_COLORS,c.color))throw Error("Ungültige Kursfarbe.");
-  return {id:c.id,name:c.name.trim(),start:c.start,exam:c.exam,points,...(c.color!==undefined?{color:c.color}:{})};
+  return {id:c.id,name:c.name.trim(),start:c.start,exam:c.exam,points,...(phases!==undefined?{phases}:{}),...(c.color!==undefined?{color:c.color}:{})};
  });
 }
 export function examplePoints(course){

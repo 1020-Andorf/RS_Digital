@@ -272,17 +272,18 @@
         displayedDay=model.localToday();
         const rows=courses().slice().sort((a,b)=>a.exam.localeCompare(b.exam)||a.name.localeCompare(b.name,'de'));
         const edit=canEdit();
-        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('manage','Kurse & Meilensteine bearbeiten'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
+        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('manage','Kurse & Zeitstrahl bearbeiten'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
         if(!rows.length){host.innerHTML=toolbar+'<div class="ac-panel ac-progress-empty"><h2>Noch kein Kurs angelegt</h2>'+ (edit?'<p>Lege einen Kurs mit Ausbildungsbeginn und Prüfungstermin an.</p>':'')+'</div>';return;}
         const countdown=(days,label)=>days===0?label+' heute':days>0?(days===1?'Noch 1 Tag':'Noch '+days+' Tage'):Math.abs(days)+(days===-1?' Tag':' Tage')+' vergangen';
         const number=n=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:1}).format(n);
         const data=rows.map(c=>({c,t:model.timeline(c,displayedDay)}));
         const courseRow=({c,t})=>{
+          const phases=model.phaseSegments(c,displayedDay).map(p=>`<div class="ac-phase" style="--col:${p.col};--span:${p.span};--lane:${p.lane};--phase-left:${p.barLeft}%;--phase-width:${p.barWidth}%" data-active="${p.active}"><div class="ac-phase-label"><strong>${esc(p.title)}</strong><small>${fmtDate(p.start)} – ${fmtDate(p.end)}${p.active?' · Aktuell':''}</small></div><div class="ac-phase-rail" aria-hidden="true"><span></span></div></div>`).join('');
           const groups=model.markerLabels(model.checkpointMarkers(t.points));
           const labelFor=m=>m.points.map(p=>p.title).join(' · ')+' · '+fmtDate(m.date);
           const markers=groups.map(m=>`<span class="ac-timebar-marker" style="--marker:${m.position}%" title="${esc(labelFor(m))}" aria-hidden="true"></span>`).join('');
           const labels=groups.map(m=>`<div class="ac-marker-label" data-marker-position="${m.position}" style="--col:${m.col};--span:${m.span};--lane:${m.lane}"><strong class="ac-marker-date">${fmtDate(m.date)}</strong>${m.points.map(p=>`<span>${esc(p.title)}</span>`).join('')}</div>`).join('');
-          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar"><div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
+          return `<article class="ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar">${phases?'<div class="ac-phase-grid" aria-label="Übungsphasen">'+phases+'</div>':''}<div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
         };
         host.innerHTML=toolbar+`<section class="ac-panel ac-course-overview"><div class="ac-progress-plan-title"><h2>Kursübersicht</h2></div><div class="ac-course-list">${data.map(courseRow).join('')}</div></section><p role="status" id="ac-progress-status"></p>`;
         const connectLabels=()=>{
@@ -306,7 +307,7 @@
         let selected=draft[0]?.id||'',dirty=false,saving=false;
         const colors=[['blue','Blau'],['teal','Türkis'],['purple','Violett'],['red','Rot'],['orange','Orange'],['green','Grün'],['slate','Grau']];
         const dialog=document.createElement('dialog');manager=dialog;dialog.className='ac-course-manager';dialog.setAttribute('aria-labelledby','ac-course-manager-title');
-        dialog.innerHTML='<header class="ac-manager-header"><h2 id="ac-course-manager-title">Kurse &amp; Meilensteine bearbeiten</h2><button class="ac-button ac-button-outline" type="button" data-manager="close" aria-label="Schließen">×</button></header><form novalidate><div class="ac-manager-layout"><aside class="ac-manager-sidebar"></aside><div class="ac-manager-detail"></div></div><footer class="ac-manager-footer"><p role="status" data-manager-status></p><button class="ac-button ac-button-outline" type="button" data-manager="close">Abbrechen</button><button class="ac-button ac-button-primary" type="submit">Änderungen speichern</button></footer></form>';
+        dialog.innerHTML='<header class="ac-manager-header"><h2 id="ac-course-manager-title">Kurse &amp; Zeitstrahl bearbeiten</h2><button class="ac-button ac-button-outline" type="button" data-manager="close" aria-label="Schließen">×</button></header><form novalidate><div class="ac-manager-layout"><aside class="ac-manager-sidebar"></aside><div class="ac-manager-detail"></div></div><footer class="ac-manager-footer"><p role="status" data-manager-status></p><button class="ac-button ac-button-outline" type="button" data-manager="close">Abbrechen</button><button class="ac-button ac-button-primary" type="submit">Änderungen speichern</button></footer></form>';
         document.body.append(dialog);
         const focus=document.activeElement,form=$('form',dialog),side=$('.ac-manager-sidebar',dialog),detail=$('.ac-manager-detail',dialog),status=$('[data-manager-status]',dialog);
         const active=()=>draft.find(c=>c.id===selected);
@@ -319,21 +320,30 @@
         function datePreview(c,p){
           try{if(p.anchor!=='fixed'&&(!Number.isInteger(p.days)||p.days<0))return 'Ungültiger Abstand';const date=model.checkpointDate(c,p);if(model.dayNumber(date)<model.dayNumber(c.start)||model.dayNumber(date)>model.dayNumber(c.exam))return 'Außerhalb des Kurszeitraums';return fmtDate(date);}catch{return '–';}
         }
+        function phasePreview(c,p){
+          try{model.validatePhaseDates(c,p);return (model.dayNumber(p.end)-model.dayNumber(p.start)+1)+' Kalendertage';}
+          catch(e){return e.message;}
+        }
         function renderDetail(){
-          const c=active();if(!c){detail.innerHTML=empty('Lege einen Kurs an, um Meilensteine zu planen.');return;}
+          const c=active();if(!c){detail.innerHTML=empty('Lege einen Kurs an, um Meilensteine und Übungsphasen zu planen.');return;}
           detail.innerHTML=`<div class="ac-manager-fields"><label class="ac-manager-wide">Kursbezeichnung<input type="text" data-course-field="name" value="${esc(c.name)}" maxlength="120" required></label><label>Ausbildungsbeginn<input type="date" data-course-field="start" value="${esc(c.start)}" required></label><label>Prüfungstermin<input type="date" data-course-field="exam" value="${esc(c.exam)}" required></label><label>Balkenfarbe<select data-course-field="color">${colors.map(([v,l])=>option(v,l,c.color||'blue')).join('')}</select></label><div class="ac-manager-color-preview" style="--course-color:${model.courseColor(c)}" aria-hidden="true"></div></div><div class="ac-manager-points-head"><h3>Meilensteine</h3>${action('add-point','＋ Meilenstein')}</div><div class="ac-manager-points">${c.points.map(p=>{
             const fixed=p.anchor==='fixed',unit=p._unit||(p.days%7===0?'weeks':'days'),amount=p._amount??(unit==='weeks'?p.days/7:p.days);
             return `<div class="ac-manager-point" data-point-id="${esc(p.id)}"><label class="ac-manager-wide">Beschreibung<input data-point-field="title" value="${esc(p.title)}" type="text" maxlength="160" required></label><label>Zeitbezug<select data-point-field="anchor">${[['exam','Vor der Prüfung'],['start','Nach Ausbildungsbeginn'],['fixed','Fixes Datum']].map(([v,l])=>option(v,l,p.anchor)).join('')}</select></label>${fixed?`<label>Datum<input type="date" data-point-field="date" value="${esc(p.date||'')}" required></label>`:`<label>Abstand<input type="number" min="0" max="3650" step="1" data-point-field="amount" value="${Number.isFinite(amount)?amount:''}" required></label><label>Einheit<select data-point-field="unit">${option('weeks','Wochen',unit)}${option('days','Tage',unit)}</select></label>`}<div class="ac-manager-preview"><small>Datum am Zeitstrahl</small><strong data-preview>${esc(datePreview(c,p))}</strong></div>${action('remove-point','Entfernen',p.id)}</div>`;
-          }).join('')||empty('Noch keine Meilensteine.')}</div><div class="ac-manager-delete">${action('remove-course','Kurs löschen',c.id)}</div>`;
+          }).join('')||empty('Noch keine Meilensteine.')}</div><div class="ac-manager-points-head"><h3>Übungsphasen</h3>${action('add-phase','＋ Übungsphase')}</div><div class="ac-manager-points">${(c.phases||[]).map(p=>`<div class="ac-manager-point" data-phase-id="${esc(p.id)}"><label class="ac-manager-wide">Beschreibung<input data-phase-field="title" value="${esc(p.title)}" type="text" maxlength="160" required placeholder="z. B. Üben für Zertifizierung an den OST"></label><label>Von<input type="date" data-phase-field="start" value="${esc(p.start)}" required></label><label>Bis<input type="date" data-phase-field="end" value="${esc(p.end)}" required></label><div class="ac-manager-preview"><small data-phase-preview>${esc(phasePreview(c,p))}</small></div>${action('remove-phase','Entfernen',p.id)}</div>`).join('')||empty('Noch keine Übungsphasen.')}</div><div class="ac-manager-delete">${action('remove-course','Kurs löschen',c.id)}</div>`;
         }
         const render=()=>{renderSidebar();renderDetail();};
-        const refreshPreviews=()=>{const c=active();if(!c)return;for(const row of detail.querySelectorAll('[data-point-id]')){const p=c.points.find(x=>x.id===row.dataset.pointId);$('[data-preview]',row).textContent=datePreview(c,p);}};
+        const refreshPreviews=()=>{const c=active();if(!c)return;for(const row of detail.querySelectorAll('[data-point-id]')){const p=c.points.find(x=>x.id===row.dataset.pointId);$('[data-preview]',row).textContent=datePreview(c,p);}for(const row of detail.querySelectorAll('[data-phase-id]')){const p=c.phases.find(x=>x.id===row.dataset.phaseId);$('[data-phase-preview]',row).textContent=phasePreview(c,p);}};
         detail.addEventListener('input',e=>{
           const el=e.target,c=active();if(!c)return;
           if(el.dataset.courseField){
             c[el.dataset.courseField]=el.value;markDirty();refreshPreviews();
             if(el.dataset.courseField==='color'){$('.ac-manager-color-preview',detail).style.setProperty('--course-color',model.courseColor(c));renderSidebar();}
             if(el.dataset.courseField==='name')renderSidebar();
+            return;
+          }
+          if(el.dataset.phaseField){
+            const p=(c.phases||[]).find(x=>x.id===el.closest('[data-phase-id]')?.dataset.phaseId);
+            if(p){p[el.dataset.phaseField]=el.value;markDirty();refreshPreviews();}
             return;
           }
           const row=el.closest('[data-point-id]'),p=c.points.find(x=>x.id===row?.dataset.pointId),key=el.dataset.pointField;if(!p||!key)return;
@@ -357,11 +367,18 @@
           const act=b.dataset.manager,c=active();
           if(act==='close'){await close();return;}
           if(act==='select'){selected=b.dataset.id;render();return;}
-          if(act==='add-course'){const today=model.localToday();const next={id:uid(),name:'',start:today,exam:'',color:colors[draft.length%colors.length][0],points:[]};draft.push(next);selected=next.id;markDirty();render();$('[data-course-field="name"]',detail)?.focus();return;}
+          if(act==='add-course'){const today=model.localToday();const next={id:uid(),name:'',start:today,exam:'',color:colors[draft.length%colors.length][0],points:[],phases:[]};draft.push(next);selected=next.id;markDirty();render();$('[data-course-field="name"]',detail)?.focus();return;}
           if(!c)return;
           if(act==='add-point'){c.points.push({id:uid(),title:'',anchor:'exam',days:14,done:false});markDirty();renderDetail();detail.querySelectorAll('[data-point-field="title"]').item(c.points.length-1)?.focus();return;}
-          if(act==='remove-point'){if(!await window.RSDialog.choice('Diesen Meilenstein entfernen?'))return;c.points=c.points.filter(p=>p.id!==b.dataset.id);}
-          else if(act==='remove-course'){if(!await window.RSDialog.choice('Diesen Kurs samt seinen Meilensteinen löschen?'))return;draft.splice(draft.indexOf(c),1);selected=draft[0]?.id||'';}
+          if(act==='add-phase'){
+            c.phases??=[];
+            const today=model.localToday(),start=c.start&&c.exam&&today>=c.start&&today<=c.exam?today:c.start;
+            c.phases.push({id:uid(),title:'',start,end:start});markDirty();renderDetail();
+            detail.querySelectorAll('[data-phase-field="title"]').item(c.phases.length-1)?.focus();return;
+          }
+          if(act==='remove-phase'){if(!await window.RSDialog.choice('Diese Übungsphase entfernen?'))return;c.phases=c.phases.filter(p=>p.id!==b.dataset.id);}
+          else if(act==='remove-point'){if(!await window.RSDialog.choice('Diesen Meilenstein entfernen?'))return;c.points=c.points.filter(p=>p.id!==b.dataset.id);}
+          else if(act==='remove-course'){if(!await window.RSDialog.choice('Diesen Kurs samt seinen Meilensteinen und Übungsphasen löschen?'))return;draft.splice(draft.indexOf(c),1);selected=draft[0]?.id||'';}
           else return;
           markDirty();render();
         });
@@ -370,7 +387,7 @@
           try{
             for(const c of draft){try{model.validateCourses([c]);}catch(err){selected=c.id;render();throw Error((c.name||'Neuer Kurs')+': '+err.message);}}
             saving=true;const submit=$('button[type="submit"]',dialog);submit.disabled=true;side.inert=true;detail.inert=true;status.textContent='Speichere …';
-            await save(draft);dirty=false;dialog.close();draw();window.RSDialog.notice('Kurse und Meilensteine gespeichert.');
+            await save(draft);dirty=false;dialog.close();draw();window.RSDialog.notice('Kurse, Meilensteine und Übungsphasen gespeichert.');
           }catch(err){status.textContent=err.message;const submit=$('button[type="submit"]',dialog);if(submit)submit.disabled=false;side.inert=false;detail.inert=false;}finally{saving=false;}
         });
         render();dialog.showModal();
