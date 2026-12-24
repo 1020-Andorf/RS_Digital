@@ -29,8 +29,9 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,querySelector:()=>({textContent:""})});return elements.get(id);};
  const location={href:"https://pilot.example/training/remote.html?room=3",origin:"https://pilot.example",search:"?room=3",protocol:"https:"};
  class FakeSocket{constructor(u){assert.equal(u.pathname,"/api/room/3/socket");socket=this;}}
- const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(){},console,
+ const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){},toggle(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(){},console,
  fetch:async(path,opts)=>{requests.push(path);assert.match(path,/^\/api\/room\/3\//);const endpoint=path.split("/").at(-1);try{
+ if(endpoint==="presence")return Response.json({controller:true,count:1});
  if(endpoint==="state")return Response.json(view(s,"control"));
  if(endpoint==="action"){const p=JSON.parse(opts.body);s=apply(s,p,Date.now(),p.type==="load"?builtin(p.caseId).preset:undefined);if(s.phase==="stopped")archives.set(s.runId,structuredClone(s));return Response.json(view(s,"control"));}
  if(endpoint.startsWith("archive?"))return Response.json(archives.get(new URL(path,location.href).searchParams.get("id")));

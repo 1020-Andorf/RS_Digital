@@ -18,7 +18,7 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
@@ -46,12 +46,12 @@ export default {
     }
     if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
     if(["archive-save","archive-clear"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
-    if(action==="action"&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
+    if(["action","presence"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
-    if(!["state","socket","action","archives","archive","archive-save","archive-clear"].includes(action))return err("Nicht gefunden",404);
+    if(!["state","socket","action","archives","archive","archive-save","archive-clear","presence"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
-    h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
+    h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.delete("X-VS-Device");if(room==="3"&&p.role==="control")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
     let body; if(req.method==="POST"){try{
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
@@ -73,6 +73,20 @@ export class TrainingRoom {
   constructor(ctx,env){this.ctx=ctx;this.env=env;this.tail=Promise.resolve();}
   async stored(){let state=await this.ctx.storage.get("snapshot");if(!state){state=initial();await this.ctx.storage.put("snapshot",state);}return state;}
   serial(fn){const run=this.tail.then(fn);this.tail=run.catch(()=>{});return run;}
+  // Session identities are signed by the worker, never provided by the browser.
+  // A short lease survives page navigation and expires when a device disappears.
+  async presence(device,leave=false,now=Date.now()){
+    const current=(await this.ctx.storage.get("instructors"))||{owner:null,devices:[]};
+    const devices=current.devices.filter(d=>d.until>now&&(!leave||d.id!==device));
+    if(!leave){
+      const existing=devices.find(d=>d.id===device);
+      if(existing)existing.until=now+35000;
+      else {if(devices.length>=16)throw Object.assign(Error("Zu viele Ausbilder im Raum"),{status:429});devices.push({id:device,until:now+35000});}
+    }
+    const owner=devices.some(d=>d.id===current.owner)?current.owner:devices[0]?.id||null;
+    await this.ctx.storage.put("instructors",{owner,devices});
+    return {controller:owner===device,count:devices.length};
+  }
   async fetch(req){
     const role=req.headers.get("X-VS-Role"),exp=Number(req.headers.get("X-VS-Expiry")),path=new URL(req.url).pathname;
     if(!ROLES.includes(role)||!Number.isFinite(exp)||exp<=Date.now())return err("Keine Berechtigung",403);
@@ -125,6 +139,15 @@ export class TrainingRoom {
           if(path==="/exam-collect"&&!archive.examFrozen){archive.examFrozen=true;await this.ctx.storage.put("exam-archive:"+examId,archive);}
           return json({runId:archive.runId,scores,contexts:Object.fromEntries(["PO","GO"].map(r=>[r,examReportContext(archive,r)]))});
         }catch(e){return err(e.status?e.message:"Bewertung nicht verfügbar",e.status||400);}
+      }
+      const device=req.headers.get("X-VS-Device");
+      if(path==="/presence"&&role==="control"&&device&&req.method==="POST"){
+        try{const cmd=await parse(req);return json(await this.presence(device,cmd.leave===true));}
+        catch(e){return err(e.message,e.status||400);}
+      }
+      if(device&&["/action","/archive-save","/archive-clear"].includes(path)&&req.method==="POST"){
+        try{if(!(await this.presence(device)).controller)return err("Dieser Raum wird bereits von einem anderen Ausbilder gesteuert.",403);}
+        catch(e){return err(e.message,e.status||400);}
       }
       if(path==="/archives"&&role==="control"){
         const rows=await this.ctx.storage.list({prefix:"archive-meta:"});

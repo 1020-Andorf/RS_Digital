@@ -94,7 +94,15 @@ async function record(id){
 }
 function media(name){return assets.get(name)||"";}
 function showGate(message){const gate=document.getElementById("cloudRemoteGate");if(gate){gate.hidden=false;gate.querySelector("p").textContent=message;}document.body.classList.add("cloud-remote-locked");}
-const ready=api("state").then(s=>{accept(s);document.body.classList.remove("cloud-remote-locked");document.getElementById("cloudRemoteGate").hidden=true;return s;}).catch(e=>{showGate(e.message);throw e;});
+let instructorAccess=null;
+async function renewControl(){
+ if(examId)return;
+ instructorAccess=await api("presence",{});
+ if(!instructorAccess.controller){location.replace("/training/notes.html?room="+room);throw err("Beobachteransicht wird geöffnet",403);}
+ document.body.classList.toggle("cloud-multiple-instructors",instructorAccess.count>1);
+}
+if(!examId&&valid)setInterval(()=>renewControl().catch(()=>{}),8000);
+const ready=Promise.resolve().then(renewControl).then(()=>api("state")).then(s=>{accept(s);document.body.classList.remove("cloud-remote-locked");document.getElementById("cloudRemoteGate").hidden=true;return s;}).catch(e=>{showGate(e.message);throw e;});
 ready.catch(()=>{});
 function emit(){if(review||!source||!snap)return;try{source.onmessage?.({data:JSON.stringify({type:"state",state:legacy()})});}catch(e){console.error("VitaSim render",e);}}
 function connect(){
@@ -111,6 +119,7 @@ window.EventSource=function(path,...args){
   connected=true;emit();const poll=async()=>{if(source?.closed)return;try{const next=await api(connected&&snap?"state?version="+snap.version:"state");if(!next.unchanged)accept(next);connected=true;emit();}catch(e){connected=false;if(e.status===401||e.status===403){showGate(e.message);return;}}setTimeout(poll,1200);};poll();
  }).catch(()=>this.onerror?.());
 };
+async function goNotes(){if(examId)return;try{await renewControl();if(instructorAccess.count===1)location.href="/training/notes.html?room="+room;}catch(e){if(e.status!==403)showGate(e.message);}}
 function command(payload){
  const targetRun=snap?.runId;
  const run=queue.then(async()=>{await ready;if(review)throw err("Debriefing aktiv – Live-Befehl nicht gesendet",409);if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
@@ -241,7 +250,7 @@ window.fetch=async (input,opts={})=>{
  try{return json(await route(u.pathname,(opts.method||"GET").toUpperCase(),opts.body?JSON.parse(opts.body):{},u.searchParams));}
  catch(e){return json({ok:false,error:e.message},e.status||500);}
 };
-window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},examLinked:!!examId,finishExam,savePair:(criterion,PO,GO)=>reviewSave({type:"criticalPair",criterion,patches:{PO,GO}}),saveDiagnosis:(level,comment)=>reviewSave({type:"diagnosis",level,comment}),examReportUrl:role=>url("report-pdf?role="+encodeURIComponent(role)),goLibrary:()=>examId?returnToExam():location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>examId?returnToExam():location.href="/vitasim/?room="+room+"&resume=control"};
+window.VitaRemoteCloud={ready,goNotes,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},examLinked:!!examId,finishExam,savePair:(criterion,PO,GO)=>reviewSave({type:"criticalPair",criterion,patches:{PO,GO}}),saveDiagnosis:(level,comment)=>reviewSave({type:"diagnosis",level,comment}),examReportUrl:role=>url("report-pdf?role="+encodeURIComponent(role)),goLibrary:()=>examId?returnToExam():location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>examId?returnToExam():location.href="/vitasim/?room="+room+"&resume=control"};
 // Timer and interpolation remain in the browser, never a polling request.
 setInterval(()=>{if(review||!snap||!connected||typeof window.replaceRemoteState!=="function")return;
  const s=legacy(),wasRunning=window.VitaSimRemote?.state?.server?.get()?.running;window.replaceRemoteState(s);if(wasRunning!==s.running&&typeof window.render==="function")window.render();

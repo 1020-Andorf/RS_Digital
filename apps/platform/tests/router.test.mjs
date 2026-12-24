@@ -147,7 +147,7 @@ test("Praxisanleiter ist unabhängig öffentlich; alte Links behalten ihre Unter
  assert.equal((await request("/api/wissen/content/skills",{method:"PUT",body:[]})).status,403);
  assert.equal((await request("/praxisanleiter/administration.html")).status,404);
 });
-test("Zwei Steuergeräte teilen Raum, Notizen und Archiv; BLE kann keine Notizen lesen",async()=>{
+test("Steuergerät und Beobachter teilen Raum; zweites Gerät kann nicht steuern",async()=>{
  attempts.clear();
  const a=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
  const b=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
@@ -156,17 +156,21 @@ test("Zwei Steuergeräte teilen Raum, Notizen und Archiv; BLE kann keine Notizen
  assert.equal((await request("/training/notes.html",{cookie:a})).status,200);
  assert.equal((await request("/training/notes.html",{cookie:ble})).status,302);
  const read=async cookie=>(await request("/api/room/3/state",{cookie})).json();
+ await instances.get("room-3").ctx.storage.put("instructors",{owner:null,devices:[]});
+ assert.deepEqual(await (await request("/api/room/3/presence",{cookie:a,body:{}})).json(),{controller:true,count:1});
+ assert.deepEqual(await (await request("/api/room/3/presence",{cookie:b,body:{}})).json(),{controller:false,count:2});
  const initial=await read(a),values={hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35/7.50062,glucose:100};
  const call=async(cookie,body)=>request("/api/room/3/action",{cookie,body});
  const start=await (await call(a,{type:"freeStart",version:initial.version,rhythm:"sinus",values})).json();
  assert.equal((await read(b)).runId,start.runId);
- const note=await call(b,{type:"note",version:start.version,text:"Notiz vom zweiten Tablet"});assert.equal(note.status,200);
- const s=await read(a);assert.equal(s.notes[0].text,"Notiz vom zweiten Tablet");
+ assert.equal((await call(b,{type:"note",version:start.version,text:"Nicht erlaubt"})).status,403);
+ const note=await call(a,{type:"note",version:start.version,text:"Kurzdokumentation vom Steuergerät"});assert.equal(note.status,200);
+ const s=await read(a);assert.equal(s.notes[0].text,"Kurzdokumentation vom Steuergerät");
  assert.equal((await read(ble)).notes,undefined);
  assert.equal((await call(a,{type:"note",version:start.version,text:"Veralteter Stand"})).status,409);
  const end=await call(a,{type:"stop",version:s.version});assert.equal(end.status,200);
  const archive=await (await request("/api/room/3/archive?id="+start.runId,{cookie:b})).json();
- assert.equal(archive.notes[0].text,"Notiz vom zweiten Tablet");
+ assert.equal(archive.notes[0].text,"Kurzdokumentation vom Steuergerät");
 });
 
 test("Ausbildungsfortschritt ist öffentlich lesbar und verwendet die Redaktionsberechtigung zum Schreiben",async()=>{

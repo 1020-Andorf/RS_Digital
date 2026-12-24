@@ -14,7 +14,7 @@ export async function codeOK(env,room,role,code){
   return crypto.subtle.verify("HMAC",k,expected,enc.encode(code));
 }
 export async function issue(env,room,role,now=Date.now()){
-  const msg=b64(enc.encode(JSON.stringify({room,role,exp:now+4*3600*1000,iat:now})));
+  const msg=b64(enc.encode(JSON.stringify({room,role,sid:crypto.randomUUID(),exp:now+4*3600*1000,iat:now})));
   return msg+"."+b64(await crypto.subtle.sign("HMAC",await key(env.SESSION_SECRET),enc.encode(msg)));
 }
 export async function verify(env,token,room,now=Date.now()){

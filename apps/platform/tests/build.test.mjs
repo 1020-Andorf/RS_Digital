@@ -23,7 +23,7 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  const library=readFileSync(join(base,"training/library.html"),"utf8");
  for(const id of ["scenarioTab","examTab","freeSimulation","newCase","archiveToggle","resumeTraining","openNotes","cloudLogout"])assert.match(library,new RegExp('id="'+id+'"'));
  assert.match(readFileSync(join(base,"training/editor.html"),"utf8"),/id="cloudExamExample"/);
- assert.match(readFileSync(join(base,"vitasim/home.js"),"utf8"),/location.replace\("\/training\/library.html\?"/);
+ assert.match(readFileSync(join(base,"vitasim/home.js"),"utf8"),/access.controller\?"library.html":"notes.html"/);
  const remote=readFileSync(join(base,"training/remote.html"),"utf8");
  assert.match(remote,/id="cloudReopenReview"/);
  assert.doesNotMatch(remote,/class="cloud-remote-links"|>Startseite<|rs-nav-mark/);
@@ -76,9 +76,9 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  assert.doesNotMatch(portalTheme,/\.module(?:\.sim|#praxisanleiter) h2/);
  assert.match(academy,/ac-landing-grid/);assert.match(academy,/ac-practice-tiles/);assert.match(academy,/Ausbildungsfortschritt/);assert.match(academy,/ac-course-manager/);assert.match(academy,/Fixes Datum/);assert.doesNotMatch(academy,/Simulationssoftware/);assert.ok(existsSync(join(base,"wissen/training-progress.mjs")));assert.match(academy,/Skilltraining/);assert.match(academy,/practiceArticle/);assert.doesNotMatch(academy,/href="administration.html"/);assert.match(portal,/Digitale RS Prüfung/);assert.match(exam,/Digitale RS Prüfung/);
  const editor=readFileSync(join(base,"training/editor.html"),"utf8");for(const id of ["backToLibrary","packageOpen","jsonOpen","saveCloudCase"])assert.equal((editor.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);assert.match(editor,/class="editor-file-menu"/);
- assert.match(remote,/training\/notes.html/);
- assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/training\/notes.html/);
- assert.match(readFileSync(join(base,"training/notes.html"),"utf8"),/Gemeinsamer Verlauf/);
+ assert.match(remote,/VitaRemoteCloud.goNotes/);
+ assert.match(readFileSync(join(base,"training/free-simulation.html"),"utf8"),/VitaRemoteCloud.goNotes/);
+ assert.match(readFileSync(join(base,"training/notes.html"),"utf8"),/Beobachtungsraster/);
 
  assert.match(readFileSync(join(base,"training/training.css"),"utf8"),/case-tile-grid\{grid-template-columns:repeat\(auto-fill/);
 

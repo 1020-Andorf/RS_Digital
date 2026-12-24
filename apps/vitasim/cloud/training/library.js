@@ -23,7 +23,7 @@ function updateRoom(s){
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
-async function reload(){try{const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("importCase").hidden=!allowed||libraryMode==="free";el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
+async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("importCase").hidden=!allowed||libraryMode==="free";el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
 el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
@@ -39,9 +39,10 @@ el("freeSetupForm").onsubmit=async e=>{
 };
 el("newCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{view:libraryMode});};
 el("importCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{import:"1",view:libraryMode});};
-el("openNotes").onclick=()=>cloud.go("notes.html");
+el("openNotes").onclick=async()=>{if((await cloud.presence()).count===1)cloud.go("notes.html");};
+window.addEventListener("vitasim-presence",e=>{const a=e.detail;if(!a.controller){cloud.go("notes.html");return;}el("openNotes").hidden=a.count!==1;});
 el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");
-el("cloudLogout").onclick=async()=>{try{await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
+el("cloudLogout").onclick=async()=>{try{await cloud.api("presence",{leave:true});await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
 el("archiveToggle").onclick=async()=>{const panel=el("archivePanel");panel.hidden=!panel.hidden;el("archiveToggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)await refreshArchive();};
 async function refreshArchive(){const list=el("archiveList");el("archiveClear").disabled=true;list.textContent="Lade Trainings …";try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);updateRoom(s);list.replaceChildren();el("archiveClear").disabled=!rows.length||["running","paused"].includes(s.phase);if(!rows.length)list.textContent="Keine abgeschlossenen Trainings.";for(const a of rows){const row=document.createElement("li"),label=document.createElement("span"),report=document.createElement("a");label.textContent=new Date(a.archivedAt).toLocaleString("de-AT")+" · "+a.caseName;report.textContent="Dokumentation öffnen";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
  if(s.phase==="stopped"&&!s.freeMode&&a.id===s.runId){const guide=document.createElement("a");guide.textContent="Debriefing";guide.href="/training/remote.html?"+new URLSearchParams({room:cloud.room,review:a.id});actions.append(guide);}

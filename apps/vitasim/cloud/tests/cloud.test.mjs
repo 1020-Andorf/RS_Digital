@@ -24,6 +24,7 @@ test("Parameterfreigabe und Trennung vertraulicher Ausbilderdaten",()=>{
 const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2","3"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
 env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},delete:async keys=>keys.forEach(k=>m.delete(k)),list:async({prefix,limit=Infinity})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).slice(0,limit).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
+test.beforeEach(async()=>{const r=instances.get("room-3");if(r)await r.ctx.storage.delete(["instructors"]);});
 const host="https://pilot.example";
 const req=(room,path,{method="GET",token,body,origin=host,headers={}}={})=>worker.fetch(new Request(host+"/api/room/"+room+"/"+path,{method,headers:{Origin:origin,...headers,...(token?{Cookie:"vs_cloud_room_"+room+"="+token}:{}),...(body?{"Content-Type":"application/json"}:{})},body:body?JSON.stringify(body):undefined}),env);
 test("Signatur, Ablauf und Raumgrenze",async()=>{
@@ -236,4 +237,19 @@ test("Prüfungsräume sperren PIN-Steuerung und alte Control-Tokens, BLE bleibt 
  }
  const token=await issue(env,"3","control");
  assert.equal((await req("3","cases",{token})).status,200);
+});
+
+test("Ein Steuergerät, weitere Ausbilder beobachten; Raumwechsel und Lease",async()=>{
+ const a=await issue(env,"3","control"),b=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
+ const presence=(token,body={})=>req("3","presence",{token,method:"POST",body});
+ assert.deepEqual(await (await presence(a)).json(),{controller:true,count:1});
+ assert.deepEqual(await (await presence(b)).json(),{controller:false,count:2});
+ assert.equal((await presence(monitor)).status,403);
+ const s=await (await req("3","state",{token:b})).json();
+ assert.equal((await req("3","action",{token:b,method:"POST",body:{type:"stop",version:s.version}})).status,403);
+ assert.deepEqual(await (await presence(a)).json(),{controller:true,count:2});
+ await presence(a,{leave:true});
+ assert.deepEqual(await (await presence(b)).json(),{controller:true,count:1});
+ const room=instances.get("room-3");
+ assert.deepEqual(await room.presence("test-lease",false,Date.now()+36000),{controller:true,count:1});
 });

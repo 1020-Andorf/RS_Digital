@@ -85,13 +85,16 @@ test("Original-Remote wird aus VitaSim erzeugt und alle lokalen Skripte und Styl
 test("Pi-Vorschau startet genau einmal mit gewählter Variante, Zweck und Rollen",async()=>{
  const root=new URL("../public/training/",import.meta.url);
  const calls=[],go=[],nodes=new Map();
- const node=()=>({value:"",textContent:"",innerHTML:"",classList:{add(){},remove(){},toggle(){}},style:{},setAttribute(){},addEventListener(){},focus(){}});
- const doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
+ const node=()=>({value:"",textContent:"",innerHTML:"",children:[],classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},setAttribute(){},addEventListener(){},focus(){},append(...a){this.children.push(...a);},insertBefore(a){this.children.push(a);},replaceChildren(...a){this.children=a;}});
+ const doc={createElement:node,getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
  const p={...CASES.normal,id:"normal",name:"Testfall",scene:"Test",introImages:["one.png","two.png"],variants:[{name:"Variante"}]};
  const ctx=createContext({document:doc,window:{confirm:()=>true,scrollTo(){}},esc:s=>String(s??""),status(){},cloud:{api:async(endpoint,cmd)=>{calls.push([endpoint,cmd]);if(endpoint.startsWith("case?"))return{preset:p,images:[{name:"one.png",data:"data:image/png;base64,aa"},{name:"two.png",data:"data:image/png;base64,bb"}]};if(endpoint==="state")return{phase:"idle",version:7};return{phase:"running"};},go:(...a)=>go.push(a)}});
  for(const f of ["case-start-ui.js","case-start.js"])runInContext(readFileSync(new URL(f,root),"utf8"),ctx);
  await runInContext('openCaseStartPreview("normal")',ctx);
  assert.equal(calls.length,1);assert.match(doc.getElementById("caseStartBody").innerHTML,/Ausbilder-Cockpit/);
+ assert.equal(doc.getElementById("caseStartRemote").disabled,false);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.equal(runInContext("caseStartStep",ctx),1);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.equal(runInContext("caseStartStep",ctx),2);
  assert.equal(doc.getElementById("caseStartRemote").disabled,true);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);
  runInContext("caseStartNext()",ctx);
@@ -116,11 +119,12 @@ test("Fallbibliothek trennt Prüfungsbeispiele und Szenarien exklusiv",()=>{
  runInContext('difficultyFilter.value="";render()',ctx);runInContext('cases[0].rsExamExample=false;render()',ctx);assert.match(grid.innerHTML,/Freigegebener Fall/);runInContext('libraryMode="exam";render()',ctx);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);
 });
 
-test("Raumanmeldung führt unmittelbar zur Bibliothek",async()=>{
+test("Raumanmeldung führt zur Steuerung oder Beobachtung",async()=>{
  const src=readFileSync(new URL("../training/home.js",import.meta.url),"utf8");
  const nodes=new Map(["room","cloudLoginForm","code","loginMessage"].map(id=>[id,{value:id==="code"?"123456":""}]));
- const calls=[],go=[];
- const ctx=createContext({document:{getElementById:id=>nodes.get(id)},location:{search:"",replace:x=>go.push(x)},URLSearchParams,sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>{calls.push(url);return{ok:true,json:async()=>({audience:"control"})};}});
+ const calls=[],go=[];let controller=true;
+ const ctx=createContext({document:{getElementById:id=>nodes.get(id)},location:{search:"",replace:x=>go.push(x)},URLSearchParams,sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>{calls.push(url);return{ok:true,json:async()=>({audience:"control",controller,count:controller?1:2})};}});
  runInContext(src,ctx);await nodes.get("cloudLoginForm").onsubmit({preventDefault(){},submitter:{disabled:false}});
- assert.deepEqual(calls,["/api/room/3/login","/api/room/3/state"]);assert.deepEqual(go,["/training/library.html?room=3"]);
+ assert.deepEqual(calls,["/api/room/3/login","/api/room/3/state","/api/room/3/presence"]);assert.deepEqual(go,["/training/library.html?room=3"]);
+ controller=false;await nodes.get("cloudLoginForm").onsubmit({preventDefault(){},submitter:{disabled:false}});assert.equal(go[1],"/training/notes.html?room=3");
 });

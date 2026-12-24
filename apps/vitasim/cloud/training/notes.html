@@ -1,9 +1,13 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notizansicht | RS-Ausbildung</title><link rel="stylesheet" href="/training/notes.css"></head>
 <body><main class="notes-shell">
-<header class="notes-head"><div><p id="notesRoom"></p><h1>Notizansicht</h1></div><div class="notes-actions"><button type="button" id="notesBack">Fallbibliothek</button><button type="button" id="notesControl" disabled>Zur Steuerung</button></div></header>
+<header class="notes-head"><div><p id="notesRoom">OST Übungsraum</p><h1>Beobachtungen</h1></div><div class="notes-actions"><button type="button" id="notesControl" hidden>Zur Steuerung</button><button type="button" id="notesLogout">Raum verlassen</button></div></header>
 <section class="notes-status"><div><strong id="notesCase">Trainingsraum wird geladen …</strong><p id="notesStatus" role="status">Verbindung wird aufgebaut …</p></div><span id="notesClock"></span></section>
-<div class="notes-grid">
-<section class="notes-card"><h2>Notiz hinzufügen</h2><form id="notesForm"><label for="notesText">Beobachtung</label><textarea id="notesText" maxlength="500" rows="7" required placeholder="Beobachtung zum laufenden Training …"></textarea><div class="notes-actions"><button id="notesClear" type="button">Leeren</button><button id="notesSubmit" type="submit" disabled>Notiz speichern</button></div><p id="notesError" role="alert"></p></form></section>
-<section class="notes-card"><h2>Gemeinsamer Verlauf</h2><ol id="notesTimeline" class="notes-timeline"></ol><p id="notesEmpty">Noch keine Einträge.</p></section>
-</div></main><script src="/training/shared.js"></script><script src="/training/notes.js"></script></body></html>
+<p id="notesError" role="alert"></p>
+<section class="notes-card" id="notesWaiting"><h2>Warten auf das nächste Szenario</h2><p>Die Dokumentationsansicht öffnet sich automatisch, sobald ein Ausbilder den Fall startet.</p></section>
+<section id="notesLive" hidden>
+<div class="notes-vitals" id="notesVitals" aria-label="Aktuelle Vitalparameter"></div>
+<div class="notes-card"><h2>Beobachtungsraster</h2><p class="notes-hint">Durchgeführt oder auffällig markieren und bei Bedarf ergänzen. Die Beobachtungen bleiben auf diesem Gerät.</p><div id="notesChecklist"></div><label for="notesText">Weitere Beobachtungen</label><textarea id="notesText" maxlength="4000" rows="4" placeholder="Freie Notizen …"></textarea></div>
+</section>
+<section class="notes-card" id="notesSummary" hidden><h2>Zusammenfassung</h2><p id="notesSummaryCase"></p><div id="notesSummaryRows"></div><div class="notes-actions"><button type="button" id="notesPrint">Drucken / PDF</button><button type="button" id="notesDone">Fertig</button></div></section>
+</main><script src="/training/shared.js"></script><script src="/training/notes.js"></script></body></html>

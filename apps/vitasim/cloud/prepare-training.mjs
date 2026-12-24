@@ -61,6 +61,7 @@ previewUI=previewUI.replace('src="/case-images/${encodeURIComponent(img)}"','src
  .replace('${caseStartAnam(p)}','${caseStartAnam(p)}${caseStartExtra(p)}')
  .replace('<option>freies Üben</option>','<option>Freies Üben</option>');
 const preflight=originalPart(readFileSync(join(source,"js/pages/remote.js"),"utf8"),"function checkRemoteCaseBeforeStart","async function startSelectedCase");
+previewUI=previewUI.replace("function renderCaseStartPreview(","function renderCaseStartPreviewOriginal(");
 writeFileSync(join(out,"case-start-ui.js"),previewUI+preflight);
 
 let editor=readFileSync(join(source,"offline-falleditor.html"),"utf8").replace(/<title>[^<]*<\/title>/,"<title>Falleditor | RS-Ausbildung</title>");
@@ -153,13 +154,13 @@ remote=remote.replace('</head>',`<style>
 body.cloud-idle .remote-patient-controls{display:none!important}
 .training-ui .live-evaluation{display:none!important}
 #cloudReopenReview[hidden]{display:none!important}
-.exam-linked .cloud-training-notes,.exam-linked #guidedSkip,.exam-linked #guidedSummarySkip{display:none!important}
+.cloud-multiple-instructors .cloud-training-notes,.exam-linked .cloud-training-notes,.exam-linked #guidedSkip,.exam-linked #guidedSummarySkip{display:none!important}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
 </style></head>`);
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
 remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigateRemoteAway\(event,'\/'\)">[\s\S]*?<\/a>/,'<button class="cockpit-link" type="button" id="cloudReopenReview" hidden>Debriefing öffnen</button>').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
-remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
+remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
 writeFileSync(join(out,"remote.html"),remote);
 let page=readFileSync(join(source,"js/pages/remote.js"),"utf8").replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
@@ -297,7 +298,7 @@ free=free.replace(/<script src="\/(?:js\/core\/device-client)\.js"><\/script>/g,
 free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 free=free.replace(/<button class="cockpit-link" type="button" onclick="leaveFreeSimulation\('\/'\)">[\s\S]*?<\/button>/,'').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
-free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList,#freeObservationRows{display:none!important}.doc-columns{grid-template-columns:1fr!important}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
+free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList,#freeObservationRows{display:none!important}.doc-columns{grid-template-columns:1fr!important}.cloud-multiple-instructors .cloud-training-notes{display:none!important}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
 function fchange(old,next){if(!free.includes(old))throw Error("Freie Simulation geändert: "+old.slice(0,70));free=free.replace(old,next);}
 fchange("async function startFree(){try{const o=await post('/api/free-simulation/start');","async function startFree(result=null){try{const o=result||await post('/api/free-simulation/start');");
 fchange("await startFree();\n}\ninitDocumentation();configureFreeStart();","await startFree(result);\n}\ninitDocumentation();configureFreeStart();");
@@ -330,7 +331,7 @@ setInterval(()=>{if(!VitaRemoteCloud.connected())return;try{const s=VitaRemoteCl
 let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||freeSubModalActionId)return;const s=VitaRemoteCloud.session(),sig=JSON.stringify(s.criticalAssessments);if(sig!==freeAssessmentSig){freeAssessmentSig=sig;assessmentSession=s;renderAssessments();renderDocSummary();}},700);
 </script></body>`);
 if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
-free=free.replace('<span>Fallbibliothek</span></button>',`<span>Fallbibliothek</span></button><button class="cockpit-link" type="button" onclick="location.href='/training/notes.html?room='+VitaRemoteCloud.room">Notizansicht</button>`);
+free=free.replace('<span>Fallbibliothek</span></button>',`<span>Fallbibliothek</span></button><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
 writeFileSync(join(out,"free-simulation.html"),free);
 let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");

@@ -144,3 +144,4 @@
 .case-tile-grid:not(.can-edit-cases) .case-tile{grid-template-rows:48px 26px 34px 44px}
 .case-tile-grid:not(.can-edit-cases) .case-tile-actions{grid-template-rows:44px;height:44px}
 @media(max-width:800px){.workspace-tiles:not(.can-edit-cases){grid-template-columns:repeat(2,minmax(0,1fr))}}
+.case-start-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:18px}.case-start-steps span{font-size:13px;font-weight:650;border-radius:8px;background:#edf3f7;color:#526c7c;padding:10px;text-align:center}.case-start-steps [aria-current=step]{background:#dcebf1;color:#15445e;box-shadow:inset 0 -3px #18748a}.case-start-stage[hidden]{display:none!important}.case-start-stage h3{margin:0 0 12px;color:#143a53}.case-start-stage-note{margin:0 0 15px;color:#526c7c;font-size:14px}.case-start-stage .trainer-anam-controls{margin-top:8px}@media(max-width:600px){.case-start-steps span{font-size:11px;padding:7px 4px}}
