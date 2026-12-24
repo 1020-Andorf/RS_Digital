@@ -70,7 +70,7 @@ async function enter(){
  const state=await api("state");if(state.audience!==role)throw Error("Falsche Rolle – bitte anmelden.");
  if(role==="control"){const cases=await api("cases");$("cases").replaceChildren(...cases.map(c=>new Option(c.name,c.id)));await trainingPanel.load();}
  $("controller").hidden=role!=="control";$("monitor").hidden=role!=="monitor";
- msg("roomLabel","Trainingsraum "+room+" · "+(role==="control"?"Ausbilder":"Monitor"));
+ msg("roomLabel",({"1":"RS Prüfung - Intern","2":"RS Prüfung - Trauma","3":"OST Übungsraum"}[room]||room)+" · "+(role==="control"?"Ausbilder":"Monitor"));
  $("workspace").hidden=false;$("login").hidden=true;accept(state);epoch++;retry=0;connect();
 }
 $("loginForm").onsubmit=async e=>{
@@ -85,5 +85,5 @@ $("transitionForm").onsubmit=e=>{e.preventDefault();command({type:"transition",k
 $("noteForm").onsubmit=async e=>{e.preventDefault();const n=$("note");await command({type:"note",text:n.value});if(!$("message").textContent)n.value="";};
 makeViews();setInterval(tick,250);
 const params=new URLSearchParams(location.search);
-if(params.get("resume")==="control"&&["1","2"].includes(params.get("room"))){room=params.get("room");role="control";$("room").value=room;enter().catch(e=>msg("loginMessage",e.message));}
+if(params.get("resume")==="control"&&["1","2","3"].includes(params.get("room"))){room=params.get("room");role="control";$("room").value=room;enter().catch(e=>msg("loginMessage",e.message));}
 

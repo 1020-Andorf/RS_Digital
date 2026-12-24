@@ -17,7 +17,7 @@ function setLibraryMode(mode){
 }
 function updateRoom(s){
  if(roomState&&(s.version<roomState.version||s.version===roomState.version&&s.at<roomState.at))return;
- roomState=s;try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent="Raum "+cloud.room;const active=["running","paused"].includes(s.phase);
+ roomState=s;try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent=cloud.roomName;const active=["running","paused"].includes(s.phase);
  el("activeTraining").hidden=!active;
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
@@ -58,7 +58,7 @@ async function openDelete(id){
  try{await cloud.api("case-delete",{id,expectedRevision:p.revision});await reload();}catch(e){status(e.message);}
 }
 function watchRoom(){
- if(libraryClosed||!["1","2"].includes(cloud.room))return;
+ if(libraryClosed||cloud.room!=="3")return;
  const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
  librarySocket=new WebSocket(url);librarySocket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"&&m.data.audience==="control"){libraryRetry=0;updateRoom(m.data);}}catch{}};
  librarySocket.onclose=()=>{if(!libraryClosed)reconnectTimer=setTimeout(watchRoom,Math.min(15000,1000*2**libraryRetry++));};

@@ -2,15 +2,20 @@
    authenticated, versioned cloud commands. Local reads use the WebSocket snapshot. */
 (()=>{
 "use strict";
-const room=new URLSearchParams(location.search).get("room"),valid=["1","2"].includes(room);
+const room=new URLSearchParams(location.search).get("room");
 const nativeFetch=window.fetch.bind(window),NativeSocket=window.WebSocket;
 const nativeEventSource=window.EventSource;
 const params=new URLSearchParams(location.search),examId=params.get("exam"),examSession=params.get("session");
+const valid=examId?["1","2"].includes(room):room==="3";
 const examBase=examId?"/api/sessions/"+encodeURIComponent(examSession||"")+"/stations/"+room+"/simulation/":null;
 const url=path=>examBase?examBase+"remote/"+encodeURIComponent(examId)+"/"+path:"/api/room/"+room+"/"+path;
-if(examId)document.addEventListener("DOMContentLoaded",()=>{
- document.body.classList.add("exam-linked");
- const back=document.querySelector(".remote-top-links a");if(back)back.textContent="Zur digitalen Prüfung";
+const roomName=({"1":"RS Prüfung - Intern","2":"RS Prüfung - Trauma","3":"OST Übungsraum"})[room]||"";
+document.addEventListener?.("DOMContentLoaded",()=>{
+ if(roomName)document.title=roomName+" | VitaSim";
+ if(examId){
+  document.body.classList.add("exam-linked");
+  const back=document.querySelector(".remote-top-links a");if(back)back.textContent="Zur digitalen Prüfung";
+ }
 });
 const examReturn=()=>"/pruefung/?session="+encodeURIComponent(examSession||"")+"&station="+room;
 async function finishExam(){

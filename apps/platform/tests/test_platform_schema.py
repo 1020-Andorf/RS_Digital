@@ -28,6 +28,11 @@ class PlatformSchema(unittest.TestCase):
         self.assertEqual(db.execute(sql,("1",2)).fetchone(),(1,))
         self.assertEqual(db.execute(sql,("2",2)).fetchone(),(1,))
         self.assertEqual(db.execute("SELECT COUNT(*) FROM platform_pin_attempts").fetchone(),(2,))
+        db.executescript((root / "0019_platform_third_room.sql").read_text(encoding="utf-8"))
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM platform_pin_attempts").fetchone(),(2,))
+        self.assertEqual(db.execute(sql, ("3",2)).fetchone(),(1,))
+        with self.assertRaises(sqlite3.IntegrityError):
+            db.execute(sql,("4",2))
 
 if __name__ == "__main__":
     unittest.main()

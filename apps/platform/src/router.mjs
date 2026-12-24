@@ -2,7 +2,7 @@
 const json=(data,status=200,headers={})=>{const h=new Headers(headers);h.set("Content-Type","application/json; charset=utf-8");h.set("Cache-Control","no-store");h.set("X-Content-Type-Options","nosniff");return new Response(JSON.stringify(data),{status,headers:h});};
 const error=(message,status)=>json({error:message},status);
 const fail=(message,status)=>{throw Object.assign(Error(message),{status})};
-const validRoom=r=>r==="1"||r==="2";
+const validRoom=r=>["1","2","3"].includes(r);
 const safeEmail=s=>typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const ownOrigin=req=>req.headers.get("Origin")===new URL(req.url).origin;
 function ensureOrigin(req){if(!["GET","HEAD","OPTIONS"].includes(req.method)&&!ownOrigin(req))fail("Ursprung nicht erlaubt",403);}
@@ -74,6 +74,7 @@ async function roomLogin(req,env,room){
  if(b.role==="ble"){if(typeof b.code!=="string"||b.code.length<32||b.code.length>256)return error("BLE-Zugangscode ungültig",401);
   const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
   return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"ble",code:b.code})}));}
+ if(room!=="3")return error("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
  const secret=env["ROOM"+room+"_CONTROL"],pin=env.VITASIM_PIN;
  if(typeof secret!=="string"||secret.length<32||typeof pin!=="string"||!/^\d{6,8}$/.test(pin)||!env.VITASIM||!env.DB)fail("VitaSim-Zugang noch nicht eingerichtet",503);
  if(typeof b.code!=="string"||!/^\d{6,8}$/.test(b.code))return error("Bitte 6 bis 8 Ziffern eingeben",400);
@@ -149,7 +150,7 @@ export function createRouter({identity,exam,knowledge}){
    if(p==="/praxisanleiter"||p==="/wissen/praxisanleiter.html")return redirect("/praxisanleiter/"+u.search);
    if(p==="/praxisanleiter/"||p==="/praxisanleiter/index.html")return secureAsset(await env.ASSETS.fetch(pathRequest(req,"/praxisanleiter/index.html")));
    if(p==="/pruefung")return redirect("/pruefung/");
-   const r=p.match(/^\/api\/room\/([12])\/([a-z-]+)$/);
+   const r=p.match(/^\/api\/room\/([123])\/([a-z-]+)$/);
    if(r){
     if(!env.VITASIM)return error("VitaSim-Raumspeicher fehlt",503);
     if(r[2]==="login"){if(req.method!=="POST")return error("Methode nicht erlaubt",405);return await roomLogin(req,env,r[1]);}
@@ -161,7 +162,7 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/vitasim/")||p.startsWith("/training/")){
     const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
-    if(!loginAssets.includes(p)&&!await validTicket(req,env,"1")&&!await validTicket(req,env,"2")&&!(await optionalAccount(req,env,identity))?.pruefung)return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
+    if(!loginAssets.includes(p)&&!await validTicket(req,env,"3")&&!(await optionalAccount(req,env,identity))?.pruefung)return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));
    }
    if(p.startsWith("/api/wissen/")){

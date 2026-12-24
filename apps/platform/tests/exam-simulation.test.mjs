@@ -58,6 +58,13 @@ test("VitaSim pairing: category, identity, room isolation, retry, scores, PDF an
  assert.equal((await call(2,"start",{po:"b",go:"a",caseId:"trauma"})).status,409);
  select(2,["c","d"]);await ok(call(2,"start",{po:"c",go:"d",caseId:"trauma"}));
  const e2=db.prepare("SELECT * FROM exam_simulations WHERE station=2").get();
+ assert.equal((await call(3,"cases")).status,400);
+ assert.equal((await call(3,"start",{po:"a",go:"b",caseId:"intern"})).status,400);
+ const training=await ok(direct("room-3","state"));
+ const liveTraining=await ok(direct("room-3","action",{type:"startCase",version:training.version,caseId:"ordinary",purpose:"Übungsabend",participants:[],preset:{...builtin("normal").preset,id:"ordinary",name:"ordinary"}}));
+ assert.equal(liveTraining.phase,"running");
+ assert.equal(stores.get("room-1").get("snapshot").examId,e.id);
+ assert.equal(stores.get("room-2").get("snapshot").examId,e2.id);
  assert.equal((await call(1,"remote",undefined,e2.id,"state")).status,404);
  let state=await ok(call(1,"remote",undefined,e.id,"state"));
  const action=async(type,extra={})=>state=await ok(call(1,"remote",{type,version:state.version,...extra},e.id,"action"));
@@ -86,6 +93,8 @@ test("VitaSim pairing: category, identity, room isolation, retry, scores, PDF an
  assert.equal(stores.get("room-1").get("snapshot").examId,undefined);
  assert.equal(stores.get("room-1").has("exam-archive:"+e.id),false);
  assert.equal(stores.get("room-2").get("snapshot").examId,e2.id);
+ assert.equal(stores.get("room-3").get("snapshot").runId,liveTraining.runId);
+ assert.equal(stores.get("room-3").get("snapshot").phase,"running");
  await ok(call(2,"cancel",{confirm:true},e2.id));
  select(2,["a","b"]);
  const slots=await ok(getSlots(env,u,"s",2));assert.deepEqual(slots.slots.map(x=>[x.attempt_id,x.previous_role]),[["a","patient"],["b","equipment"]]);

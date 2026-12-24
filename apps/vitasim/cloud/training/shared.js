@@ -1,6 +1,6 @@
 (()=>{"use strict";
  const room=new URLSearchParams(location.search).get("room");
- const valid=["1","2"].includes(room);
+ const valid=room==="3";
  async function api(endpoint,data){
   if(!valid)throw Error("Trainingsraum fehlt. Bitte zuerst als Ausbilder anmelden.");
   const r=await fetch("/api/room/"+room+"/"+endpoint,{method:data===undefined?"GET":"POST",headers:data===undefined?{}:{"Content-Type":"application/json"},body:data===undefined?undefined:JSON.stringify(data),cache:"no-store"});
@@ -9,6 +9,6 @@
  function go(path,params={}){location.href="/training/"+path+"?"+new URLSearchParams({room,...params});}
  const home=()=>location.href="/vitasim/?room="+encodeURIComponent(room)+"&resume=control";
  async function authorize(){await api("cases");return true;}
- window.VitaCloud={room,api,go,home,authorize};
+ window.VitaCloud={room,roomName:"OST Übungsraum",api,go,home,authorize};
  if(valid)document.querySelectorAll?.('a[href="/"]:not(.rs-platform-nav a)').forEach(a=>a.href="/vitasim/?room="+room+"&resume=control");
 })();

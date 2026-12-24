@@ -133,6 +133,7 @@ export async function simulationApi(req,env,u,session,station,action,id,remote){
  if(!env.ROOMS)bad("VitaSim nicht verfügbar",503);
  if(!practice(u))bad("Keine Praxisberechtigung",403);
  station=Number(station);
+ if(![1,2].includes(station))bad("Kein Prüfungsraum",400);
  const method=req.method,url=new URL(req.url);
  const body=async()=>{const t=await req.text();if(t.length>20000)bad("Anfrage zu groß",413);try{return JSON.parse(t);}catch{bad("Ungültiges JSON",400);}};
  if(action==="cases"&&method==="GET"){

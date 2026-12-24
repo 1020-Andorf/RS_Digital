@@ -110,5 +110,5 @@ test("Raumanmeldung führt unmittelbar zur Bibliothek",async()=>{
  const calls=[],go=[];
  const ctx=createContext({document:{getElementById:id=>nodes.get(id)},location:{search:"",replace:x=>go.push(x)},URLSearchParams,sessionStorage:{getItem:()=>null,setItem(){}},fetch:async(url)=>{calls.push(url);return{ok:true,json:async()=>({audience:"control"})};}});
  runInContext(src,ctx);await nodes.get("cloudLoginForm").onsubmit({preventDefault(){},submitter:{disabled:false}});
- assert.deepEqual(calls,["/api/room/1/login","/api/room/1/state"]);assert.deepEqual(go,["/training/library.html?room=1"]);
+ assert.deepEqual(calls,["/api/room/3/login","/api/room/3/state"]);assert.deepEqual(go,["/training/library.html?room=3"]);
 });

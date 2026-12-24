@@ -66,7 +66,7 @@ Prüfung: Ein aktives Konto in app_users und eine zugelassene Access-E-Mail-Adre
 
 ## Praxisanleiter und Mehrgeräte-Training
 Praxisanleiter ist unter /praxisanleiter/ öffentlich, nutzt dieselbe Wissens-D1 und dieselbe Redaktion; alte /wissen/praxisanleiter.html-Links leiten mit Unterseitenparameter weiter. Übungschecklisten und guide bleiben in ihren bisherigen Sammlungen; Skilltraining nutzt skills, Ausbildungsliteratur wird aus vorhandenen Artikeln nach Themen gefiltert.
-Im Windows-Raum-PC apps/vitasim/START-CONNECTOR-WINDOWS.bat (Cloud-Weiterleitung) oder apps/vitasim/START-CONNECTOR-GUI-WINDOWS.bat starten (zentrale HTTPS-Origin, Raum 1/2, dessen langer BLE-Code, lokale Geräte auswählen). Das Tablet meldet sich mit dem kurzen Zahlencode im selben Raum an. Mehrere Steuergeräte empfangen denselben Raumzustand; die Notizansicht speichert freie Texte zentral und zeigt Maßnahmen und Notizen live. Sie ist eine Ansicht für den Ausbilder-Zugang, keine neue Berechtigungsrolle oder exklusive Steuerungsübergabe. Das bisherige persönliche Beobachtungsraster bleibt lokal; alle tatsächlich gespeicherten Cloud-Notizen landen im Archiv. PC und Tablet brauchen Internet; die BLE-Geräte müssen in Reichweite des PC sein. Der bestehende Connector hat eine 4-Stunden-Sitzungsgrenze. Live-Abnahme mit echter Hardware weiterhin erforderlich.
+Im Windows-Raum-PC apps/vitasim/START-CONNECTOR-WINDOWS.bat (Cloud-Weiterleitung) oder apps/vitasim/START-CONNECTOR-GUI-WINDOWS.bat starten (zentrale HTTPS-Origin, Raum 1/2/3, dessen langer BLE-Code, lokale Geräte auswählen). Das Tablet öffnet die digitale Prüfung in Raum 1/2 oder meldet sich mit dem kurzen Zahlencode im OST Übungsraum (Raum 3) an. Mehrere Steuergeräte empfangen denselben Raumzustand; die Notizansicht speichert freie Texte zentral und zeigt Maßnahmen und Notizen live. Sie ist eine Ansicht für den Ausbilder-Zugang, keine neue Berechtigungsrolle oder exklusive Steuerungsübergabe. Das bisherige persönliche Beobachtungsraster bleibt lokal; alle tatsächlich gespeicherten Cloud-Notizen landen im Archiv. PC und Tablet brauchen Internet; die BLE-Geräte müssen in Reichweite des PC sein. Der bestehende Connector hat eine 4-Stunden-Sitzungsgrenze. Live-Abnahme mit echter Hardware weiterhin erforderlich.
 
 ## Zentrale Plattformverwaltung
 Der Navigationspunkt Verwaltung (`/verwaltung/`) ist nur für aktive, dauerhafte Administratoren aus `app_users` verfügbar. Die bestehende Benutzerverwaltung (Anlegen, Kürzel, Sperren/Aktivieren, dauerhafte Administratorrechte, Löschen) befindet sich dort statt in der Digitalen RS Prüfung. Die bestehenden Benutzer-APIs und ihre Audit-/Schutzlogik bleiben erhalten; die Prüfung benutzt weiterhin die Benutzerliste für ihre terminbezogenen Zuteilungen. Cloudflare Access bleibt manuell: Nach dem Anlegen die E-Mail-Adresse in der bestehenden Allow-Policy für /login ergänzen. Redaktionsfreigaben in platform_members bleiben separat und unverändert. Kein neuer Worker, kein neuer Identity Provider, keine D1-Migration.
@@ -74,7 +74,7 @@ Der Navigationspunkt Verwaltung (`/verwaltung/`) ist nur für aktive, dauerhafte
 ### Windows-EXE für das Cloud-BLE-Gateway
 Der Workflow **BLE Connector – Windows EXE** baut nach Änderungen am Connector auf Windows x64 die eigenständige Anwendung und prüft ihren Start. In GitHub unter Actions den erfolgreichen Lauf öffnen, das Artefakt `RS-Ausbildung-BLE-Connector-Windows-x64` herunterladen, ZIP entpacken und `RS-Ausbildung-BLE-Connector.exe` starten. Auf dem Raum-PC sind weder Python noch pip erforderlich. Bluetooth LE, Internet und Windows 10/11 x64 sind weiterhin nötig. Die EXE ist nicht digital signiert; Windows kann deshalb eine Warnung anzeigen. Nur eigene vertrauenswürdige Builds verwenden. Der Quellcode und die bisherigen BAT-Dateien bleiben als Entwicklungs-/Fallback-Variante erhalten.
 
-Zentrale HTTPS-Adresse und Raum wählen, langen BLE-Zugangscode des Raums eingeben (`ROOM1_BLE` bzw. `ROOM2_BLE`), Geräte suchen, passende Geräte anklicken und verbinden. Server, Raum und Geräteauswahl werden lokal je Server/Raum gemerkt. Optional speichert der Windows-Anmeldeinformationsmanager den Code pro Server/Raum; „Code vergessen“ entfernt ihn für diese Kombination. Keine Zugangsdaten in GitHub oder die EXE einbauen. Bei Verbindungsabbruch versucht die Anwendung innerhalb derselben vierstündigen Berechtigung erneut zu verbinden. Nach Ablauf muss bewusst neu verbunden werden. Der Raum-PC muss eingeschaltet bleiben; Tablet und PC brauchen Internet. Keine automatische Hardware-Auswahl nach Namen und kein Autostart. Echte BLE-Geräte müssen vor dem produktiven Training geprüft werden.
+Zentrale HTTPS-Adresse und Raum wählen, langen BLE-Zugangscode des Raums eingeben (`ROOM1_BLE`, `ROOM2_BLE` bzw. `ROOM3_BLE`), Geräte suchen, passende Geräte anklicken und verbinden. Server, Raum und Geräteauswahl werden lokal je Server/Raum gemerkt. Optional speichert der Windows-Anmeldeinformationsmanager den Code pro Server/Raum; „Code vergessen“ entfernt ihn für diese Kombination. Keine Zugangsdaten in GitHub oder die EXE einbauen. Bei Verbindungsabbruch versucht die Anwendung innerhalb derselben vierstündigen Berechtigung erneut zu verbinden. Nach Ablauf muss bewusst neu verbunden werden. Der Raum-PC muss eingeschaltet bleiben; Tablet und PC brauchen Internet. Keine automatische Hardware-Auswahl nach Namen und kein Autostart. Echte BLE-Geräte müssen vor dem produktiven Training geprüft werden.
 
 **Historisch: BLE Connector 1.1 – Wertübertragung (durch 1.3 ersetzt):** Die GATT-Schreibcharakteristik wird nach dem Verbinden geprüft. Bei Unterstützung von Write Without Response und ausreichender Paketgröße werden absolute Vitalwerte ohne GATT-Antwort geschrieben und spätestens alle drei Sekunden erneut gesendet. Sonst wird, sofern unterstützt, mit GATT-Antwort geschrieben. Die Pakete werden niemals aufgeteilt. Die lokale Erfolgsmeldung bedeutet nur, dass der Schreibaufruf abgeschlossen ist; den Empfang am Display prüfen. Das Protokoll unterscheidet Cloud-Live-Kanal, initialen Raumzustand und BLE-Schreibfehler inklusive Gerät und Timeout. Bei Abbruch erfolgt Wiederverbindung mit demselben Gerät und derselben Raumberechtigung. Firmware und Worker bleiben unverändert. Hardwaretest mit realen Geräten erforderlich.
 
@@ -193,8 +193,7 @@ Bereits freigegebene PDFs bleiben unverändert.
 
 ### Prüfungstestdaten vollständig löschen (nur Testdatenbank!)
 
-Vorher alle Prüfungen abbrechen/freigeben und die beiden VitaSim-Räume auf
-freie PIN-Steuerung prüfen. Falls ein Raum noch reserviert ist, **nicht**
+Vorher alle Prüfungen abbrechen/freigeben und sicherstellen, dass keine Prüfungsreservierung mehr besteht. Falls ein Raum noch reserviert ist, **nicht**
 löschen. Aus `apps/platform` in PowerShell, ausschließlich bei einer
 Testdatenbank ohne echte Prüfungen:
 
@@ -209,3 +208,41 @@ Der Reset entfernt alle Prüfungstermine aller Jahre, Teilnehmer, Antritte
 und Prüfungsprotokolle aus D1. Konten, Zugänge, Fragenkatalog, Audit-Log,
 Wissensdaten und normale VitaSim-Fälle bleiben erhalten. Audit-Einträge
 und der private Export können weiterhin Test-Personendaten enthalten.
+
+
+### Drei getrennte Räume
+
+| ID | Name | Steuerung |
+| --- | --- | --- |
+| 1 | RS Prüfung - Intern | Digitale RS Prüfung, interne Station |
+| 2 | RS Prüfung - Trauma | Digitale RS Prüfung, Trauma-Station |
+| 3 | OST Übungsraum | Szenarientrainings mit bestehendem VITASIM_PIN |
+
+Die numerischen IDs, bisherigen Prüfungsdaten und BLE-Zugangscodes 1/2 bleiben
+unverändert. Der gemeinsame Fallkatalog bleibt geteilt. Raum 3 hat eigenen
+Live-Zustand, eigene Notizen, eigenes Archiv und eigene BLE-Anmeldung. Der
+RS-Prüfungsmodus kann im Übungsraum weiterhin für Übungszwecke genutzt werden,
+er schreibt keine digitale Prüfungsbewertung. Alte Trainingsarchive in Raum 1/2
+werden nicht gelöscht, aber sind über den Trainingszugang nicht mehr abrufbar.
+Vor dem Umstieg benötigte alte Trainingsdokumentationen exportieren und alle
+laufenden Trainings und Prüfungen abschließen. Nach dem Umstieg erhalten alte
+Control-Cookies in Raum 1/2 keinen Zugriff mehr, auch nicht per Direkt-API.
+
+**Einmalig vor dem Deploy** in `apps/platform` Migration 0019 anwenden und für
+Raum 3 drei verschiedene zufällige lange Secrets setzen. Bestehende Secrets und
+VITASIM_PIN nicht ändern. Die Umstellung benötigt keinen weiteren Worker und
+keine Durable-Object-Migration.
+
+```powershell
+npx wrangler@4 d1 migrations apply rs-digital-test --remote --config wrangler.platform.local.jsonc
+npx wrangler@4 secret put ROOM3_CONTROL --config wrangler.platform.local.jsonc
+npx wrangler@4 secret put ROOM3_MONITOR --config wrangler.platform.local.jsonc
+npx wrangler@4 secret put ROOM3_BLE --config wrangler.platform.local.jsonc
+```
+
+Je Secret einen unabhängig erzeugten 48-stelligen Hex-Code verwenden (z.B.
+`node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"` lokal
+und privat). Codes im Passwortmanager ablegen und nie committen oder teilen.
+Für Raum 3 im Connector die neue Option wählen und ROOM3_BLE eingeben. Die
+bisherige EXE funktioniert weiterhin mit Raum 1/2; für Raum 3 ist ein neuer
+Windows-Build aus dem Workflow BLE Connector – Windows EXE erforderlich.

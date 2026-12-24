@@ -16,21 +16,24 @@ export default {
   async fetch(req,env){
     const u=new URL(req.url);
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
-    if(!ready(env))return err("Pilot noch nicht eingerichtet",503);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([12])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
+    if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
     if(action==="login"&&req.method==="POST"){
       let b;try{b=await parse(req);}catch{return err("Ungültige Anfrage",400);}
       if(!await codeOK(env,room,b?.role,b?.code))return err("Anmeldung fehlgeschlagen",401);
+      if(room!=="3"&&b.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
       const token=await issue(env,room,b.role);
       return json({ok:true,role:b.role},200,{"Set-Cookie":cookieName(room)+"="+token+"; Path=/api/room/"+room+"/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict"});
     }
     if(action==="logout"&&req.method==="POST")return json({ok:true},200,{"Set-Cookie":cookieName(room)+"=; Path=/api/room/"+room+"/; Max-Age=0; Secure; HttpOnly; SameSite=Strict"});
     const p=await verify(env,getToken(req,room),room);
     if(!p)return err("Anmeldung erforderlich",401);
+    // Also reject already issued ordinary control cookies for reserved exam rooms.
+    if(room!=="3"&&p.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
     const catalogActions=["cases","case","case-save","case-delete","training-catalog"];
     if(catalogActions.includes(action)){
       if(p.role!=="control")return err("Keine Berechtigung",403);

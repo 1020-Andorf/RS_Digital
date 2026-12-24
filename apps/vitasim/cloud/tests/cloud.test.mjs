@@ -21,7 +21,7 @@ test("Parameterfreigabe und Trennung vertraulicher Ausbilderdaten",()=>{
  assert.throws(()=>apply(s,{type:"stop",version:0},100),/Veralteter/);
  assert.throws(()=>step(s,"set",{values:{spo2:101}}),/Ungültig/);
 });
-const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
+const env={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2","3"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
 env.ROOMS={idFromName:name=>name,get:name=>{if(!instances.has(name)){const m=new Map();instances.set(name,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},delete:async keys=>keys.forEach(k=>m.delete(k)),list:async({prefix,limit=Infinity})=>new Map([...m].filter(([k])=>k.startsWith(prefix)).slice(0,limit).map(([k,v])=>[k,structuredClone(v)]))},getWebSockets:()=>[]},env));}return instances.get(name);}};
 const host="https://pilot.example";
@@ -31,115 +31,116 @@ test("Signatur, Ablauf und Raumgrenze",async()=>{
  assert.equal(await verify(env,token,"2",1001),null);assert.equal(await verify(env,token,"1",1000+LIMIT_MS),null);assert.equal(await verify(env,"a.b","1",1001),null);
 });
 test("HTTP-Routing, Rollen, getrennte Räume und Persistenz",async()=>{
- assert.equal((await req("1","state")).status,401);
- const login=await req("1","login",{method:"POST",body:{role:"control",code:env.ROOM1_CONTROL}});
+ assert.equal((await req("3","state")).status,401);
+ const login=await req("3","login",{method:"POST",body:{role:"control",code:env.ROOM3_CONTROL}});
  assert.equal(login.status,200);assert.match(login.headers.get("Set-Cookie"),/Secure; HttpOnly; SameSite=Strict/);
  const admin=login.headers.get("Set-Cookie").split(";")[0].split("=")[1];
- const monitor=await issue(env,"1","monitor"), other=await issue(env,"2","control");
- assert.equal((await req("1","login",{method:"POST",body:{role:"monitor",code:env.ROOM1_CONTROL}})).status,401);
- assert.equal((await req("1","action",{method:"POST",token:admin,origin:"https://other.invalid",body:{type:"start",version:0}})).status,403);
- assert.equal((await req("1","action",{method:"POST",token:monitor,headers:{"X-VS-Role":"control"},body:{type:"start",version:0}})).status,403);
- assert.equal((await req("1","cases",{token:monitor})).status,403);
- assert.equal((await req("3","state",{token:admin})).status,404);
+ const monitor=await issue(env,"3","monitor"), other=await issue(env,"2","monitor");
+ assert.equal((await req("3","login",{method:"POST",body:{role:"monitor",code:env.ROOM3_CONTROL}})).status,401);
+ assert.equal((await req("3","action",{method:"POST",token:admin,origin:"https://other.invalid",body:{type:"start",version:0}})).status,403);
+ assert.equal((await req("3","action",{method:"POST",token:monitor,headers:{"X-VS-Role":"control"},body:{type:"start",version:0}})).status,403);
+ assert.equal((await req("3","cases",{token:monitor})).status,403);
+ assert.equal((await req("4","state",{token:admin})).status,404);
  assert.equal((await req("2","state",{token:admin})).status,401);
- let s=await (await req("1","state",{token:admin})).json();
- assert.equal((await req("1","action",{method:"POST",token:admin,body:{type:"start",version:s.version}})).status,200);
- s=await (await req("1","state",{token:admin})).json();
+ let s=await (await req("3","state",{token:admin})).json();
+ assert.equal((await req("3","action",{method:"POST",token:admin,body:{type:"start",version:s.version}})).status,200);
+ s=await (await req("3","state",{token:admin})).json();
  assert.equal(s.phase,"running");
  assert.equal((await (await req("2","state",{token:other})).json()).phase,"idle");
- assert.equal((await (await req("1","state",{token:monitor})).json()).values.hr,null);
- assert.equal((await req("1","action",{method:"POST",token:admin,body:{type:"start",version:0}})).status,409);
+ assert.equal((await (await req("3","state",{token:monitor})).json()).values.hr,null);
+ assert.equal((await req("3","action",{method:"POST",token:admin,body:{type:"start",version:0}})).status,409);
+ assert.equal((await req("3","action",{method:"POST",token:admin,body:{type:"stop",version:s.version}})).status,200);
 });
 test("Gemeinsame Bibliothek: CRUD, Revision, Zugriffsschutz, Variante und aktive Kopie",async()=>{
- const c1=await issue(env,"1","control"),c2=await issue(env,"2","control"),monitor=await issue(env,"1","monitor");
+ const c1=await issue(env,"3","control"),c2=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
  const get=(room,path,token)=>req(room,path,{token});
  const post=(room,path,token,body)=>req(room,path,{token,method:"POST",body});
- const base=await (await get("1","case?id=normal",c1)).json();
+ const base=await (await get("3","case?id=normal",c1)).json();
  assert.equal(base.revision,0);assert.equal(base.preset.name,"Normal");
  const p={...base.preset,id:"cloud-test",name:"Cloud Test",variants:[{name:"Variante",values:{...base.preset.values,hr:130}}],autoTriggers:[],customDevelopments:base.preset.customDevelopments};
  const save={preset:p,images:[],sounds:[],expectedRevision:null};
- assert.equal((await post("1","case-save",monitor,save)).status,403);
- assert.equal((await post("1","case-save",c1,save)).status,200);
- assert.equal((await post("1","case-save",c1,save)).status,409);
- const shared=await (await get("2","case?id=cloud-test",c2)).json();
+ assert.equal((await post("3","case-save",monitor,save)).status,403);
+ assert.equal((await post("3","case-save",c1,save)).status,200);
+ assert.equal((await post("3","case-save",c1,save)).status,409);
+ const shared=await (await get("3","case?id=cloud-test",c2)).json();
  assert.equal(shared.preset.name,"Cloud Test");
- const list=await (await get("2","cases",c2)).json();assert.ok(list.some(x=>x.id==="cloud-test"));
- let s=await (await get("2","state",c2)).json();
- const loaded=await post("2","action",c2,{type:"load",version:s.version,caseId:"cloud-test",variantIndex:0,preset:{name:"forged"}});
+ const list=await (await get("3","cases",c2)).json();assert.ok(list.some(x=>x.id==="cloud-test"));
+ let s=await (await get("3","state",c2)).json();
+ const loaded=await post("3","action",c2,{type:"load",version:s.version,caseId:"cloud-test",variantIndex:0,preset:{name:"forged"}});
  assert.equal(loaded.status,200);s=await loaded.json();assert.equal(s.values.hr,130);assert.match(s.caseName,/Cloud Test/);
- assert.equal((await post("1","case-save",c1,{...save,preset:{...p,name:"Changed"},expectedRevision:shared.revision})).status,200);
- assert.match((await (await get("2","state",c2)).json()).caseName,/Cloud Test/);
- assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:0})).status,409);
- assert.equal((await post("1","case-delete",c1,{id:"cloud-test",expectedRevision:1})).status,200);
- assert.equal((await get("2","case?id=cloud-test",c2)).status,404);
- assert.equal((await get("1","case?id=normal",monitor)).status,403);
+ assert.equal((await post("3","case-save",c1,{...save,preset:{...p,name:"Changed"},expectedRevision:shared.revision})).status,200);
+ assert.match((await (await get("3","state",c2)).json()).caseName,/Cloud Test/);
+ assert.equal((await post("3","case-delete",c1,{id:"cloud-test",expectedRevision:0})).status,409);
+ assert.equal((await post("3","case-delete",c1,{id:"cloud-test",expectedRevision:1})).status,200);
+ assert.equal((await get("3","case?id=cloud-test",c2)).status,404);
+ assert.equal((await get("3","case?id=normal",monitor)).status,403);
 });
 test("Originale Ereignisse, Doku, Bewertung und Archiv nur für Ausbilder",async()=>{
- const c=await issue(env,"2","control"),ble=await issue(env,"2","ble");
+ const c=await issue(env,"3","control"),ble=await issue(env,"3","ble");
  const act=async(type,extra={})=>{
-  const s=await (await req("2","state",{token:c})).json();
-  const r=await req("2","action",{method:"POST",token:c,body:{type,version:s.version,...extra}});
+  const s=await (await req("3","state",{token:c})).json();
+  const r=await req("3","action",{method:"POST",token:c,body:{type,version:s.version,...extra}});
   assert.equal(r.status,200,JSON.stringify(await r.clone().json()));return r.json();
  };
  await act("start");let s=await act("event",{index:0});
  assert.equal(s.transitions.hr.target,98);assert.equal(s.documentation[0].type,"event");
  s=await act("measure",{id:"blutstillung",details:["Direkter Druck"],roles:["PO"]});
  assert.equal(s.documentation[1].type,"measure");s=await act("assessment",{id:"tra-safety",level:"full",subpoints:["sub-1"]});assert.equal(s.assessments["tra-safety"].level,"full");
- let filtered=await (await req("2","state",{token:ble})).json();assert.equal(filtered.documentation,undefined);assert.equal(filtered.caseDefinition,undefined);assert.equal(filtered.assessments,undefined);
- s=await act("stop");const archive=await (await req("2","archives",{token:c})).json();assert.ok(archive.some(a=>a.id===s.runId));
- assert.equal((await req("2","archives",{token:ble})).status,403);
- const saved=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ let filtered=await (await req("3","state",{token:ble})).json();assert.equal(filtered.documentation,undefined);assert.equal(filtered.caseDefinition,undefined);assert.equal(filtered.assessments,undefined);
+ s=await act("stop");const archive=await (await req("3","archives",{token:c})).json();assert.ok(archive.some(a=>a.id===s.runId));
+ assert.equal((await req("3","archives",{token:ble})).status,403);
+ const saved=await (await req("3","archive?id="+s.runId,{token:c})).json();
  assert.equal(saved.documentation.length,2);assert.equal(saved.criticalAssessments["tra-safety"].subpoints["sub-1"].level,"full");
  await act("load",{caseId:"cpr-rosc-test"});await act("setup",{purpose:"RS-Prüfung"});await act("start");
  await act("algorithmPatch",{id:"step-0",patch:{poPoints:5,goPoints:3,goComment:"Test"}});
  await act("rosc");s=await act("stop");
- const cpr=await (await req("2","archive?id="+s.runId,{token:c})).json();
+ const cpr=await (await req("3","archive?id="+s.runId,{token:c})).json();
  assert.equal(cpr.algorithmAssessments["step-0"].goComment,"Test");assert.equal(cpr.cprRoscActive,true);
  const patch={id:s.runId,revision:0,type:"algorithmPatch",criterion:"step-0",patch:{goComment:"Nachbesprechung"}};
- assert.equal((await req("2","archive-save",{token:ble,method:"POST",body:patch})).status,403);
- assert.equal((await req("1","archive-save",{token:await issue(env,"1","control"),method:"POST",body:patch})).status,404);
- let updated=await req("2","archive-save",{token:c,method:"POST",body:patch});assert.equal(updated.status,200);updated=await updated.json();assert.equal(updated.algorithmAssessments["step-0"].goComment,"Nachbesprechung");
- assert.equal((await req("2","archive-save",{token:c,method:"POST",body:patch})).status,409);
- const review=await req("2","archive-save",{token:c,method:"POST",body:{id:s.runId,revision:1,type:"reflection",key:"takeaway",text:"Testreflexion"}});assert.equal(review.status,200);assert.equal((await review.json()).guided.takeaway,"Testreflexion");
+ assert.equal((await req("3","archive-save",{token:ble,method:"POST",body:patch})).status,403);
+ assert.equal((await req("1","archive-save",{token:await issue(env,"1","control"),method:"POST",body:patch})).status,403);
+ let updated=await req("3","archive-save",{token:c,method:"POST",body:patch});assert.equal(updated.status,200);updated=await updated.json();assert.equal(updated.algorithmAssessments["step-0"].goComment,"Nachbesprechung");
+ assert.equal((await req("3","archive-save",{token:c,method:"POST",body:patch})).status,409);
+ const review=await req("3","archive-save",{token:c,method:"POST",body:{id:s.runId,revision:1,type:"reflection",key:"takeaway",text:"Testreflexion"}});assert.equal(review.status,200);assert.equal((await review.json()).guided.takeaway,"Testreflexion");
 
 
 });
 test("Importierte Medien und versteckte Metadaten bleiben im Fall erhalten",async()=>{
- const c=await issue(env,"1","control");
- const builtin=await (await req("1","case?id=anaphylaxie",{token:c})).json();assert.ok(builtin.images.length);
+ const c=await issue(env,"3","control");
+ const builtin=await (await req("3","case?id=anaphylaxie",{token:c})).json();assert.ok(builtin.images.length);
  const p={...builtin.preset,id:"medientest",trainingGoal:"Test",extraField:{keep:true}};
  const save={preset:p,images:builtin.images,sounds:builtin.sounds,expectedRevision:null};
- assert.equal((await req("1","case-save",{token:c,method:"POST",body:save})).status,200);
- const rec=await (await req("1","case?id=medientest",{token:c})).json();
+ assert.equal((await req("3","case-save",{token:c,method:"POST",body:save})).status,200);
+ const rec=await (await req("3","case?id=medientest",{token:c})).json();
  assert.deepEqual(rec.images,builtin.images);assert.equal(rec.preset.extraField.keep,true);
- assert.equal((await req("1","case-save",{token:c,method:"POST",body:{...save,expectedRevision:0,images:[]}})).status,400);
+ assert.equal((await req("3","case-save",{token:c,method:"POST",body:{...save,expectedRevision:0,images:[]}})).status,400);
 });
 
 
 test("Start aus Fallvorschau ist atomar, nutzt den Katalog und bewahrt das Archiv",async()=>{
- const token=await issue(env,"1","control");
- const call=async(cmd)=>req("1","action",{token,method:"POST",body:cmd});
- let s=await (await req("1","state",{token})).json();
+ const token=await issue(env,"3","control");
+ const call=async(cmd)=>req("3","action",{token,method:"POST",body:cmd});
+ let s=await (await req("3","state",{token})).json();
  if(["running","paused"].includes(s.phase))s=await (await call({type:"stop",version:s.version})).json();
  const old=s;
  const cmd={type:"startCase",version:s.version,caseId:"anaphylaxie",variantIndex:null,purpose:"RS-Prüfung",participants:[{name:"Test PO",role:"PO"},{name:"Test GO",role:"GO"}]};
  assert.equal((await call({...cmd,variantIndex:999})).status,400);
- assert.equal((await (await req("1","state",{token})).json()).runId,old.runId);
+ assert.equal((await (await req("3","state",{token})).json()).runId,old.runId);
  const r=await call(cmd);assert.equal(r.status,200);s=await r.json();assert.equal(s.phase,"running");assert.equal(s.caseId,"anaphylaxie");assert.equal(s.trainingMeta.purpose,"RS-Prüfung");assert.equal(s.trainingMeta.participants[1].role,"GO");assert.notEqual(s.runId,old.runId);
  assert.equal((await call({...cmd,version:s.version})).status,409);
- if(old.phase==="stopped")assert.equal((await req("1","archive?id="+old.runId,{token})).status,200);
+ if(old.phase==="stopped")assert.equal((await req("3","archive?id="+old.runId,{token})).status,200);
 });
 
 
 test("RS-Prüfungsbeispiele: explizite Freigabe, alte Bezeichnung und Widerruf",async()=>{
- const token=await issue(env,"1","control");
- const list=async()=>await (await req("1","cases",{token})).json();
+ const token=await issue(env,"3","control");
+ const list=async()=>await (await req("3","cases",{token})).json();
  const initial=await list();
  assert.equal(initial.find(x=>x.id==="anaphylaxie").rsExamExample,true);
  assert.equal(initial.find(x=>x.id==="asthma").rsExamExample,false);
- const rec=await (await req("1","case?id=asthma",{token})).json();
+ const rec=await (await req("3","case?id=asthma",{token})).json();
  const p={...rec.preset,id:"exam-flag-test",name:"Neues Szenario",rsExamExample:true};
- const save=async(preset,expectedRevision)=>req("1","case-save",{token,method:"POST",body:{preset,images:rec.images,sounds:rec.sounds,expectedRevision}});
+ const save=async(preset,expectedRevision)=>req("3","case-save",{token,method:"POST",body:{preset,images:rec.images,sounds:rec.sounds,expectedRevision}});
  const created=await save(p,null);assert.equal(created.status,200);const row=await created.json();
  assert.equal((await list()).find(x=>x.id===p.id).rsExamExample,true);
  assert.equal((await save({...p,rsExamExample:"true"},row.revision)).status,400);
@@ -148,8 +149,8 @@ test("RS-Prüfungsbeispiele: explizite Freigabe, alte Bezeichnung und Widerruf",
 });
 
 test("Fallpaket über 2 MiB: Speichern, raumübergreifend lesen und zu große Pakete ablehnen",async()=>{
- const token=await issue(env,"1","control"),other=await issue(env,"2","control"),monitor=await issue(env,"1","monitor");
- const base=await (await req("1","case?id=normal",{token})).json();
+ const token=await issue(env,"3","control"),other=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
+ const base=await (await req("3","case?id=normal",{token})).json();
  // Synthetische WAV-Datei: 1.5 MiB PCM plus Header, Base64 ergibt etwas mehr als 2 MiB.
  const pcm=1536*1024, wav=Buffer.alloc(44+pcm);
  wav.write("RIFF",0);wav.writeUInt32LE(wav.length-8,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);
@@ -158,50 +159,63 @@ test("Fallpaket über 2 MiB: Speichern, raumübergreifend lesen und zu große Pa
  const sound={name:"test.wav",data:"data:audio/wav;base64,"+wav.toString("base64")};
  const preset={...base.preset,id:"large-import-test",name:"Großes Importpaket",images:[],sounds:[sound.name]};
  const pack={preset,images:[],sounds:[sound],expectedRevision:null};
- const post=(body,who=token)=>req("1","case-save",{token:who,method:"POST",body});
+ const post=(body,who=token)=>req("3","case-save",{token:who,method:"POST",body});
  assert.ok(Buffer.byteLength(JSON.stringify(pack))>2*1024*1024);
  assert.equal((await post(pack,monitor)).status,403);
  const saved=await post(pack);assert.equal(saved.status,200);const rec=await saved.json();
- const shared=await (await req("2","case?id="+preset.id,{token:other})).json();
+ const shared=await (await req("3","case?id="+preset.id,{token:other})).json();
  assert.equal(shared.sounds[0].data,sound.data);assert.equal(shared.revision,rec.revision);
  const second={...sound,name:"second.wav"};
  const tooLarge={...pack,preset:{...preset,sounds:[sound.name,second.name]},sounds:[sound,second],expectedRevision:rec.revision};
  assert.ok(Buffer.byteLength(JSON.stringify(tooLarge))>3*1024*1024);
  assert.equal((await post(tooLarge)).status,413);
- assert.equal((await (await req("1","case?id="+preset.id,{token})).json()).revision,rec.revision);
+ assert.equal((await (await req("3","case?id="+preset.id,{token})).json()).revision,rec.revision);
 });
 
 test("CPR-Import: vorhandene Checklisten werden korrekt zugeordnet, unbekannte IDs abgewiesen",async()=>{
- const token=await issue(env,"1","control");
- const base=await (await req("1","case?id=cpr-rosc-test",{token})).json();
+ const token=await issue(env,"3","control");
+ const base=await (await req("3","case?id=cpr-rosc-test",{token})).json();
  const preset={...base.preset,id:"cpr_import_test",name:"CPR Import Kind",algorithmId:"reanimation-kind"};
- const save=p=>req("1","case-save",{token,method:"POST",body:{preset:p,images:[],sounds:[],expectedRevision:null}});
+ const save=p=>req("3","case-save",{token,method:"POST",body:{preset:p,images:[],sounds:[],expectedRevision:null}});
  assert.equal((await save({...preset,algorithmId:"private-checklist"})).status,400);
  assert.equal((await save({...preset,algorithmId:""})).status,400);
  assert.equal((await save(preset)).status,200);
- const rec=await (await req("1","case?id="+preset.id,{token})).json();
+ const rec=await (await req("3","case?id="+preset.id,{token})).json();
  assert.equal(rec.preset.algorithmId,"reanimation-kind");assert.equal(rec.preset.caseMode,"algorithm");
  assert.equal(initial(100,preset.id,rec.preset).caseDefinition.algorithmId,"reanimation-kind");
  assert.throws(()=>initial(100,preset.id,{...rec.preset,algorithmId:"unknown"}),/CPR-Checkliste/);
 });
 test("Archiv leeren: explizite Bestätigung, Rollen- und Raumgrenze, aktive Trainings geschützt",async()=>{
- const token=await issue(env,"2","control"),other=await issue(env,"1","control"),monitor=await issue(env,"2","monitor");
- const clear=(who,body={confirm:"LEEREN"},origin=host)=>req("2","archive-clear",{token:who,method:"POST",body,origin});
+ const token=await issue(env,"3","control"),other=await issue(env,"1","control"),monitor=await issue(env,"3","monitor");
+ const clear=(who,body={confirm:"LEEREN"},origin=host)=>req("3","archive-clear",{token:who,method:"POST",body,origin});
  assert.equal((await clear(monitor)).status,403);
  assert.equal((await clear(other)).status,401);
  assert.equal((await clear(token,{})).status,400);
  assert.equal((await clear(token,{confirm:"LEEREN"},"https://other.invalid")).status,403);
- const action=async(type)=>{const s=await (await req("2","state",{token})).json();const r=await req("2","action",{token,method:"POST",body:{type,version:s.version,...(type==="load"?{caseId:"normal"}:{})}});assert.equal(r.status,200);return r.json();};
- let state=await (await req("2","state",{token})).json();
+ const action=async(type)=>{const s=await (await req("3","state",{token})).json();const r=await req("3","action",{token,method:"POST",body:{type,version:s.version,...(type==="load"?{caseId:"normal"}:{})}});assert.equal(r.status,200);return r.json();};
+ let state=await (await req("3","state",{token})).json();
  if(["running","paused"].includes(state.phase))await action("stop");
  await action("load");state=await action("start");
  assert.equal((await clear(token)).status,409);
  await action("stop");
- const otherBefore=await (await req("1","archives",{token:other})).json();
- const before=await (await req("2","archives",{token})).json();assert.ok(before.length>0);
+ const otherBefore=await req("1","archives",{token:other});assert.equal(otherBefore.status,403);
+ const before=await (await req("3","archives",{token})).json();assert.ok(before.length>0);
  const result=await clear(token);assert.equal(result.status,200);assert.equal((await result.json()).deleted,before.length);
- assert.deepEqual(await (await req("2","archives",{token})).json(),[]);
- assert.deepEqual(await (await req("1","archives",{token:other})).json(),otherBefore);
- assert.equal((await req("2","archive?id="+before[0].id,{token})).status,404);
- assert.equal((await (await req("2","state",{token})).json()).phase,"idle");
+ assert.deepEqual(await (await req("3","archives",{token})).json(),[]);
+ assert.equal((await req("1","archives",{token:other})).status,403);
+ assert.equal((await req("3","archive?id="+before[0].id,{token})).status,404);
+ assert.equal((await (await req("3","state",{token})).json()).phase,"idle");
+});
+
+test("Prüfungsräume sperren PIN-Steuerung und alte Control-Tokens, BLE bleibt getrennt",async()=>{
+ for(const room of ["1","2"]){
+  assert.equal((await req(room,"login",{method:"POST",body:{role:"control",code:env["ROOM"+room+"_CONTROL"]}})).status,403);
+  const old=await issue(env,room,"control");
+  assert.equal((await req(room,"state",{token:old})).status,403);
+  assert.equal((await req(room,"action",{token:old,method:"POST",body:{type:"freeStart",version:0}})).status,403);
+  const ble=await issue(env,room,"ble");assert.equal((await req(room,"state",{token:ble})).status,200);
+  assert.equal((await req("3","state",{token:ble})).status,401);
+ }
+ const token=await issue(env,"3","control");
+ assert.equal((await req("3","cases",{token})).status,200);
 });

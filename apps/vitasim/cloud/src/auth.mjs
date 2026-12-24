@@ -1,11 +1,15 @@
 const enc=new TextEncoder(),dec=new TextDecoder();
-export const ROOMS=["1","2"], ROLES=["control","monitor","ble"];
+export const ROOMS=["1","2","3"], ROLES=["control","monitor","ble"];
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 const unb64=s=>Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")),x=>x.charCodeAt(0));
 const key=secret=>crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
-export const ready=env=>["SESSION_SECRET",...ROOMS.flatMap(n=>ROLES.map(r=>"ROOM"+n+"_"+r.toUpperCase()))].every(k=>typeof env[k]==="string"&&env[k].length>=32)&&new Set([env.SESSION_SECRET,...ROOMS.flatMap(n=>ROLES.map(r=>env["ROOM"+n+"_"+r.toUpperCase()]))]).size===7;
+export function ready(env,room){
+  const rooms=room==="3"||room===undefined?ROOMS:["1","2"];
+  const values=[env.SESSION_SECRET,...rooms.flatMap(n=>ROLES.map(r=>env["ROOM"+n+"_"+r.toUpperCase()]))];
+  return values.every(v=>typeof v==="string"&&v.length>=32)&&new Set(values).size===values.length;
+}
 export async function codeOK(env,room,role,code){
-  if(!ready(env)||!ROOMS.includes(room)||!ROLES.includes(role)||typeof code!=="string"||code.length>256)return false;
+  if(!ready(env,room)||!ROOMS.includes(room)||!ROLES.includes(role)||typeof code!=="string"||code.length>256)return false;
   const k=await key(env.SESSION_SECRET),expected=await crypto.subtle.sign("HMAC",k,enc.encode(env["ROOM"+room+"_"+role.toUpperCase()]));
   return crypto.subtle.verify("HMAC",k,expected,enc.encode(code));
 }
@@ -15,7 +19,7 @@ export async function issue(env,room,role,now=Date.now()){
 }
 export async function verify(env,token,room,now=Date.now()){
   try{
-    if(!ready(env)||!token||token.length>1024)return null;
+    if(!ready(env,room)||!token||token.length>1024)return null;
     const [msg,sig,...extra]=token.split(".");
     if(extra.length||!msg||!sig||!await crypto.subtle.verify("HMAC",await key(env.SESSION_SECRET),unb64(sig),enc.encode(msg)))return null;
     const p=JSON.parse(dec.decode(unb64(msg)));

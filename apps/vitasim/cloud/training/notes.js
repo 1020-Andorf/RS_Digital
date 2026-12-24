@@ -32,7 +32,7 @@
    ws.onclose=()=>{live=false;render();if(!closed)timer=setTimeout(connect,Math.min(15000,1000*2**retry++));};
   }catch(e){live=false;render();$("notesError").textContent=e.message;if(!closed&&![401,403].includes(e.status))timer=setTimeout(connect,Math.min(15000,1000*2**retry++));}
  }
- $("notesRoom").textContent="Raum "+(cloud.room||"–");
+ $("notesRoom").textContent=cloud.roomName||"OST Übungsraum";
  $("notesBack").onclick=()=>cloud.go("library.html");
  $("notesControl").onclick=()=>{if(active(state))cloud.go(state.freeMode?"free-simulation.html":"remote.html");};
  input.oninput=()=>{if(!input.value.trim())draftRun=null;else if(!draftRun)draftRun=state?.runId;render();};

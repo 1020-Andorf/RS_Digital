@@ -240,7 +240,9 @@ class Panel:
         room_card.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         room_card.columnconfigure(1, weight=1)
         ttk.Label(room_card, text="Trainingsraum", style="Section.TLabel").grid(row=0, column=0, sticky="w")
-        self.room_box = ttk.Combobox(room_card, textvariable=self.room, values=("1", "2"), state="readonly", width=9)
+        self.room_names = {"1": "1 · RS Prüfung - Intern", "2": "2 · RS Prüfung - Trauma", "3": "3 · OST Übungsraum"}
+        self.room_choice = tk.StringVar(value=self.room_names.get(self.room.get(), self.room_names["1"]))
+        self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, values=tuple(self.room_names.values()), state="readonly", width=25)
         self.room_box.grid(row=0, column=1, sticky="w", padx=10)
         self.server_toggle = ttk.Button(room_card, text="Server einstellen", command=self.toggle_server)
         self.server_toggle.grid(row=0, column=2, sticky="e")
@@ -309,7 +311,7 @@ class Panel:
         log_scroll.grid(row=0, column=1, sticky="ns")
         self.output.configure(yscrollcommand=log_scroll.set)
 
-        self.room_box.bind("<<ComboboxSelected>>", self.scope_changed)
+        self.room_box.bind("<<ComboboxSelected>>", self.select_room)
         self.url_entry.bind("<FocusOut>", self.scope_changed)
         self.listbox.bind("<<ListboxSelect>>", self.update_selection)
         self.active_scope = None
@@ -335,6 +337,10 @@ class Panel:
     def update_selection(self, event=None):
         n = len(self.listbox.curselection())
         self.selected_count.set(f"{n} Gerät{'e' if n != 1 else ''} ausgewählt" if n else "Keine Geräte ausgewählt")
+
+    def select_room(self, event=None):
+        self.room.set(self.room_choice.get().split(" · ", 1)[0])
+        self.scope_changed()
 
     def scope_changed(self, event=None):
         try:
@@ -410,7 +416,7 @@ class Panel:
         try:
             origin = origin_from(self.url.get())
             room, code = self.room.get(), self.code.get().strip()
-            if room not in ("1", "2") or not 32 <= len(code) <= 256:
+            if room not in ("1", "2", "3") or not 32 <= len(code) <= 256:
                 raise ValueError("Raum und langen BLE-Zugangscode (32–256 Zeichen) eingeben, nicht den Trainings-PIN.")
             selected = select_devices(self.found, self.listbox.curselection())
         except Exception as exc:

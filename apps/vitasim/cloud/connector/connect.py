@@ -20,7 +20,7 @@ def origin_from(raw):
     return p.scheme+"://"+p.netloc
 
 def login(origin, room, code):
-    if room not in ("1", "2"):
+    if room not in ("1", "2", "3"):
         raise ValueError("Trainingsraum 1 oder 2 auswählen.")
     code = code.strip()
     if not 32 <= len(code) <= 256:
@@ -87,8 +87,8 @@ def values_at(snapshot,dt_ms):
 
 async def main():
     origin=origin_from(input(f"Plattform-URL [{DEFAULT_URL}]: ").strip() or DEFAULT_URL)
-    room=input("Trainingsraum (1 oder 2): ").strip()
-    if room not in ("1","2"):raise ValueError("Ungültiger Raum")
+    room=input("Raum (1 RS Prüfung - Intern, 2 RS Prüfung - Trauma, 3 OST Übungsraum): ").strip()
+    if room not in ("1","2","3"):raise ValueError("Ungültiger Raum")
     code=getpass.getpass("Langer BLE-Zugangscode des Raums (Eingabe unsichtbar): ")
     cookie=await asyncio.to_thread(login,origin,room,code)
     deadline=time.monotonic()+4*3600

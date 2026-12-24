@@ -11,12 +11,12 @@ const users=new Map([
 ]);
 const editors=new Set(["admin@example.org","editor@example.org"]);
 const attempts=new Map();
-const simEnv={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
+const simEnv={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2","3"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
  if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
-const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,WISSEN_DB:{},
+const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
  DB:{
  prepare(sql){return {bind(...args){return {first:async()=>{
@@ -82,22 +82,22 @@ test("Plattformverwaltung und Benutzer-API nur für aktive dauerhafte Admins",as
 });
 test("PIN ist serverseitig, keine stillschweigende Raumfreigabe; echte VitaSim-API",async()=>{
  assert.equal((await request("/api/platform/room",{body:{room:"1"}})).status,404);
- assert.equal((await request("/api/room/1/login",{body:{role:"control",code:"111111"}})).status,401);
- const r=await request("/api/room/1/login",{body:{role:"control",code:env.VITASIM_PIN}});assert.equal(r.status,200);
+ assert.equal((await request("/api/room/3/login",{body:{role:"control",code:"111111"}})).status,401);
+ const r=await request("/api/room/3/login",{body:{role:"control",code:env.VITASIM_PIN}});assert.equal(r.status,200);
  const cookie=cookies(r);const token=r.headers.getSetCookie()[0].split(";")[0].split("=")[1];
- assert.equal((await verify(simEnv,token,"1")).role,"control");
- assert.equal((await request("/api/room/1/state",{cookie})).status,200);
+ assert.equal((await verify(simEnv,token,"3")).role,"control");
+ assert.equal((await request("/api/room/3/state",{cookie})).status,200);
  assert.equal((await request("/api/room/2/state",{cookie})).status,401);
  assert.equal((await request("/training/remote.html",{cookie})).status,200);
- assert.equal((await request("/training/training.css",{cookie:"__Host-rs_vs1=0000000000000."+"a".repeat(64)})).status,401);
- assert.equal((await request("/api/room/1/action",{cookie,origin:"https://bad.example",body:{type:"start",version:0}})).status,403);
- const leave=await request("/api/room/1/logout",{cookie,body:{}});assert.equal(leave.status,200);assert.ok(leave.headers.getSetCookie().some(c=>c.startsWith("__Host-rs_vs1=;")));
+ assert.equal((await request("/training/training.css",{cookie:"__Host-rs_vs3=0000000000000."+"a".repeat(64)})).status,401);
+ assert.equal((await request("/api/room/3/action",{cookie,origin:"https://bad.example",body:{type:"start",version:0}})).status,403);
+ const leave=await request("/api/room/3/logout",{cookie,body:{}});assert.equal(leave.status,200);assert.ok(leave.headers.getSetCookie().some(c=>c.startsWith("__Host-rs_vs3=;")));
 });
 test("PIN-Versuche begrenzt, auch bei verteilten Anfragen",async()=>{
  attempts.clear();
- for(let i=0;i<12;i++)assert.equal((await request("/api/room/2/login",{body:{code:"111111"}})).status,401);
- assert.equal((await request("/api/room/2/login",{body:{code:env.VITASIM_PIN}})).status,429);
- assert.equal((await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}})).status,200);
+ for(let i=0;i<12;i++)assert.equal((await request("/api/room/3/login",{body:{code:"111111"}})).status,401);
+ assert.equal((await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}})).status,429);
+ assert.equal((await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}})).status,403);
 });
 test("Wissen bleibt öffentlich, Redaktion benötigt Anmeldung und eigene Freigabe",async()=>{
  assert.equal((await request("/api/wissen/feedback",{body:{title:"test"}})).status,200);
@@ -128,16 +128,16 @@ test("BLE meldet sich an der zentralen Adresse mit bestehendem langen Code an",a
 });
 test("Freies Training: Startmaske liest Zustand, nur Startbefehl erzeugt Training, Ende archiviert",async()=>{
  attempts.clear();
- const login=await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}});const cookie=cookies(login);
- const state=async()=>await (await request("/api/room/1/state",{cookie})).json();
+ const login=await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}});const cookie=cookies(login);
+ const state=async()=>await (await request("/api/room/3/state",{cookie})).json();
  const initial=await state();assert.ok(!["running","paused"].includes(initial.phase));
  const values={hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35/7.50062,glucose:100};
- assert.equal((await request("/api/room/1/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values:{...values,hr:undefined}}})).status,400);
+ assert.equal((await request("/api/room/3/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values:{...values,hr:undefined}}})).status,400);
  assert.equal((await state()).phase,initial.phase);
- const start=await request("/api/room/1/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values}});assert.equal(start.status,200);
+ const start=await request("/api/room/3/action",{cookie,body:{type:"freeStart",version:initial.version,rhythm:"sinus",values}});assert.equal(start.status,200);
  const s=await start.json();assert.equal(s.phase,"running");assert.equal(s.freeMode,true);
- const stop=await request("/api/room/1/action",{cookie,body:{type:"stop",version:s.version}});assert.equal(stop.status,200);
- const archived=await (await request("/api/room/1/archives",{cookie})).json();assert.ok(archived.some(a=>a.id===s.runId));
+ const stop=await request("/api/room/3/action",{cookie,body:{type:"stop",version:s.version}});assert.equal(stop.status,200);
+ const archived=await (await request("/api/room/3/archives",{cookie})).json();assert.ok(archived.some(a=>a.id===s.runId));
  assert.equal((await state()).phase,"stopped");
 });
 test("Praxisanleiter ist unabhängig öffentlich; alte Links behalten ihre Unterseite",async()=>{
@@ -149,15 +149,15 @@ test("Praxisanleiter ist unabhängig öffentlich; alte Links behalten ihre Unter
 });
 test("Zwei Steuergeräte teilen Raum, Notizen und Archiv; BLE kann keine Notizen lesen",async()=>{
  attempts.clear();
- const a=cookies(await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}}));
- const b=cookies(await request("/api/room/1/login",{body:{code:env.VITASIM_PIN}}));
- const ble=cookies(await request("/api/room/1/login",{body:{role:"ble",code:simEnv.ROOM1_BLE}}));
+ const a=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
+ const b=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
+ const ble=cookies(await request("/api/room/3/login",{body:{role:"ble",code:simEnv.ROOM3_BLE}}));
  assert.equal((await request("/training/notes.html")).status,302);
  assert.equal((await request("/training/notes.html",{cookie:a})).status,200);
  assert.equal((await request("/training/notes.html",{cookie:ble})).status,302);
- const read=async cookie=>(await request("/api/room/1/state",{cookie})).json();
+ const read=async cookie=>(await request("/api/room/3/state",{cookie})).json();
  const initial=await read(a),values={hr:80,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:35/7.50062,glucose:100};
- const call=async(cookie,body)=>request("/api/room/1/action",{cookie,body});
+ const call=async(cookie,body)=>request("/api/room/3/action",{cookie,body});
  const start=await (await call(a,{type:"freeStart",version:initial.version,rhythm:"sinus",values})).json();
  assert.equal((await read(b)).runId,start.runId);
  const note=await call(b,{type:"note",version:start.version,text:"Notiz vom zweiten Tablet"});assert.equal(note.status,200);
@@ -165,7 +165,7 @@ test("Zwei Steuergeräte teilen Raum, Notizen und Archiv; BLE kann keine Notizen
  assert.equal((await read(ble)).notes,undefined);
  assert.equal((await call(a,{type:"note",version:start.version,text:"Veralteter Stand"})).status,409);
  const end=await call(a,{type:"stop",version:s.version});assert.equal(end.status,200);
- const archive=await (await request("/api/room/1/archive?id="+start.runId,{cookie:b})).json();
+ const archive=await (await request("/api/room/3/archive?id="+start.runId,{cookie:b})).json();
  assert.equal(archive.notes[0].text,"Notiz vom zweiten Tablet");
 });
 
@@ -177,4 +177,18 @@ test("Ausbildungsfortschritt ist öffentlich lesbar und verwendet die Redaktions
  assert.equal((await request("/api/wissen/progress",{cookie:ordinary,method:"PUT",body:{}})).status,403);
  assert.equal((await request("/api/wissen/progress",{cookie:editor,method:"PUT",body:{}})).status,200);
  assert.equal((await request("/api/wissen/progress",{cookie:editor,method:"PUT",body:{},origin:"https://bad.example"})).status,403);
+});
+
+test("Nur OST Übungsraum ist mit Trainings-PIN steuerbar; alte Prüfungscookies bleiben gesperrt",async()=>{
+ attempts.clear();
+ for(const room of ["1","2"]){
+  assert.equal((await request("/api/room/"+room+"/login",{body:{code:env.VITASIM_PIN}})).status,403);
+  const old=await (await import("../../vitasim/cloud/src/auth.mjs")).issue(simEnv,room,"control");
+  for(const endpoint of ["state","cases","archives"])assert.equal((await request("/api/room/"+room+"/"+endpoint,{cookie:"vs_cloud_room_"+room+"="+old})).status,403);
+  assert.equal((await request("/api/room/"+room+"/action",{cookie:"vs_cloud_room_"+room+"="+old,body:{type:"freeStart",version:0}})).status,403);
+ }
+ const login=await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}});assert.equal(login.status,200);
+ assert.equal((await request("/api/room/3/state",{cookie:cookies(login)})).status,200);
+ const ble=await request("/api/room/3/login",{body:{role:"ble",code:simEnv.ROOM3_BLE}});assert.equal(ble.status,200);
+ assert.equal((await request("/api/room/1/state",{cookie:cookies(ble)})).status,401);
 });
