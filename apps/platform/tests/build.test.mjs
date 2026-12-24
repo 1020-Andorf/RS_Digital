@@ -126,6 +126,10 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  assert.equal([...get("guidedAssessmentContent").innerHTML.matchAll(/data-row="/g)].length,assessments.actions.length);
  assert.match(get("guidedAssessmentContent").querySelector('[data-row="0"]').innerHTML,/Unterschiedlich bewerten/);
  assert.equal(runInContext("guidedRsCanFinish()",ctx),false);
+ assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/rsTotal/);
+ assert.match(get("debriefTitle").innerHTML,/PO: 0 \/ 200/);
+ assert.match(get("debriefTitle").innerHTML,/GO: 0 \/ 200/);
+ assert.match(get("debriefTitle").innerHTML,/Offen/);
  const oldMarkup=get("guidedAssessmentContent").innerHTML;
  runInContext("guidedNavigate(1)",ctx);assert.equal(get("guidedAssessmentContent").innerHTML,oldMarkup);
  // The entire main/subpoint row is a cycle button; both roles share the
@@ -141,6 +145,8 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  const mainButton=button("level");
  for(const [level,score] of [["full",assessments.actions[0].maxPoints],["partial",Math.round(assessments.actions[0].maxPoints/2)],["none",0],["unrated",0],["full",assessments.actions[0].maxPoints]]){
   goClick(mainButton);assert.equal(mainButton.dataset.level,level);assert.equal(points.value,score);
+  assert.ok(get("debriefTitle").innerHTML.includes("PO: "+score+" / 200"));
+  assert.ok(get("debriefTitle").innerHTML.includes("GO: "+score+" / 200"));
  }
  const subId=assessments.actions[0].subpoints[0].id,subButton=button(undefined,subId);
  goClick(subButton);assert.equal(subButton.dataset.level,"full");
@@ -148,15 +154,29 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  const split={checked:true,matches:q=>q==="[data-split]",closest:()=>row};
  get("guidedAssessmentContent").onchange({target:split});
  const goButton=button("level",undefined,"GO");goButton.dataset.level="full";goClick(goButton);
+ assert.ok(get("debriefTitle").innerHTML.includes("GO: "+Math.round(assessments.actions[0].maxPoints/2)+" / 200"));
+ assert.match(get("debriefTitle").innerHTML,/Vorl. negativ/);
  await get("rsSave").onclick();assert.equal(saves.length,2);assert.equal(saves[1].PO.points,assessments.actions[0].maxPoints);assert.equal(saves[1].GO.points,Math.round(assessments.actions[0].maxPoints/2));
+ // The points-based status uses the same 151/200 threshold as RS Digital.
+ const partial=structuredClone(session.roleAssessments);
+ const remaining={PO:151,GO:150};
+ for(const a of assessments.actions)for(const role of ["PO","GO"]){
+  const points=Math.min(remaining[role],a.maxPoints);remaining[role]-=points;
+  session.roleAssessments[role][a.id]={level:"full",points};
+ }
+ await open();assert.match(get("debriefTitle").innerHTML,/PO: 151 \/ 200/);assert.match(get("debriefTitle").innerHTML,/GO: 150 \/ 200/);
+ assert.match(get("debriefTitle").innerHTML,/Punkte: positiv/);assert.match(get("debriefTitle").innerHTML,/Punkte: negativ/);
+ session.roleAssessments=partial;
  // Older cached markup lacks the heading too; opening still succeeds.
  nodes.delete("guidedPanelTitle");await open();assert.equal(get("guidedAssessmentPanel").hidden,false);
  session.exercisePurpose="Übungsabend";await open();
  assert.match(get("guidedAssessmentContent").innerHTML,/Maßnahmen und Kurznotizen/);
  assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/data-row/);
+ assert.equal(get("debriefTitle").textContent,"Debriefing");
  await get("rsTrainingFinish").onclick();assert.equal(finished,true);
  session.exercisePurpose="RS-Prüfung";preset={caseMode:"algorithm",algorithmId:algorithms.paths[0].id};
  await open();assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
+ assert.match(get("debriefTitle").innerHTML,/PO: 0 \/ /);assert.match(get("debriefTitle").innerHTML,/GO: 0 \/ /);assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/rsTotal/);
  assert.deepEqual(notices,[]);
  failed=true;await open();assert.equal(get("debriefBackdrop").hidden,true);assert.equal(get("cloudReopenReview").hidden,false);assert.equal(ended,true);assert.match(notices.at(-1),/erneut öffnen/);
 });

@@ -298,7 +298,7 @@ async function showDrawing(){if(!drawCandidate)return;
  const qs=(await api(`/api/attempts/${id}/questions`)).questions;
  $('drawBody').innerHTML=`<div class="person"><h3>${esc(drawCandidate.first_name)} ${esc(drawCandidate.last_name)}</h3><p class="meta">Geb. ${esc(drawCandidate.birth_date)}</p>
  ${p?`<p class="ok">Fragen bereits zugewiesen · ${esc(p.status)}</p>`:''}
- ${qs.map(q=>`<label>${q.slot}. ${esc(q.category)}<small class="meta">Zulässig: ${q.slot<=2?'1–5, 10–56, 62–93, 283–300':q.slot<=4?'6–9, 57–61, 94–189':'190–282'}</small><input data-draw-slot="${q.slot}" maxlength="32" value="${esc(q.question_number)}" ${p?'disabled':''}></label>`).join('')}
+ ${qs.map(q=>`<label>${q.slot}. ${esc(q.category)} <small class="meta">(zulässig: ${q.slot<=2?'1–5, 10–56, 62–93, 283–300':q.slot<=4?'6–9, 57–61, 94–189':'190–282'})</small><input data-draw-slot="${q.slot}" maxlength="32" value="${esc(q.question_number)}" ${p?'disabled':''}></label>`).join('')}
  
  <label class="lagebild-plain-label">6. Lagebild <small class="meta">· Rettungswesen</small><textarea id="lagebildText" rows="3" maxlength="1000" placeholder="Lagebild für den Prüfling eingeben …" ${p?'disabled':''}>${esc(p?.lagebild_text||'')}</textarea></label>
  ${!p?'<button id="assignDraw">Fragen bestätigen und zur Kommission freigeben</button>':''}</div>`;
