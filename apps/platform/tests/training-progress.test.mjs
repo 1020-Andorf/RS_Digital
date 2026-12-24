@@ -132,3 +132,18 @@ test('Leaderlines verbinden versetzte Beschriftungen am Kursanfang und Kursende 
  assert.equal(lowerLane.height,100);assert.equal(lowerLane.elbow,9);
  assert.equal(markerLeader(0,0,10,4).elbow,2);
 });
+
+test('Mittlere Meilensteine stehen exakt unter ihren Punkten, nur Ränder werden eingerückt',()=>{
+ const positions=[0,5,19.625,46.375,61.125,96,100];
+ const labels=markerLabels(positions.map(position=>({position})));
+ for(const label of labels){
+  const center=label.col-1+label.span/2;
+  assert.ok(Math.abs(center-Math.max(11,Math.min(89,label.position)))<1e-8);
+  const line=markerLeader(label.position*10,100,center*10,130);
+  if(label.position>=11&&label.position<=89){
+   assert.equal(line.width,0);assert.equal(line.elbow,0);
+  }else{assert.ok(line.width>0);assert.ok(line.elbow>0);}
+ }
+ assert.deepEqual(markerLeader(500.25,100,500,130),{left:500.25,top:100,width:0,height:30,from:0,to:0,elbow:0});
+ for(const a of labels)for(const b of labels)if(a!==b&&a.lane===b.lane)assert.ok(a.col+a.span<=b.col||b.col+b.span<=a.col);
+});

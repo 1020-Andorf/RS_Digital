@@ -48,16 +48,19 @@ export function checkpointMarkers(points){
 export function markerLabels(markers,width=22){
  const lanes=[];
  return markers.map(m=>{
-  const col=Math.max(1,Math.min(101-width,Math.round(m.position-width/2)+1));
+  const col=Math.max(1,Math.min(101-width,m.position-width/2+1));
   let lane=lanes.findIndex(end=>end<=col);
   if(lane===-1)lane=lanes.length;
   lanes[lane]=col+width;
   return {...m,col,span:width,lane:lane+1};
  });
 }
-// A three-part leader links the actual marker to the center of its label.
+// Draw a straight line for centered labels; only edge-clamped labels need an elbow.
 export function markerLeader(markerX,markerY,labelX,labelY){
- const left=Math.min(markerX,labelX),height=Math.max(0,labelY-markerY);
+ const height=Math.max(0,labelY-markerY);
+ // Browser subpixel rounding must not produce tiny visible steps.
+ if(Math.abs(markerX-labelX)<=1)return {left:markerX,top:markerY,width:0,height,from:0,to:0,elbow:0};
+ const left=Math.min(markerX,labelX);
  return {left,top:markerY,width:Math.abs(markerX-labelX),height,from:markerX-left,to:labelX-left,elbow:Math.min(9,height/2)};
 }
 // Reserve space for both the date-accurate segment and its readable label.

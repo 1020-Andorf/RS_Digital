@@ -282,7 +282,7 @@
           const groups=model.markerLabels(model.checkpointMarkers(t.points));
           const labelFor=m=>m.points.map(p=>p.title).join(' · ')+' · '+fmtDate(m.date);
           const markers=groups.map(m=>`<span class="ac-timebar-marker" style="--marker:${m.position}%" title="${esc(labelFor(m))}" aria-hidden="true"></span>`).join('');
-          const labels=groups.map(m=>`<div class="ac-marker-label" data-marker-position="${m.position}" style="--col:${m.col};--span:${m.span};--lane:${m.lane}"><strong class="ac-marker-date">${fmtDate(m.date)}</strong>${m.points.map(p=>`<span>${esc(p.title)}</span>`).join('')}</div>`).join('');
+          const labels=groups.map(m=>`<div class="ac-marker-label" data-marker-position="${m.position}" style="--label-left:${m.col-1}%;--label-width:${m.span}%;--lane:${m.lane}"><strong class="ac-marker-date">${fmtDate(m.date)}</strong>${m.points.map(p=>`<span>${esc(p.title)}</span>`).join('')}</div>`).join('');
           const leaders=groups.map(()=>'<span class="ac-marker-leader"><span></span></span>').join('');
           return `<article class="ac-panel ac-course-row" id="ac-course-${esc(c.id)}" style="--course-color:${model.courseColor(c)}"><div class="ac-course-head"><div class="ac-progress-row-title"><h3>${esc(c.name)}</h3><span>${esc(countdown(t.remaining,'Prüfung'))}</span></div><div class="ac-progress-actions"><strong class="ac-course-percent">${number(t.elapsed)} %</strong></div></div><div class="ac-timeline-scroll"><div class="ac-timebar">${leaders?'<div class="ac-marker-leaders" aria-hidden="true">'+leaders+'</div>':''}${phases?'<div class="ac-phase-grid" aria-label="Übungsphasen">'+phases+'</div>':''}<div class="ac-timebar-track"><progress max="100" value="${t.elapsed}" aria-label="${esc(c.name)} – zeitlicher Ausbildungsfortschritt"></progress>${markers}</div>${labels?'<div class="ac-marker-labels">'+labels+'</div>':''}<div class="ac-timebar-dates"><span class="ac-course-date ac-course-date-start"><small>Ausbildungsbeginn</small><strong>${fmtDate(c.start)}</strong></span><span class="ac-course-date ac-course-date-exam"><small>Prüfung</small><strong>${fmtDate(c.exam)}</strong></span></div></div></div></article>`;
         };
@@ -293,6 +293,7 @@
             row.querySelectorAll('.ac-marker-label').forEach((label,i)=>{
               const marker=markers[i].getBoundingClientRect(),rect=label.getBoundingClientRect();
               const g=model.markerLeader(marker.left+marker.width/2-bounds.left,marker.bottom-bounds.top,rect.left+rect.width/2-bounds.left,rect.top-bounds.top);
+              leaders[i].dataset.straight=String(g.width===0);
               const style=leaders[i].style;
               for(const key of ['left','top','width','height'])style[key]=g[key]+'px';
               style.setProperty('--from',g.from+'px');style.setProperty('--to',g.to+'px');
