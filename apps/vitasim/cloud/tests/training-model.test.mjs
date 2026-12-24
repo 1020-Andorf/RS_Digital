@@ -30,7 +30,7 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  assert.match(editor,/<h1>Falleditor<\/h1>/);
  assert.match(editor,/cloud-template-tile/);assert.match(editor,/cloudChecklistStatus/);assert.match(editor,/f\.size>2\*1024\*1024/);assert.doesNotMatch(editor,/700 KiB|1 MiB pro Fallpaket/);
  const library=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
- assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
+ assert.match(library,/id="difficultyFilter"/);assert.match(editor,/id="cloudDifficulty"/);assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
 });
 
@@ -39,7 +39,7 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  const els=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{value:"",style:{},options:[],addEventListener(){},removeEventListener(){},replaceChildren(){},closest(){return null},querySelectorAll(){return[]},querySelector(){return null}}]));
  // VM smoke test: execute the real inline startup script with minimal DOM stubs.
  // This detects initialization errors; it does not replace a real browser test.
- const preset={id:"testfall",name:"Testfall",rsExamExample:true,values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
+ const preset={id:"testfall",name:"Testfall",rsExamExample:true,difficulty:"medium",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
  const context=createContext({location:{search:"?room=1&id=testfall"},URLSearchParams,Option:class{},CSS:{escape:x=>x},window:{VitaCloud:{authorize:async()=>true,api:async endpoint=>endpoint==="training-catalog"?{measures:{measures:[]},algorithms:{paths:[]}}:{preset,images:[],sounds:[],revision:3}}},document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
  const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  assert.equal(inline.length,1);
@@ -55,6 +55,9 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.equal(collected.eventCards[0].hidden,true);
  assert.equal(collected.measureReactions.EKG.better.event,"custom:0");
  assert.equal(collected.rsExamExample,true);
+ assert.equal(els.get("cloudDifficulty").value,"medium");
+ assert.equal(collected.difficulty,"medium");
+ els.get("cloudDifficulty").value="hard";assert.equal(runInContext("collectPreset().difficulty",context),"hard");
  els.get("cloudExamExample").checked=false;assert.equal(runInContext("collectPreset().rsExamExample",context),false);
  runInContext('cloudAlgorithms=[{id:"reanimation-kind"}]',context);
  const repaired=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"reanimation-kind",values:{hr:0,temp:0}})',context);
@@ -98,10 +101,14 @@ test("Pi-Vorschau startet genau einmal mit gewählter Variante, Zweck und Rollen
 test("Fallbibliothek trennt Prüfungsbeispiele und Szenarien exklusiv",()=>{
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");
  const grid={innerHTML:"",querySelectorAll:()=>[]},count={textContent:""};
- const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},grid,count,libraryMode:"exam"});
- runInContext(cards,ctx);runInContext('cases=[{id:"exam",name:"Freigegebener Fall",rsExamExample:true},{id:"test",name:"Übungsfall",rsExamExample:false}];render()',ctx);
+ const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},difficultyFilter:{value:""},grid,count,libraryMode:"exam"});
+ runInContext(cards,ctx);runInContext('cases=[{id:"exam",name:"Freigegebener Fall",rsExamExample:true,difficulty:"hard"},{id:"test",name:"Übungsfall",rsExamExample:false,difficulty:"easy"},{id:"old",name:"Altfall",rsExamExample:false}];render()',ctx);
  assert.match(grid.innerHTML,/Freigegebener Fall/);assert.doesNotMatch(grid.innerHTML,/Übungsfall/);
- runInContext('libraryMode="scenario";render()',ctx);assert.match(grid.innerHTML,/Übungsfall/);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);runInContext('cases[0].rsExamExample=false;render()',ctx);assert.match(grid.innerHTML,/Freigegebener Fall/);runInContext('libraryMode="exam";render()',ctx);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);
+ runInContext('libraryMode="scenario";render()',ctx);assert.match(grid.innerHTML,/Übungsfall/);assert.match(grid.innerHTML,/Nicht eingestuft/);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);
+ runInContext('difficultyFilter.value="easy";render()',ctx);assert.match(grid.innerHTML,/Einfach/);assert.doesNotMatch(grid.innerHTML,/Altfall/);
+ runInContext('difficultyFilter.value="unrated";render()',ctx);assert.match(grid.innerHTML,/Altfall/);assert.doesNotMatch(grid.innerHTML,/Übungsfall/);
+ runInContext('difficultyFilter.value="hard";render()',ctx);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall|Übungsfall/);
+ runInContext('difficultyFilter.value="";render()',ctx);runInContext('cases[0].rsExamExample=false;render()',ctx);assert.match(grid.innerHTML,/Freigegebener Fall/);runInContext('libraryMode="exam";render()',ctx);assert.doesNotMatch(grid.innerHTML,/Freigegebener Fall/);
 });
 
 test("Raumanmeldung führt unmittelbar zur Bibliothek",async()=>{

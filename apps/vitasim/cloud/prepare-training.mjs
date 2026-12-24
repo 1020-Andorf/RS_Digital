@@ -1,6 +1,8 @@
 import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
 import {join,dirname} from "node:path";
+import {DIFFICULTIES} from "./src/case-difficulty.mjs";
+const difficultyOptions=Object.entries(DIFFICULTIES).map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
@@ -27,14 +29,19 @@ lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.cs
 // Free training is configured in the library, before entering the live control page.
 const freeFields=[["hr","Herzfrequenz","/min",80,0,300,1],["spo2","SpO₂","%",98,0,100,1],["rr","Atemfrequenz","/min",16,0,100,1],["systolic","RR systolisch","mmHg",120,0,300,1],["diastolic","RR diastolisch","mmHg",80,0,200,1],["temp","Temperatur","°C",36.8,20,45,.1],["etco2","EtCO₂","mmHg",35,0,150,1],["glucose","Blutzucker","mg/dl",100,0,800,1]];
 lib=lib.replace('<div class="case-library-tools">',`<section id="freeSetup" class="free-setup" hidden><form id="freeSetupForm"><div class="free-setup-grid">${freeFields.map(([key,label,unit,value,min,max,step])=>`<label class="free-setup-field"><span>${label}</span><div><input name="${key}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required><span>${unit}</span></div></label>`).join("")}<label class="free-setup-field"><span>EKG-Rhythmus</span><select name="rhythm">${[["sinus","Sinusrhythmus"],["svt","SVT"],["vt","VT"],["vf","Kammerflimmern"],["asystole","Asystolie"],["stemi","STEMI"],["bigeminy","Bigeminus"],["torsades","Torsade de pointes"],["av1","AV-Block I°"],["av2mobitz1","AV-Block II° Wenckebach"],["av2mobitz2","AV-Block II° Mobitz II"],["av3","AV-Block III°"]].map(([value,label])=>`<option value="${value}">${label}</option>`).join("")}</select></label></div><div class="free-setup-actions"><p id="freeSetupError" role="alert"></p><button id="freeSetupStart" type="submit" disabled>Training starten</button></div></form></section><div class="case-library-tools">`);
+lib=lib.replace('<select id="diff">',`<select id="difficultyFilter" aria-label="Schwierigkeitsstufe"><option value="">Alle Schwierigkeitsstufen</option>${difficultyOptions}</select><select id="diff" aria-label="Fallmerkmale">`);
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 writeFileSync(join(out,"library.html"),lib);
 const original=readFileSync(join(source,"js/pages/library.js"),"utf8");
 const start=original.indexOf("let cases=[];"),end=original.indexOf("async function reloadCases()");
 if(start<0||end<=start)throw Error("Original-Kartenrenderer geändert");
 let cards=original.slice(start,end);
+cards='const difficultyLabels='+JSON.stringify(DIFFICULTIES)+';\nfunction difficultyOf(p){return Object.hasOwn(difficultyLabels,p.difficulty)?p.difficulty:"unrated"}\n'+cards;
+cards=cards.replace("const list=cases.filter(p=>(","const list=cases.filter(p=>(!difficultyFilter.value||difficultyOf(p)===difficultyFilter.value)&&(");
+
 cards=cards.replace(/function openEditor\(id\)\{[\s\S]*?\n\}/,'function openEditor(id){window.VitaCloud.go("editor.html",{id,view:libraryMode});}');
 cards=cards.replace("const list=cases.filter(p=>","const available=cases.filter(p=>libraryMode==='exam'?p.rsExamExample===true:p.rsExamExample!==true);const list=available.filter(p=>").replace("list.length+' von '+cases.length","list.length+' von '+available.length").replace("${esc(catOf(p))}</span>","${esc(catOf(p))}</span>${p.rsExamExample===true?'<span class=\"case-tag exam-tag\">RS-Prüfungsbeispiel</span>':''}");
+cards=cards.replace('${esc(catOf(p))}</span>','${esc(catOf(p))}</span><span class="case-tag difficulty-tag difficulty-${difficultyOf(p)}">${difficultyLabels[difficultyOf(p)]}</span>');
 // Keep independent title, metadata and keyword rows even on cards without tags.
 cards=cards.replace('<h3>${esc(p.name)}</h3><div class="case-tags">','<h3>${esc(p.name)}</h3></div></div><div class="case-tags">')
  .replace('</div></div></div>\n    ${keywordMarkup(p)}','</div>\n    ${keywordMarkup(p)}')
@@ -65,7 +72,8 @@ editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
 <div class="field"><label>Kategorie</label><select id="cloudCategory"><option value="">Automatisch</option>${["Internistisch","Trauma","Pädiatrisch","Neurologie","Atemweg","Kreislauf","Reanimation","Gynäkologie","Toxikologie","Sonstiges"].map(c=>'<option>'+c+'</option>').join("")}</select></div>
-<div class="field"><label>Schlagwörter (Komma)</label><input id="cloudKeywords"></div><div class="field full"><label class="cloud-exam-check"><input type="checkbox" id="cloudExamExample"> Für RS-Prüfungsbeispiele freigeben</label></div>
+<div class="field"><label for="cloudDifficulty">Schwierigkeitsstufe</label><select id="cloudDifficulty"><option value="unrated">Nicht eingestuft</option>${difficultyOptions.replace('<option value="unrated">Nicht eingestuft</option>','')}</select></div>
+<div class="field full"><label>Schlagwörter (Komma)</label><input id="cloudKeywords"></div><div class="field full"><label class="cloud-exam-check"><input type="checkbox" id="cloudExamExample"> Für RS-Prüfungsbeispiele freigeben</label></div>
 <div class="field full"><label>Szene</label><textarea id="cloudScene"></textarea></div><div class="field full"><label>Sicherheit</label><textarea id="cloudSafety"></textarea></div>
 <div class="field full"><label>Situation</label><textarea id="cloudSituation"></textarea></div><div class="field full"><label>Ausbildungsziel</label><textarea id="cloudGoal"></textarea></div>
 <div class="field full"><label>Ausbilderhinweis</label><textarea id="cloudInstructor"></textarea></div>

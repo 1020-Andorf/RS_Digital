@@ -1,6 +1,6 @@
 "use strict";
 const cloud=window.VitaCloud, statusEl=document.getElementById("cloudLibraryStatus");
-const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=document.getElementById("diff"),count=document.getElementById("count"),grid=document.getElementById("grid");
+const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=document.getElementById("diff"),difficultyFilter=document.getElementById("difficultyFilter"),count=document.getElementById("count"),grid=document.getElementById("grid");
 
 const el=id=>document.getElementById(id);
 let libraryMode=["exam","free"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
@@ -23,7 +23,7 @@ function updateRoom(s){
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
 async function reload(){try{const [rows,s]=await Promise.all([cloud.api("cases"),cloud.api("state")]);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
-for(const el of [q,cat,diff])el.addEventListener("input",render);
+for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
 el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
 el("freeSetupForm").onsubmit=async e=>{

@@ -127,3 +127,13 @@
 #archiveClear:disabled{opacity:.5;cursor:not-allowed}
 #archiveClearStatus{font-size:13px;color:#526b79;margin:0}
 #archiveClearStatus:empty{display:none}
+
+/* Difficulty is independent of category and exam approval. */
+.case-library-tools{grid-template-columns:minmax(180px,1fr) repeat(3,minmax(145px,auto))}
+.case-library-tools select{min-width:0;width:100%}
+.case-tag.difficulty-easy{background:#e2f2e8;color:#23613e}
+.case-tag.difficulty-medium{background:#fff0d6;color:#805009}
+.case-tag.difficulty-hard{background:#fbe5e8;color:#a42e40}
+.case-tag.difficulty-unrated{background:#eaf0f3;color:#4f6472}
+@media(max-width:980px){.case-library-tools{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.case-library-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.case-library-tools #difficultyFilter{grid-column:1/-1}}

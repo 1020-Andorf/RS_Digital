@@ -148,6 +148,24 @@ test("RS-Prüfungsbeispiele: explizite Freigabe, alte Bezeichnung und Widerruf",
  assert.equal((await list()).find(x=>x.id===p.id).rsExamExample,false);
 });
 
+test("Schwierigkeitsstufen werden gespeichert, gelistet und für Altfälle neutral vorbelegt",async()=>{
+ const token=await issue(env,"3","control");
+ const rec=await (await req("3","case?id=asthma",{token})).json();
+ assert.equal(rec.preset.difficulty,"unrated");
+ const list=async()=>await (await req("3","cases",{token})).json();
+ assert.equal((await list()).find(x=>x.id==="asthma").difficulty,"unrated");
+ const p={...rec.preset,id:"difficulty-test",name:"Schwierigkeitsstufen-Test"};
+ const save=async(preset,expectedRevision)=>req("3","case-save",{token,method:"POST",body:{preset,images:rec.images,sounds:rec.sounds,expectedRevision}});
+ delete p.difficulty;
+ let res=await save(p,null);assert.equal(res.status,200);let row=await res.json();assert.equal(row.preset.difficulty,"unrated");
+ for(const difficulty of ["easy","medium","hard","unrated"]){
+  res=await save({...p,difficulty},row.revision);assert.equal(res.status,200);row=await res.json();
+  assert.equal(row.preset.difficulty,difficulty);
+  assert.equal((await list()).find(x=>x.id===p.id).difficulty,difficulty);
+ }
+ for(const difficulty of ["constructor","invalid",null,["easy"]])assert.equal((await save({...p,difficulty},row.revision)).status,400);
+});
+
 test("Fallpaket über 2 MiB: Speichern, raumübergreifend lesen und zu große Pakete ablehnen",async()=>{
  const token=await issue(env,"3","control"),other=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
  const base=await (await req("3","case?id=normal",{token})).json();
