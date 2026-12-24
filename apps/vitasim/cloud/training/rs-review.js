@@ -4,7 +4,7 @@
 const originalToggle=guidedToggle, originalFinish=guidedRsCanFinish, originalPrint=printDebriefIntegrated;
 const levels=[["unrated","Offen"],["full","Vollständig"],["partial","Teilweise"],["none","Unvollständig"]];
 const esc=guidedEsc, copy=x=>JSON.parse(JSON.stringify(x));
-let active=false,algorithmActive=false,algorithmRows=[],algorithmChanged=new Set(),rows=[],changed=new Set(),busy=false,diagnosis={},diagnosisDirty=false;
+let active=false,algorithmActive=false,trainingActive=false,algorithmRows=[],algorithmChanged=new Set(),rows=[],changed=new Set(),busy=false,diagnosis={},diagnosisDirty=false;
 const host=()=>guidedEl("guidedAssessmentContent"),status=()=>guidedEl("guidedAssessmentStatus");
 // The Pi's classic assessment section and the old heading no longer exist in
 // the current remote markup. Treat them as optional, not required DOM nodes.
@@ -109,14 +109,17 @@ function openAlgorithm(){
 }
 guidedToggle=function(on){
  const title=guidedEl("debriefTitle");if(title){title.innerHTML="";title.textContent="Debriefing";}
- active=false;algorithmActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
+ active=false;algorithmActive=false;trainingActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
  if(!on)return originalToggle(on);
  if(guidedIsAlgorithmCase()&&isRsExam())return openAlgorithm();
  if(!isRsExam()){
-  originalToggle(false);showPanel("Trainingsabschluss");guidedEl("guidedRsRoleSwitch").innerHTML="";guidedEl("guidedAssessmentStepper").innerHTML="";
-  host().innerHTML='<section class="rs-row"><h4>Maßnahmen und Kurznotizen</h4><p>Die Dokumentation kann im Vitalverlauf und Zeitstrahl nachgesehen werden.</p></section>';
-  guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn primary" id="rsTrainingFinish">Fall abschließen</button>';
-  guidedEl("rsTrainingFinish").onclick=finishDebriefFromOverlay;return;
+  // Keep the original discussion-only closing round for ordinary training.
+  // Never call guidedRender(), which contains the exam scoring controls.
+  trainingActive=true;trainingRoundIndex=0;
+  showPanel("Geführte Abschlussrunde");guidedEl("guidedRsRoleSwitch").innerHTML="";
+  status().textContent="";
+  trainingRoundRender();
+  return;
  }
  active=true;changed=new Set();diagnosisDirty=false;diagnosis={level:debriefData.session.guided?.diagnosisLevel||"unrated",comment:debriefData.session.guided?.diagnosisComment||""};
  rows=debriefActions().map(a=>{const PO=normalize(a,debriefData.session.roleAssessments?.PO?.[a.id]),GO=normalize(a,debriefData.session.roleAssessments?.GO?.[a.id]);return {a,PO,GO,split:JSON.stringify(PO)!==JSON.stringify(GO)};});
@@ -130,6 +133,10 @@ printDebriefIntegrated=async function(){
  let links=guidedEl("rsPdfLinks");if(!links){links=document.createElement("div");links.id="rsPdfLinks";links.className="rs-pdf-links";guidedEl("guidedFinishOverlay").querySelector(".finish-options").append(links);}
  links.replaceChildren(...["PO","GO"].map(role=>{const a=document.createElement("a");a.className="debrief-btn";a.href=VitaRemoteCloud.examReportUrl(role);a.textContent=role+" · PDF herunterladen";return a;}));
 };
-guidedNavigate=function(){};
+guidedNavigate=function(delta){
+ if(!trainingActive||guidedEl("guidedAssessmentPanel")?.hidden)return;
+ const next=trainingRoundIndex+delta;
+ if(next>=0&&next<TRAINING_ROUND_QUESTIONS.length){trainingRoundIndex=next;trainingRoundRender();}
+};
 window.RSReview={dirty,save};
 })();

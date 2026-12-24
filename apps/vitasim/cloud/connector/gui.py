@@ -192,16 +192,35 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
     if not stop.is_set():
         emit("log", "Vier-Stunden-Zugang abgelaufen. Bitte erneut verbinden.")
 
+# Presentation only: keep the connection worker, scan, and transport unchanged.
+PALETTE = {
+    "canvas": "#edf3f7", "card": "#ffffff", "border": "#d6e2e9",
+    "ink": "#12354b", "muted": "#536e80", "navy": "#102c40",
+    "teal": "#137d70", "teal_hover": "#0d685d", "field": "#f7fafc",
+}
+
+
+def connection_badge(status):
+    """Use real connector states, never infer connection success from a click."""
+    if status.startswith("Verbunden"):
+        return "Verbunden", "#d9f3e8", "#176147"
+    if status.startswith(("Verbinde", "Verbindung unterbrochen", "Trennen", "Suche", "Lokaler BLE-Test")):
+        return ("Wiederverbindung" if status.startswith("Verbindung unterbrochen") else "Aktivität"), "#fff1cf", "#795416"
+    if "fehlgeschlagen" in status:
+        return "Fehler", "#fbe0e3", "#8d303b"
+    return "Nicht verbunden", "#dfe8ef", "#405c71"
+
+
 class Panel:
     def __init__(self, root):
         self.root, self.events = root, queue.Queue()
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung · BLE Connector 2.0")
-        root.geometry("800x710")
-        root.minsize(650, 625)
-        root.configure(background="#eaf1f5")
+        root.title("RS-Ausbildung · BLE Connector 2.1")
+        root.geometry("840x740")
+        root.minsize(700, 650)
+        root.configure(background=PALETTE["canvas"])
         self.url = tk.StringVar(value=self.settings.get("origin", DEFAULT_URL))
         self.room = tk.StringVar(value=self.settings.get("room", "1"))
         self.code = tk.StringVar()
@@ -211,42 +230,63 @@ class Panel:
         self.selected_count = tk.StringVar(value="Keine Geräte ausgewählt")
         self.advanced_visible = False
 
+        p = PALETTE
         style = ttk.Style(root)
         style.theme_use("clam")
-        style.configure("TFrame", background="#eaf1f5")
-        style.configure("Card.TFrame", background="#ffffff")
-        style.configure("TLabel", background="#eaf1f5", foreground="#15384e", font=("Segoe UI", 10))
-        style.configure("Card.TLabel", background="#ffffff", foreground="#15384e")
-        style.configure("Section.TLabel", background="#ffffff", foreground="#15384e", font=("Segoe UI", 12, "bold"))
-        style.configure("Muted.TLabel", background="#ffffff", foreground="#536b79", font=("Segoe UI", 9))
-        style.configure("Card.TCheckbutton", background="#ffffff", foreground="#15384e")
-        style.configure("TButton", font=("Segoe UI", 10), padding=(12, 8), background="#f7fafb", foreground="#15384e", bordercolor="#cedce3")
-        style.configure("Connect.TButton", font=("Segoe UI", 10, "bold"), background="#087d70", foreground="#ffffff", padding=(18, 9), bordercolor="#087d70")
-        style.map("Connect.TButton", background=[("disabled", "#b2ccc8"), ("active", "#096c62")], foreground=[("disabled", "#edf3f2")])
-        style.configure("TEntry", padding=6)
-        style.configure("TCombobox", padding=5, fieldbackground="#ffffff")
+        style.configure("TFrame", background=p["canvas"])
+        style.configure("Card.TFrame", background=p["card"], borderwidth=1, relief="solid", bordercolor=p["border"])
+        style.configure("Inner.TFrame", background=p["card"], borderwidth=0, relief="flat")
+        style.configure("TLabel", background=p["canvas"], foreground=p["ink"], font=("Segoe UI", 10))
+        style.configure("Card.TLabel", background=p["card"], foreground=p["ink"], font=("Segoe UI", 10))
+        style.configure("Section.TLabel", background=p["card"], foreground=p["ink"], font=("Segoe UI", 12, "bold"))
+        style.configure("Muted.TLabel", background=p["card"], foreground=p["muted"], font=("Segoe UI", 9))
+        style.configure("Card.TCheckbutton", background=p["card"], foreground=p["ink"], font=("Segoe UI", 9), padding=(0, 3))
+        style.map("Card.TCheckbutton", background=[("active", p["card"])], foreground=[("disabled", "#8395a0")])
+        style.configure("TButton", font=("Segoe UI", 10, "bold"), padding=(14, 8), background=p["card"], foreground=p["ink"], bordercolor=p["border"], lightcolor=p["border"], darkcolor=p["border"], relief="flat", borderwidth=1, focusthickness=2, focuscolor="#58afa5")
+        style.map("TButton", background=[("disabled", "#e7edf1"), ("pressed", "#dfeaf0"), ("active", "#f2f7fa")], foreground=[("disabled", "#8395a0")])
+        style.configure("Connect.TButton", font=("Segoe UI", 11, "bold"), background=p["teal"], foreground="#ffffff", padding=(22, 10), bordercolor=p["teal"], lightcolor=p["teal"], darkcolor=p["teal"])
+        style.map("Connect.TButton", background=[("disabled", "#d5e5e3"), ("pressed", "#095b52"), ("active", p["teal_hover"])], foreground=[("disabled", "#68847e"), ("!disabled", "#ffffff")])
+        style.configure("Stop.TButton", foreground="#a23b42", background="#fff7f7", bordercolor="#edcdd0", lightcolor="#edcdd0", darkcolor="#edcdd0")
+        style.map("Stop.TButton", background=[("disabled", "#e7edf1"), ("pressed", "#f1d4d7"), ("active", "#f9e5e7")], foreground=[("disabled", "#8395a0")])
+        style.configure("TEntry", padding=(9, 7), fieldbackground=p["field"], bordercolor=p["border"], lightcolor=p["border"], darkcolor=p["border"], foreground=p["ink"])
+        style.configure("TCombobox", padding=(9, 7), fieldbackground=p["field"], bordercolor=p["border"], lightcolor=p["border"], darkcolor=p["border"], foreground=p["ink"], arrowcolor=p["muted"])
+        style.map("TCombobox", fieldbackground=[("disabled", "#edf2f5"), ("readonly", p["field"])], foreground=[("disabled", "#607886"), ("readonly", p["ink"])], selectbackground=[("readonly", p["field"])], selectforeground=[("readonly", p["ink"])])
+        style.map("TEntry", fieldbackground=[("disabled", "#edf2f5")], foreground=[("disabled", "#607886")])
+        style.configure("Vertical.TScrollbar", background="#c8d8e2", troughcolor="#edf3f7", bordercolor="#edf3f7", arrowcolor="#536e80", arrowsize=13, width=13)
+        root.option_add("*TCombobox*Listbox.font", ("Segoe UI", 10))
+        root.option_add("*TCombobox*Listbox.selectBackground", "#d6eee9")
+        root.option_add("*TCombobox*Listbox.selectForeground", "#15584d")
 
-        header = tk.Frame(root, bg="#102f46", padx=22, pady=17)
+        header = tk.Frame(root, bg=p["navy"], padx=24, pady=17)
         header.pack(fill="x")
-        tk.Label(header, text="RS-Ausbildung", bg="#102f46", fg="#ffffff", font=("Segoe UI", 20, "bold")).pack(anchor="w")
-        tk.Label(header, text="VitaSim · BLE Connector 2.0", bg="#102f46", fg="#c7e4ea", font=("Segoe UI", 10)).pack(anchor="w")
-        frame = ttk.Frame(root, padding=(18, 14))
+        brand = tk.Frame(header, bg=p["navy"])
+        brand.pack(side="left", fill="x", expand=True)
+        tk.Label(brand, text="RS-Ausbildung · VitaSim", bg=p["navy"], fg="#c1d9e3", font=("Segoe UI", 10)).pack(anchor="w")
+        tk.Label(brand, text="BLE Connector", bg=p["navy"], fg="#ffffff", font=("Segoe UI", 22, "bold")).pack(anchor="w")
+        badge_box = tk.Frame(header, bg=p["navy"])
+        badge_box.pack(side="right", anchor="e")
+        self.status_badge = tk.Label(badge_box, font=("Segoe UI", 10, "bold"), padx=12, pady=6)
+        self.status_badge.pack(anchor="e")
+        tk.Label(badge_box, text="Version 2.1", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
+        self.status.trace_add("write", self.refresh_badge)
+        self.refresh_badge()
+        frame = ttk.Frame(root, padding=(19, 14))
         frame.pack(fill="both", expand=True)
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(1, weight=1)
         frame.rowconfigure(3, weight=1)
 
-        room_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 12))
+        room_card = ttk.Frame(frame, style="Card.TFrame", padding=(16, 11))
         room_card.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         room_card.columnconfigure(1, weight=1)
         ttk.Label(room_card, text="Trainingsraum", style="Section.TLabel").grid(row=0, column=0, sticky="w")
         self.room_names = {"1": "1 · RS Prüfung - Intern", "2": "2 · RS Prüfung - Trauma", "3": "3 · OST Übungsraum"}
         self.room_choice = tk.StringVar(value=self.room_names.get(self.room.get(), self.room_names["1"]))
         self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, values=tuple(self.room_names.values()), state="readonly", width=25)
-        self.room_box.grid(row=0, column=1, sticky="w", padx=10)
+        self.room_box.grid(row=0, column=1, sticky="ew", padx=(12, 12))
         self.server_toggle = ttk.Button(room_card, text="Server einstellen", command=self.toggle_server)
         self.server_toggle.grid(row=0, column=2, sticky="e")
-        self.advanced = ttk.Frame(room_card, style="Card.TFrame")
+        self.advanced = ttk.Frame(room_card, style="Inner.TFrame")
         self.advanced.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         self.advanced.columnconfigure(1, weight=1)
         ttk.Label(self.advanced, text="Serveradresse", style="Card.TLabel").grid(row=0, column=0, sticky="w", padx=(0, 10))
@@ -261,7 +301,7 @@ class Panel:
         self.forget_button = ttk.Button(room_card, text="Code vergessen", command=self.forget)
         self.forget_button.grid(row=3, column=2, sticky="e")
 
-        device_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 12))
+        device_card = ttk.Frame(frame, style="Card.TFrame", padding=(16, 11))
         device_card.grid(row=1, column=0, sticky="nsew", pady=(0, 10))
         device_card.columnconfigure(0, weight=1)
         device_card.rowconfigure(2, weight=1)
@@ -269,12 +309,12 @@ class Panel:
         self.scan_button = ttk.Button(device_card, text="Geräte suchen", command=self.scan)
         self.scan_button.grid(row=0, column=1, sticky="e")
         ttk.Label(device_card, text="Geräte dieses Raums auswählen · V2 wird automatisch erkannt", style="Muted.TLabel").grid(row=1, column=0, columnspan=2, sticky="w", pady=(3, 7))
-        listing = ttk.Frame(device_card, style="Card.TFrame")
+        listing = ttk.Frame(device_card, style="Inner.TFrame")
         listing.grid(row=2, column=0, columnspan=2, sticky="nsew")
         listing.columnconfigure(0, weight=1)
         listing.rowconfigure(0, weight=1)
         self.listbox = tk.Listbox(listing, selectmode=tk.MULTIPLE, height=4, exportselection=False,
-                                  font=("Segoe UI", 11), bg="#f1f6f8", fg="#15384e", relief="flat",
+                                  font=("Segoe UI", 11), bg=p["field"], fg=p["ink"], disabledforeground="#607886", relief="flat",
                                   highlightthickness=1, highlightbackground="#d3e1e6",
                                   selectbackground="#cbe8e2", selectforeground="#0e5148", activestyle="none")
         self.listbox.grid(row=0, column=0, sticky="nsew")
@@ -287,12 +327,12 @@ class Panel:
         controls.grid(row=2, column=0, sticky="ew", pady=(0, 10))
         self.connect_button = ttk.Button(controls, text="Verbinden", command=self.start, style="Connect.TButton")
         self.connect_button.pack(side="left")
-        self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled")
+        self.stop_button = ttk.Button(controls, text="Trennen", command=self.request_stop, state="disabled", style="Stop.TButton")
         self.stop_button.pack(side="left", padx=8)
         self.test_button = ttk.Button(controls, text="BLE-Test (ohne Cloud)", command=self.start_test)
         self.test_button.pack(side="right")
 
-        log_card = ttk.Frame(frame, style="Card.TFrame", padding=(15, 10))
+        log_card = ttk.Frame(frame, style="Card.TFrame", padding=(16, 10))
         log_card.grid(row=3, column=0, sticky="nsew")
         log_card.columnconfigure(0, weight=1)
         log_card.rowconfigure(2, weight=1)
@@ -300,12 +340,12 @@ class Panel:
         self.copy_button = ttk.Button(log_card, text="Protokoll kopieren", command=self.copy_log)
         self.copy_button.grid(row=0, column=1, sticky="e")
         ttk.Label(log_card, textvariable=self.protocols, style="Muted.TLabel", wraplength=600).grid(row=1, column=0, columnspan=2, sticky="w")
-        log_area = ttk.Frame(log_card, style="Card.TFrame")
+        log_area = ttk.Frame(log_card, style="Inner.TFrame")
         log_area.grid(row=2, column=0, columnspan=2, sticky="nsew", pady=(5, 0))
         log_area.columnconfigure(0, weight=1)
         log_area.rowconfigure(0, weight=1)
         self.output = tk.Text(log_area, height=6, wrap="word", state="disabled", font=("Consolas", 10),
-                              bg="#f1f6f8", fg="#15384e", relief="flat", padx=8, pady=6)
+                              bg="#122e43", fg="#deedf3", selectbackground="#317f80", selectforeground="#ffffff", relief="flat", padx=11, pady=9, highlightthickness=0)
         self.output.grid(row=0, column=0, sticky="nsew")
         log_scroll = ttk.Scrollbar(log_area, orient="vertical", command=self.output.yview)
         log_scroll.grid(row=0, column=1, sticky="ns")
@@ -319,6 +359,10 @@ class Panel:
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
         root.after(350, self.scan)
+
+    def refresh_badge(self, *args):
+        label, background, foreground = connection_badge(self.status.get())
+        self.status_badge.configure(text=label, bg=background, fg=foreground)
 
     def toggle_server(self):
         self.advanced_visible = not self.advanced_visible

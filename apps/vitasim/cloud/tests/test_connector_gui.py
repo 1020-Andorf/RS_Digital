@@ -36,6 +36,18 @@ def mock_live(*args, **kwargs):
     return run_live(*args, **kwargs, read_state=lambda *a:snapshot())
 
 class ConnectorTests(unittest.TestCase):
+    def test_connection_badge_represents_real_states(self):
+        for state, expected in [
+            ("Nicht verbunden", "Nicht verbunden"),
+            ("Verbinde …", "Aktivität"),
+            ("Verbindung unterbrochen – Wiederverbindung …", "Wiederverbindung"),
+            ("Verbunden – warte auf Training", "Verbunden"),
+            ("Verbunden – Training läuft", "Verbunden"),
+            ("Trennen …", "Aktivität"),
+            ("Lokaler Test fehlgeschlagen", "Fehler"),
+        ]:
+            self.assertEqual(gui.connection_badge(state)[0], expected)
+
     def test_local_diagnostic_never_contacts_cloud(self):
         writes, messages = [], []
         client = types.SimpleNamespace(is_connected=True)

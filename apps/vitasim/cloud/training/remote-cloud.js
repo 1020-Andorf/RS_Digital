@@ -18,12 +18,36 @@ document.addEventListener?.("DOMContentLoaded",()=>{
  }
 });
 const examReturn=()=>"/pruefung/?session="+encodeURIComponent(examSession||"")+"&station="+room;
+function mainExamTab(){
+ try{
+  const parent=window.opener;
+  return params.get("examTab")==="1"&&parent&&!parent.closed&&parent.location.origin===location.origin?parent:null;
+ }catch{return null;}
+}
+function returnToExam(){
+ const parent=mainExamTab();
+ if(parent){try{parent.focus();return;}catch{}}
+ location.href=examReturn();
+}
 async function finishExam(){
  await reviewQueue;
  const r=await nativeFetch(examBase+"collect/"+encodeURIComponent(examId),{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
  const b=await r.json();if(!r.ok)throw err(b.error||"Übernahme fehlgeschlagen",r.status);
+ // Only close a secondary tab after the server has committed the scores.
+ const parent=mainExamTab();
+ if(parent){
+  try{
+   parent.postMessage({type:"rs-exam-collected",sessionId:examSession,station:Number(room),examId},location.origin);
+   try{parent.focus();}catch{}
+   window.close();
+   // If the browser disallows closing, keep a working return path.
+   setTimeout(()=>{if(!window.closed)location.href=b.url;},250);
+   return;
+  }catch{}
+ }
  location.href=b.url;
 }
+
 let snap=null,received=0,catalog=null,connected=false,ws=null,retry=0,source=null,queue=Promise.resolve();
 const records=new Map(),assets=new Map();
 let review=null,lastStoppedRun=null,reviewQueue=Promise.resolve();
@@ -217,7 +241,7 @@ window.fetch=async (input,opts={})=>{
  try{return json(await route(u.pathname,(opts.method||"GET").toUpperCase(),opts.body?JSON.parse(opts.body):{},u.searchParams));}
  catch(e){return json({ok:false,error:e.message},e.status||500);}
 };
-window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},examLinked:!!examId,finishExam,savePair:(criterion,PO,GO)=>reviewSave({type:"criticalPair",criterion,patches:{PO,GO}}),saveDiagnosis:(level,comment)=>reviewSave({type:"diagnosis",level,comment}),examReportUrl:role=>url("report-pdf?role="+encodeURIComponent(role)),goLibrary:()=>location.href=examId?examReturn():"/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>location.href=examId?examReturn():"/vitasim/?room="+room+"&resume=control"};
+window.VitaRemoteCloud={ready,record,media,legacy,session,timeline,command,room,connected:()=>connected,beginReview,lastStoppedRun:()=>lastStoppedRun,phase:()=>snap?.phase,review:()=>review,endReview:()=>{review=null;},examLinked:!!examId,finishExam,savePair:(criterion,PO,GO)=>reviewSave({type:"criticalPair",criterion,patches:{PO,GO}}),saveDiagnosis:(level,comment)=>reviewSave({type:"diagnosis",level,comment}),examReportUrl:role=>url("report-pdf?role="+encodeURIComponent(role)),goLibrary:()=>examId?returnToExam():location.href="/training/library.html?room="+room,goFree:()=>location.href="/training/free-simulation.html?room="+room,goDebrief:()=>location.href="/training/debriefing.html?room="+room+"&id="+encodeURIComponent(snap.runId),goPilot:()=>examId?returnToExam():location.href="/vitasim/?room="+room+"&resume=control"};
 // Timer and interpolation remain in the browser, never a polling request.
 setInterval(()=>{if(review||!snap||!connected||typeof window.replaceRemoteState!=="function")return;
  const s=legacy(),wasRunning=window.VitaSimRemote?.state?.server?.get()?.running;window.replaceRemoteState(s);if(wasRunning!==s.running&&typeof window.render==="function")window.render();

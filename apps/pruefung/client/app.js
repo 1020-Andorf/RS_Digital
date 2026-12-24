@@ -1,5 +1,6 @@
 import {BrowserQRCodeReader} from '@zxing/browser';
 import {zipSync} from 'fflate';
+import {createExamTabs} from './exam-tabs.js';
 import {QRCode,parseCsv,parseXlsx,normalizeRoster} from './extras.js';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -198,6 +199,30 @@ function bindIdentityPicker(prefix,callback){
  }catch(e){feedback.textContent=e.message;notice(e.message)}finally{button.disabled=false}};
  return {reset:()=>{payload='';choose(null)}};
 }
+// Keep the main exam tab in place; reload only the relevant visible station,
+ // never overwrite an in-progress form at the other station.
+const examTabs=createExamTabs(window,async ({sessionId,station})=>{
+ if(session?.id!==sessionId)return;
+ try{
+  if(tab==='station'+station)await showStation(station);
+  else if(['overview','reports'].includes(tab))await reload();
+  notice('Bewertung aus VitaSim übernommen. In der Station freigeben.');
+ }catch(e){notice(e.message);}
+});
+// Recovery after the main tab was reloaded or a scenario was closed manually.
+// Only refresh an active reservation, never a draft review or candidate selection.
+window.addEventListener('focus',()=>{
+ const station=tab==='station1'?1:tab==='station2'?2:0;
+ if(session&&station&&$('stationBody'+station)?.querySelector('[data-sim="simResume"]'))showStation(station).catch(e=>notice(e.message));
+});
+async function launchExamScenario(station,start){
+ const sessionId=session.id;let requestStarted=false;
+ try{await examTabs.open(sessionId,station,()=>{requestStarted=true;return start();});}
+ finally{
+  // Also recover a reservation if the secondary tab was closed during start.
+  if(requestStarted&&session?.id===sessionId&&tab==='station'+station)try{await showStation(station);}catch(e){notice(e.message);}
+ }
+}
 async function showStation(n){
  const base=`/api/sessions/${session.id}/stations/${n}/simulation/`;
  const holder=$(`stationBody${n}`);
@@ -217,7 +242,7 @@ async function showStation(n){
    const data={acknowledge:true};for(const role of ['PO','GO'])data[role]={ko:control('simKo'+role).checked,description:control('simDescription'+role).value,measures:control('simMeasures'+role).value};
    if(!await askConfirm('Beide Bewertungen und die individuellen PDF-Protokolle verbindlich freigeben?'))return;
    await api(base+'release/'+sim.id,'POST',data);await reload();notice('Beide Bewertungen freigegeben.');
-  });else {buttonAction('simResume',async()=>{location.href=(await api(base+'start','POST',{})).url;});buttonAction('simCollect',async()=>{await api(base+'collect/'+sim.id,'POST',{});await reload();});}
+  });else {buttonAction('simResume',async()=>{await launchExamScenario(n,()=>api(base+'start','POST',{}));});buttonAction('simCollect',async()=>{await api(base+'collect/'+sim.id,'POST',{});await reload();});}
   buttonAction('simCancel',async()=>{if(!await askConfirm('Gemeinsame Prüfung ohne Freigabe abbrechen? Die Bewertungen dieses Laufs werden verworfen.'))return;await api(base+'cancel/'+sim.id,'POST',{confirm:true});await reload();});
   return;
  }
@@ -247,7 +272,7 @@ async function showStation(n){
  if(slots.length===2&&!choices.length)control("simulationRoleHint").textContent="Kein gültiger Rollenwechsel möglich. Bitte eine andere Paarung wählen.";
  const update=()=>{const go=slots.find(x=>x.attempt_id!==po.value);control('simulationGO').textContent='GO: '+(po.value&&go?name(go):'–');start.disabled=!(slots.length===2&&slots.every(verified)&&choices.some(m=>m.attempt_id===po.value)&&go&&scenario.value);};
  po.onchange=update;scenario.onchange=()=>{variant.innerHTML='<option value="">Standard</option>'+opts((catalog.cases.find(x=>x.id===scenario.value)?.variants||[]).map((v,i)=>[i,v.name]));update();};update();
- buttonAction('simulationStart',async()=>{const go=slots.find(x=>x.attempt_id!==po.value);if(!go||!choices.some(m=>m.attempt_id===po.value)||!scenario.value)throw Error('Zwei Prüflinge, Rollen und ein Szenario erforderlich.');location.href=(await api(base+'start','POST',{po:po.value,go:go.attempt_id,caseId:scenario.value,variantIndex:variant.value===''?null:Number(variant.value)})).url;});
+ buttonAction('simulationStart',async()=>{const go=slots.find(x=>x.attempt_id!==po.value);if(!go||!choices.some(m=>m.attempt_id===po.value)||!scenario.value)throw Error('Zwei Prüflinge, Rollen und ein Szenario erforderlich.');const selection={po:po.value,go:go.attempt_id,caseId:scenario.value,variantIndex:variant.value===''?null:Number(variant.value)};await launchExamScenario(n,()=>api(base+'start','POST',selection));});
 }
 const roleText=r=>r==='patient'?'PO – Patientenorientiert':r==='equipment'?'GO – Geräteorientiert':'Noch nicht eingetragen';
 let commissionToken='',commissionVerifiedId='';

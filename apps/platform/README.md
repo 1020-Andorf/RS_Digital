@@ -246,3 +246,23 @@ und privat). Codes im Passwortmanager ablegen und nie committen oder teilen.
 Für Raum 3 im Connector die neue Option wählen und ROOM3_BLE eingeben. Die
 bisherige EXE funktioniert weiterhin mit Raum 1/2; für Raum 3 ist ein neuer
 Windows-Build aus dem Workflow BLE Connector – Windows EXE erforderlich.
+
+
+### Prüfungs-Szenario im eigenen Tab und Connector-Oberfläche 2.1
+
+Digitale RS Prüfung: Szenario starten/fortsetzen öffnet aus dem Klick einen
+separaten Browser-Tab je Prüfungstermin und Station. Bei einem blockierten Tab
+wird keine neue Reservierung angelegt. Nach erfolgreicher Übernahme der
+Bewertungen meldet der Szenario-Tab die Station an den Haupttab zurück und
+schließt sich; wenn der Browser das Schließen nicht erlaubt, führt er zur
+Station zurück. „Zur digitalen Prüfung“ fokussiert den Haupttab, ohne die
+laufende Simulation zu beenden. Beide Bewertungen werden weiterhin erst in
+der digitalen Prüfung ausdrücklich freigegeben.
+
+Im normalen Übungsabend (einschließlich CPR) stehen die ursprünglichen sieben
+Diskussionsfragen wieder ohne Punktefelder zur Verfügung.
+
+Connector 2.1: überarbeitete Farben, Typografie, Statusanzeige, Tasten,
+Geräteliste und kontrastreiches Protokoll; keine Änderung an BLE-Scans,
+Transport, Datenpaketen, Raumcodes, Zeitlimits oder Firmware. Die neue EXE
+entsteht wie bisher über den Windows-Workflow.

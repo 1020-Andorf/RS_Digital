@@ -170,11 +170,33 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  // Older cached markup lacks the heading too; opening still succeeds.
  nodes.delete("guidedPanelTitle");await open();assert.equal(get("guidedAssessmentPanel").hidden,false);
  session.exercisePurpose="Übungsabend";await open();
- assert.match(get("guidedAssessmentContent").innerHTML,/Maßnahmen und Kurznotizen/);
- assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/data-row/);
  assert.equal(get("debriefTitle").textContent,"Debriefing");
- await get("rsTrainingFinish").onclick();assert.equal(finished,true);
- session.exercisePurpose="RS-Prüfung";preset={caseMode:"algorithm",algorithmId:algorithms.paths[0].id};
+ const questions=ctx.VitaSimTrainingRound.questions;
+ assert.equal(questions.length,7);
+ assert.match(get("guidedAssessmentContent").innerHTML,/Verdachtsdiagnose/);
+ assert.match(get("guidedFixedNav").innerHTML,/Feedback überspringen/);
+ await get("trainingRoundNext").onclick();assert.match(get("guidedAssessmentContent").innerHTML,/PSA/);
+ get("trainingRoundBack").onclick();assert.match(get("guidedAssessmentContent").innerHTML,/Verdachtsdiagnose/);
+ runInContext("guidedNavigate(1)",ctx);assert.match(get("guidedAssessmentContent").innerHTML,/PSA/);
+ runInContext("guidedNavigate(-1)",ctx);
+ for(const q of questions){
+  const markup=get("guidedAssessmentContent").innerHTML;
+  assert.ok(markup.includes(ctx.VitaSimTrainingRound.escape(q)));
+  assert.doesNotMatch(markup,/data-row|data-cpr|data-cycle|type="number"|Punkte/);
+  await get("trainingRoundNext").onclick();
+ }
+ assert.equal(finished,true);
+ assert.equal(saves.length,2); // No scoring writes from the ordinary closing round.
+ // The same discussion questions must appear after regular CPR training.
+ preset={caseMode:"algorithm",algorithmId:algorithms.paths[0].id};
+ await open();assert.match(get("guidedAssessmentContent").innerHTML,/Verdachtsdiagnose/);
+ assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/data-cpr/);
+ let confirmSkip=false;ctx.RSDialog={choice:async()=>confirmSkip};finished=false;
+ await get("trainingRoundSkip").onclick();assert.equal(finished,false);
+ confirmSkip=true;await get("trainingRoundSkip").onclick();
+ // The in-page confirmation uses the existing async save/finish path.
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(finished,true);
+ session.exercisePurpose="RS-Prüfung";
  await open();assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
  assert.match(get("debriefTitle").innerHTML,/PO: 0 \/ /);assert.match(get("debriefTitle").innerHTML,/GO: 0 \/ /);assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/rsTotal/);
  assert.deepEqual(notices,[]);
