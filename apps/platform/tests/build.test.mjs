@@ -203,7 +203,7 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  failed=true;await open();assert.equal(get("debriefBackdrop").hidden,true);assert.equal(get("cloudReopenReview").hidden,false);assert.equal(ended,true);assert.match(notices.at(-1),/erneut öffnen/);
 });
 
-test("Anamnese bleibt bei identischer Aktualisierung scrollbar und behält aufgeklappte Inhalte",async()=>{
+test("Kompakte Anamnese behält bei identischer Aktualisierung die Scrollposition",async()=>{
  const {createContext,runInContext}=await import("node:vm");
  const src=readFileSync(join(base,"training/js/pages/remote.js"),"utf8");
  const fn=src.slice(src.indexOf("function renderRemoteAnamnesisSheet()"),src.indexOf("function toggleRemoteAnamnesis("));
@@ -212,7 +212,7 @@ test("Anamnese bleibt bei identischer Aktualisierung scrollbar und behält aufge
  assert.match(css,/#remoteAnamSheet:not\(\[hidden\]\)\{[^}]*flex-direction:column!important/);
  const html=readFileSync(join(base,"training/remote.html"),"utf8");assert.match(html,/id="remoteAnamSheetBody" tabindex="0"/);
  let writes=0,content="";const node={scrollTop:0,set innerHTML(t){content=t;writes++;this.scrollTop=0;}};
- const ctx={document:{getElementById:()=>node},extras:{sample:{S:"Test"}},caseAnamPreview:p=>JSON.stringify(p)};
+ const ctx={document:{getElementById:()=>node},extras:{sample:{S:"Test"}},ANAM_LABELS:{sample:{S:"Symptome"}},esc:String};
  createContext(ctx);runInContext(fn,ctx);runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,1);
  node.scrollTop=100;runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,1);assert.equal(node.scrollTop,100);
  ctx.extras={sample:{S:"Neuer Fall"}};runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,2);assert.match(content,/Neuer Fall/);

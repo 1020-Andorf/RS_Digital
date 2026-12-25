@@ -168,3 +168,24 @@ test("Raumanmeldung führt zur Steuerung oder Beobachtung",async()=>{
  assert.deepEqual(calls,["/api/room/3/login","/api/room/3/state","/api/room/3/presence"]);assert.deepEqual(go,["/training/library.html?room=3"]);
  controller=false;await nodes.get("cloudLoginForm").onsubmit({preventDefault(){},submitter:{disabled:false}});assert.equal(go[1],"/training/notes.html?room=3");
 });
+
+test("Fernbedienung: kompakte SAMPLE-Liste und natives Scrollen im Seitenfenster",()=>{
+ const html=readFileSync(new URL("../public/training/remote.html",import.meta.url),"utf8");
+ const js=readFileSync(new URL("../public/training/js/pages/remote.js",import.meta.url),"utf8");
+ const labels=js.match(/const ANAM_LABELS=.*?;\n/)[0];
+ const render=js.slice(js.indexOf("function renderRemoteAnamnesisSheet()"),js.indexOf("function toggleRemoteAnamnesis("));
+ const host={innerHTML:""};
+ const ctx=createContext({document:{getElementById:()=>host},extras:{sample:{S:"<Test>",M:"Medikation"},opqrst:{O:"Nicht im Schnellfenster"}},esc:s=>String(s).replaceAll("<","&lt;").replaceAll(">","&gt;")});
+ runInContext(labels+render+"renderRemoteAnamnesisSheet()",ctx);
+ assert.equal((host.innerHTML.match(/class="remote-sample-row"/g)||[]).length,7);
+ assert.match(host.innerHTML,/&lt;Test&gt;/);assert.doesNotMatch(host.innerHTML,/Nicht im Schnellfenster|<details|OPQRST/);
+ assert.match(html,/aria-label="Anamnese nach SAMPLE\(R\)"/);
+ const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes("syncVitaViewport"))[1];
+ let wheel;const sc={scrollHeight:900,clientHeight:400,scrollTop:0};
+ runInContext(script,createContext({window:{innerHeight:500},document:{body:{classList:{contains:()=>false},style:{}},documentElement:{style:{setProperty(){}}},scrollingElement:sc},addEventListener:(type,fn)=>{if(type==="wheel")wheel=fn;}}));
+ let prevented=false;
+ wheel({target:{closest:()=>({})},deltaY:50,preventDefault:()=>{prevented=true;}});
+ assert.equal(prevented,false);assert.equal(sc.scrollTop,0);
+ wheel({target:{closest:()=>null},deltaY:50,preventDefault:()=>{prevented=true;}});
+ assert.equal(prevented,true);assert.equal(sc.scrollTop,50);
+});

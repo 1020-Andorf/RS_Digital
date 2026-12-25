@@ -6,7 +6,7 @@ const strip=document.getElementById("remoteSoundStrip");if(!strip)return;
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const panel=node("section",undefined,"simulation-extras");panel.hidden=true;panel.id="simulationExtrasPanel";panel.setAttribute("aria-label","Trainingsfunktionen");
 const tabs=node("div",undefined,"extras-tabs"),body=node("div",undefined,"extras-body"),message=node("p","","extras-status");message.setAttribute("role","status");body.hidden=true;document.body.append(panel);
-let mode="",commMode="dispatch",live=false,runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,shownImage=null,playing="",s=null,busy=false,playEpoch=0;
+let mode="",live=false,runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,shownImage=null,playing="",s=null,busy=false,playEpoch=0;
 const player=node("audio");player.preload="none";panel.append(player);
 const volume=node("input");volume.type="range";volume.min=0;volume.max=100;volume.value=70;volume.setAttribute("aria-label","Lautstärke");player.volume=.7;volume.oninput=()=>{player.volume=Number(volume.value)/100;if(volumeValue)volumeValue.textContent=volume.value+" %";};
 const loop=node("input");loop.type="checkbox";loop.onchange=()=>player.loop=loop.checked;
@@ -14,13 +14,13 @@ const status=t=>message.textContent=t;
 const button=(text,action,cls)=>{const b=node("button",text,cls);b.type="button";b.onclick=()=>Promise.resolve(action()).catch(e=>status(e.message));return b;};
 const label=(t,e)=>{const l=node("label",t);l.append(e);return l;};
 const fmt=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
-const names={notarzt:"Notarzt nachfordern",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Rückmeldung Leitstelle",zusatz:"Zusatzinformation"};
+const names={notarzt:"Notarzt nachgefordert",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Lagemeldung",zusatz:"Zusatzinformation"};
 const incoming=new Set(["notarzt","rettungsmittel","polizei","feuerwehr"]);
 const dock=node("div",undefined,"extras-dock");dock.hidden=true;document.body.append(dock);
 const head=node("header",undefined,"extras-sheet-head"),heading=node("h2","Leitstelle & Sounds");
 const closePanel=button("×",()=>openMode(""),"extras-close");closePanel.setAttribute("aria-label","Fenster schließen");head.append(heading,closePanel);panel.append(head,tabs,body,message);
 function openMode(next){
- mode=next;if(mode==="dispatch"||mode==="sound")commMode=mode;
+ mode=next;
  if(mode&&typeof toggleRemoteAnamnesis==="function")toggleRemoteAnamnesis(false);
  render();
 }
@@ -29,7 +29,7 @@ function fab(title,svg,action){
  const glyph=node("span",undefined,"extras-fab-icon");glyph.setAttribute("aria-hidden","true");glyph.innerHTML=svg;
  const badge=node("span","","extras-fab-badge");badge.hidden=true;b.append(glyph,badge);dock.append(b);return b;
 }
-const mic=fab("Leitstelle und Sounds",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>',()=>openMode(mode==="dispatch"||mode==="sound"?"":commMode));
+const mic=fab("Leitstelle und Sounds",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8"/></svg>',()=>openMode(mode==="dispatch"||mode==="sound"?"":"dispatch"));
 const findingFab=fab("Befunde und Fallbilder",'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2m-6 7h6m-6 4h6m-6 4h3"/></svg>',()=>openMode(mode==="findings"?"":"findings"));
 const tabButtons={};for(const [k,t] of [["dispatch","Leitstelle"],["sound","Sounds"]]){
  const b=button("",()=>openMode(k),"extras-tab");b.dataset.mode=k;b.append(node("b",t),node("small",""));b.setAttribute("aria-controls","simulationExtrasBody");tabs.append(b);tabButtons[k]=b;
@@ -65,7 +65,7 @@ function updateToolbar(){
 async function send(payload){if(busy)return;busy=true;try{await remote.command(payload);syncState();}finally{busy=false;}}
 function renderDispatch(){
  const grid=node("div",undefined,"extras-quick-grid");dispatchChoice={};
- for(const [kind,text] of Object.entries(names)){const b=button(text,()=>{draft.kind=kind;updateDispatchChoice();},"extras-choice");b.setAttribute("aria-pressed",String(draft.kind===kind));dispatchChoice[kind]=b;grid.append(b);}
+ for(const kind of ["notarzt","leitstelle"]){const text=names[kind];const b=button(text,()=>{draft.kind=kind;updateDispatchChoice();},"extras-choice");b.setAttribute("aria-pressed",String(draft.kind===kind));dispatchChoice[kind]=b;grid.append(b);}
  body.append(grid);
  const form=node("form",undefined,"extras-form"),minutes=node("input");minutes.type="number";minutes.min=0;minutes.max=60;minutes.value=draft.minutes;minutes.required=true;minutes.setAttribute("aria-label","Ankunft in Minuten");
  const text=node("textarea");text.maxLength=400;text.placeholder="Rückmeldung (optional)";text.rows=1;text.value=draft.message;text.oninput=()=>draft.message=text.value;
@@ -151,7 +151,7 @@ function renderSound(){
  const auto=button(armed?"✓ Automatik aktiv":"Automatik freigeben",()=>{armed=!armed;if(!armed)stop();status(armed?"Automatik freigegeben. Bei Browser-Blockierung zuerst einen Sound manuell abspielen.":"Automatik deaktiviert.");render();},"extras-auto");auto.setAttribute("aria-pressed",String(armed));controls.append(volumeLabel,loopLabel,auto);body.append(controls);
  if(mediaError)body.append(node("p",mediaError,"extras-empty"));
  const files=s.caseDefinition.sounds||[];if(!files.length){body.append(node("p","Keine Sounds hinterlegt.","extras-empty"));return;}
- const grid=node("div",undefined,"extras-tile-grid");for(const name of files){const b=button("",()=>{if(playing===name){stop();status("Sound gestoppt.");}else return play(name);},"extras-sound-tile");b.dataset.sound=name;b.append(node("span","▶","extras-sound-symbol"),node("b",s.caseDefinition.soundTitles?.[name]||name),node("small","Abspielen"));grid.append(b);}body.append(grid);updateSoundTiles();
+ const grid=node("div",undefined,"extras-sound-list");for(const name of files){const b=button("",()=>{if(playing===name){stop();status("Sound gestoppt.");}else return play(name);},"extras-sound-tile");b.dataset.sound=name;b.append(node("span","▶","extras-sound-symbol"),node("b",s.caseDefinition.soundTitles?.[name]||name),node("small","Abspielen"));grid.append(b);}body.append(grid);updateSoundTiles();
  body.append(node("small","Wiedergabe über dieses Steuergerät.","extras-hint"));
 }
 function render(){
@@ -163,7 +163,7 @@ async function tick(){
  s=next;live=["running","paused"].includes(s.phase)&&!s.freeMode&&s.caseDefinition?.caseMode!=="algorithm";const connected=remote.connected();
  panel.hidden=!live||!mode;dock.hidden=!live;document.body.classList.toggle("extended-sounds",live);if(!live){if(playing||player.src)stop();if(resultDialog.open)resultDialog.close();if(mode){mode="";render();}return;}
  if(runId!==s.runId){
-  stop();runId=s.runId;seen=s.documentation.length;revealed=null;shownImage=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;draft=freshDraft();mode="";commMode="dispatch";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
+  stop();runId=s.runId;seen=s.documentation.length;revealed=null;shownImage=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;draft=freshDraft();mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
   remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode==="sound")render();if(resultDialog.open&&revealed!=null)showFinding(revealed);else if(resultDialog.open&&shownImage)showTrainingImage(shownImage);}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});
  }
  if(!connected){if(playing||player.src)stop();lastConnected=false;seen=s.documentation.length;status("Keine Live-Verbindung");}

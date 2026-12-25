@@ -286,6 +286,18 @@
  #remoteAnamSheetBody{max-height:calc(58dvh - 58px)!important;padding:8px!important}
  .remote-anam-fab{width:56px!important;height:56px!important;right:12px!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important}
 }
+
+/* Compact, always expanded SAMPLE(R) for the live remote only. */
+#remoteAnamSheet:not([hidden]){display:flex!important;flex-direction:column!important}
+#remoteAnamSheet .remote-anam-sheet-head{flex:0 0 auto!important}
+#remoteAnamSheetBody{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain;touch-action:pan-y}
+.remote-sample-list{margin:0;padding:0;background:#fff;border:1px solid #d5e1e8;border-radius:9px}
+.remote-sample-row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);align-items:start;gap:8px;padding:8px 10px}
+.remote-sample-row+.remote-sample-row{border-top:1px solid #e0e8ed}
+.remote-sample-row dt{display:flex;align-items:center;gap:7px;font-size:12px;color:#527184;line-height:1.3}
+.remote-sample-row dt b{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:6px;background:#e6f0f5;color:#1a5776;font-size:14px}
+.remote-sample-row dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.4;color:#163b50;padding-top:3px}
+@media(max-width:480px){.remote-sample-row{grid-template-columns:1fr;gap:2px;padding:6px 8px}.remote-sample-row dd{padding:0 0 0 32px}.remote-sample-row dt b{height:22px;flex-basis:25px}}
 </style>
 <link rel="stylesheet" href="/smart-training.css">
 <script>
@@ -989,6 +1001,8 @@ body.algorithm-case.cpr-before-rosc #vitalsGrid,body.algorithm-case.cpr-before-r
   addEventListener('orientationchange',()=>setTimeout(syncVitaViewport,80),{passive:true});
   window.visualViewport?.addEventListener('resize',syncVitaViewport,{passive:true});
   addEventListener('wheel',function(e){
+    // Let nested panels scroll natively instead of moving the remote behind them.
+    if(e.target?.closest?.('#remoteAnamSheet,#simulationExtrasPanel,.extras-finding-dialog'))return;
     const b=document.body;if(!b||b.classList.contains('vdh-lock')||b.classList.contains('case-start-lock')||b.style.overflow==='hidden')return;
     const sc=document.scrollingElement||document.documentElement;if(!sc||sc.scrollHeight<=sc.clientHeight+2)return;
     e.preventDefault();sc.scrollTop+=e.deltaY;
@@ -1084,8 +1098,8 @@ body.algorithm-case.cpr-before-rosc #vitalsGrid,body.algorithm-case.cpr-before-r
  <div class="training-controls"><button class="pause-training" id="pauseBtn" type="button" onclick="toggleTrainingPause()">Ⅱ Pause</button><button class="end" id="endBtn" onclick="endTraining()">■ Training beenden</button></div>
   </div>
   <button type="button" id="remoteAnamFab" class="remote-anam-fab" onclick="toggleRemoteAnamnesis()" hidden aria-label="Anamnese öffnen" title="Anamnese">A</button>
-  <aside id="remoteAnamSheet" class="remote-anam-sheet" hidden aria-label="SAMPLE und OPQRST">
-    <div class="remote-anam-sheet-head"><div><b>Anamnese</b><small>SAMPLE(R) / OPQRST</small></div><button type="button" onclick="toggleRemoteAnamnesis(false)" aria-label="Anamnese schließen">×</button></div>
+  <aside id="remoteAnamSheet" class="remote-anam-sheet" hidden aria-label="Anamnese nach SAMPLE(R)">
+    <div class="remote-anam-sheet-head"><div><b>Anamnese</b><small>SAMPLE(R)</small></div><button type="button" onclick="toggleRemoteAnamnesis(false)" aria-label="Anamnese schließen">×</button></div>
     <div id="remoteAnamSheetBody"></div>
   </aside>
 

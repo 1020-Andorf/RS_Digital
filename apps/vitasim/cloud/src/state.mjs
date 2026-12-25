@@ -42,7 +42,7 @@ export function advance(s,now=Date.now()){
   out.at=now;
   return out;
 }
-const dispatchLabels={notarzt:"Notarzt",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Rückmeldung Leitstelle",zusatz:"Zusatzinformation"};
+const dispatchLabels={notarzt:"Notarzt",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Lagemeldung",zusatz:"Zusatzinformation"};
 function addDoc(s,now,label,comment=""){if(s.documentation.length>=500)fail("Dokumentationslimit erreicht");s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",label,comment});}
 function dispatchDue(s){
  let changed=false;

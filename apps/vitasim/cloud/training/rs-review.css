@@ -45,3 +45,7 @@ body #remoteAnamSheet .remote-anam-sheet-head{flex:0 0 auto!important}
 body #remoteAnamSheetBody{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:contain;touch-action:pan-y;scrollbar-gutter:stable;pointer-events:auto!important}
 body #remoteAnamFab{z-index:261!important}
 @media(max-width:620px){body #remoteAnamSheet:not([hidden]){max-height:68dvh!important}}
+
+/* Leave the vertical action rail accessible during regular training. */
+body.extended-sounds #remoteAnamSheet:not([hidden]){left:auto!important;right:124px!important;bottom:max(14px,env(safe-area-inset-bottom,0px))!important;width:min(480px,calc(100vw - 138px))!important}
+@media(max-width:620px){body.extended-sounds #remoteAnamSheet:not([hidden]){left:8px!important;right:72px!important;width:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important}}

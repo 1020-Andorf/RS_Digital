@@ -222,7 +222,6 @@ change("encodeURIComponent(name)}',this)","encodeURIComponent(name).replace(/'/g
 change("await openDebriefOverlay()","await VitaRemoteCloud.beginReview(VitaRemoteCloud.lastStoppedRun());await openDebriefOverlay()");
 // Avoid replacing the scrollable Anamnese on every data refresh. A changed
 // case/variant still refreshes the content.
-change("host.innerHTML=caseAnamPreview(extras||{});","const markup=caseAnamPreview(extras||{});if(host._anamMarkup!==markup){host._anamMarkup=markup;host.innerHTML=markup;}");
 change("setInterval(()=>{if(state.running)loadExtras()},1800);setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);","setInterval(()=>{if(state.running)refreshRemoteDashboardData()},2500);");
 change("changedPreset=s.selectedPreset!==state.selectedPreset;","changedPreset=s.selectedPreset!==state.selectedPreset||s.noteSessionToken!==state.noteSessionToken||(!state.running&&s.running);");
 change("if(changedPreset)loadExtras();render();","if(s.freeSimulationActive){VitaRemoteCloud.goFree();return;}if(changedPreset&&state.running)loadExtras();render();if(state.running)refreshRemoteDashboardData();");

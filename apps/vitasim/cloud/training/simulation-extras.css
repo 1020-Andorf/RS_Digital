@@ -31,15 +31,15 @@
 
 /* Match the existing Anamnese shortcut: two floating actions and one compact side sheet.
    No space is occupied in the main remote layout while the sheet is closed. */
-.extras-dock{position:fixed;right:80px;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:240;display:flex;align-items:center;gap:7px}
+.extras-dock{position:fixed;right:16px;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 66px);z-index:240;display:flex;flex-direction:column;align-items:center;gap:7px}
 .extras-dock[hidden],.extras-dock [hidden]{display:none!important}
 .extras-dock button.extras-fab{position:relative;display:grid!important;place-items:center!important;width:54px!important;height:54px!important;min-width:0!important;min-height:0!important;padding:0!important;border:3px solid white!important;border-radius:50%!important;background:#173b59!important;color:white!important;box-shadow:0 7px 22px #0d2d4650;font:inherit;font-weight:800;cursor:pointer}
 .extras-dock button.extras-fab:hover,.extras-dock button.extras-fab[aria-pressed=true]{background:#315f80!important;color:white!important}
 .extras-dock .extras-fab:focus-visible{outline:2px solid #297d9c;outline-offset:3px}
 .extras-dock .extras-fab-icon{display:grid;place-items:center}.extras-fab-icon svg{width:24px;height:24px}
 .extras-dock .extras-fab-badge{position:absolute;top:-3px;right:-3px;min-width:16px;height:18px;border:1px solid #fff;border-radius:12px;padding:0 4px;background:#167e68;color:#fff;font-size:10px;display:grid;place-items:center;font-weight:750}
-.extras-dock .extras-fab.extras-stop{width:42px!important;height:42px!important;background:#a03943!important;color:white!important;font-size:16px}
-.simulation-extras{position:fixed;right:14px;bottom:max(82px,calc(env(safe-area-inset-bottom,0px) + 70px));z-index:239;width:min(540px,calc(100vw - 28px));max-height:min(65dvh,570px);display:flex;flex-direction:column;box-sizing:border-box;padding:0;margin:0;background:#f7fafc;border:1px solid #bfd0dd;border-radius:14px;box-shadow:0 18px 60px #102e4755;overflow:hidden}
+.extras-dock .extras-fab.extras-stop{position:absolute!important;right:calc(100% + 6px);top:6px;width:42px!important;height:42px!important;background:#a03943!important;color:white!important;font-size:16px}
+.simulation-extras{position:fixed;right:124px;bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:239;width:min(480px,calc(100vw - 138px));max-height:min(65dvh,570px);display:flex;flex-direction:column;box-sizing:border-box;padding:0;margin:0;background:#f7fafc;border:1px solid #bfd0dd;border-radius:14px;box-shadow:0 18px 60px #102e4755;overflow:hidden}
 .extras-sheet-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:#173b59;color:white}
 .extras-sheet-head h2{color:#fff!important;font-size:16px;margin:0;line-height:1.2}
 .simulation-extras .extras-sheet-head .extras-close{min-width:32px;min-height:32px;padding:0;font-size:21px;border-color:#ffffff30!important;background:#ffffff20!important;color:#fff!important}
@@ -49,7 +49,7 @@
 .simulation-extras .extras-tab b{font-size:13px}.simulation-extras .extras-tab small{font-size:11px}
 .simulation-extras .extras-body{display:grid;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;border:0;border-radius:0;background:transparent;margin:0;padding:9px;gap:8px}
 .simulation-extras .extras-status{flex:0 0 auto;max-height:70px;overflow:auto;padding:0 9px 7px;margin:0}
-.simulation-extras .extras-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.simulation-extras .extras-quick-grid{grid-template-columns:1fr;gap:5px}
 .simulation-extras .extras-choice{min-height:33px;padding:6px 8px;font-size:12px}
 .simulation-extras .extras-form{grid-template-columns:1fr;padding:8px;gap:7px}
 .simulation-extras .extras-form textarea{min-height:32px;resize:vertical}
@@ -59,4 +59,15 @@
 .simulation-extras .extras-finding-tile,.simulation-extras .extras-sound-tile{min-height:47px;padding:7px 9px;gap:2px}
 .simulation-extras .extras-sound-controls{gap:8px;padding:7px}.simulation-extras .extras-sound-controls .extras-auto{min-height:30px;font-size:12px;padding:5px 8px}
 .simulation-extras .extras-row{padding:7px 8px}.simulation-extras .extras-list-title{font-size:13px;margin:0 0 2px}
-@media(max-width:600px){.extras-dock{right:74px;bottom:max(12px,env(safe-area-inset-bottom,0px));gap:5px}.extras-dock button.extras-fab{width:50px!important;height:50px!important}.extras-dock .extras-fab.extras-stop{width:38px!important;height:38px!important}.simulation-extras{left:8px;right:8px;width:auto;bottom:max(78px,calc(env(safe-area-inset-bottom,0px) + 68px));max-height:65dvh}.simulation-extras .extras-tab{padding:5px 7px}}
+@media(max-width:600px){.extras-dock{right:15px;bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + 62px);gap:5px}.extras-dock button.extras-fab{width:50px!important;height:50px!important}.extras-dock .extras-fab.extras-stop{width:38px!important;height:38px!important}.simulation-extras{left:8px;right:72px;width:auto;bottom:max(12px,env(safe-area-inset-bottom,0px));max-height:72dvh}.simulation-extras .extras-tab{padding:5px 7px}}
+
+/* One touch-friendly row per sound; stop stays next to the microphone. */
+.extras-sound-list{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+.simulation-extras .extras-sound-list .extras-sound-tile{grid-template-columns:30px minmax(0,1fr);column-gap:9px;min-height:44px}
+.simulation-extras .extras-body,.extras-result{touch-action:pan-y;overscroll-behavior:contain}
+@media(max-width:600px){
+ .extras-dock .extras-fab.extras-stop{position:relative!important;right:auto;top:auto;order:1}
+ .extras-dock button.extras-fab:nth-child(2){order:2}
+ .simulation-extras .extras-tab{flex-wrap:wrap}
+ .simulation-extras .extras-tile-grid{grid-template-columns:1fr}
+}
