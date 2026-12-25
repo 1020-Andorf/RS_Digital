@@ -111,7 +111,7 @@ export class Catalogue{
   const steps=[];for(const x of b.steps){
    if(!obj(x)||!["case","task"].includes(x.kind)||typeof x.title!=="string"||!x.title.trim()||x.title.length>150||!Number.isInteger(x.minutes)||x.minutes<1||x.minutes>180)err("Ungültiger Programmpunkt");
    let caseId="";if(x.kind==="case"){
-    const rec=await this.record(x.caseId);if(!rec||isExamExample(rec.preset))err("Nur reguläre Trainingsfälle auswählen");caseId=rec.id;
+    const rec=await this.record(x.caseId);if(!rec)err("Trainingsfall nicht verfügbar");caseId=rec.id;
    }
    steps.push({kind:x.kind,title:x.title.trim(),minutes:x.minutes,caseId});
   }

@@ -19,7 +19,7 @@ lib=lib.slice(0,lim)+`
 ${preview.replace('<div class="case-start-launch">','<p id="caseStartStatus" role="alert"></p><div class="case-start-launch">')}
 </main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script><script src="/training/evening.js"></script></body></html>`;
 lib=lib.replace(/<nav class="page-quicknav"[\s\S]*?<\/nav>/,'');
-lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">/, `<header class="workspace-head"><h1>Szenarientrainings</h1><div class="workspace-room"><span id="cloudRoom"></span><button id="archiveToggle" type="button" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><button id="cloudLogout" type="button">Raum verlassen</button></div></header>
+lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">/, `<header class="workspace-head"><h1>Szenarientrainings</h1><div class="workspace-room"><span id="cloudRoom"></span><span id="cloudDeviceStatus" class="cloud-device-status" role="status">Gerätestatus wird geladen …</span><button id="archiveToggle" type="button" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><button id="cloudLogout" type="button">Raum verlassen</button></div></header>
 <nav class="workspace-tiles" aria-label="Trainingsbereiche">
 <button type="button" id="scenarioTab" class="workspace-tile scenario" aria-pressed="true"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v14H3zM8 6V3h8v3M9 13h6m-3-3v6"/></svg></span><span>Szenarientrainings</span></button>
 <button type="button" id="examTab" class="workspace-tile exam" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 8 2 2 5-5m-6 8h6"/></svg></span><span>RS-Prüfungsbeispiele</span></button>
@@ -169,18 +169,21 @@ remote=remote.replaceAll(">VitaSim Fernbedienung<",">Szenarientrainings<");
 remote=remote.replace(/<script src="\/js\/core\/device-client\.js"><\/script>/,'');
 remote=remote.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 remote=remote.replace('<body>',`<body class="cloud-remote-locked">
-<div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div>
+<div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><button type="button" onclick="location.reload()">Erneut versuchen</button> <a href="/">Zur Anmeldung</a></div>
 <script src="/training/review-model.js"></script><script src="/training/remote-cloud.js"></script>`);
 remote=remote.replace('</head>',`<style>
 #cloudRemoteGate{position:fixed;inset:0;z-index:99999;background:#edf6fb;color:#143e5e;padding:40px;font-family:system-ui}
 #cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}
 #prepSection:not([hidden]){display:block!important}#prepSection[hidden]{display:none!important}
 #presetSelect:not([hidden]){display:block!important;width:100%;margin-bottom:14px}
-#presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#remoteDeviceTopPill,#debriefMonitorBtn{display:none!important}
+#presentCaseBtn,#remoteImageStrip,[data-vital="ecg"],#debriefMonitorBtn{display:none!important}
 body.cloud-idle .remote-patient-controls{display:none!important}
 .training-ui .live-evaluation{display:none!important}
 #cloudReopenReview[hidden]{display:none!important}
 .cloud-multiple-instructors .cloud-training-notes,.exam-linked .cloud-training-notes,.exam-linked #guidedSkip,.exam-linked #guidedSummarySkip{display:none!important}
+#conn[data-connection=lost],#freeConn[data-connection=lost],.cloud-device-status[data-connection=lost]{color:#a03943!important;background:#fbe9e9!important;border-color:#e0b5b9!important}
+#conn[data-connection=lost]::before,.cloud-device-status[data-connection=lost]::before{background:#a03943!important}
+body.cloud-connection-lost .remote-patient-controls{opacity:.57}
 #cloudRemoteNotice{font-size:13px;color:#49677d;margin:8px 0}
 </style></head>`);
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
@@ -252,8 +255,35 @@ notesSource=notesSource.replace("function saveNote(text){const note=", "async fu
 notesSource=notesSource.replace("if(write(key,[...load(),note].slice(-1000)))renderAll()}","if(write(key,[...load(),note].slice(-1000)))renderAll();return true;}");
 notesSource=notesSource.replace("save.onclick=()=>{const text=input.value.trim();if(!text)return;saveNote(text.slice(0,3000));input.value=''}","input.maxLength=500;save.onclick=async()=>{const text=input.value.trim();if(!text)return;save.disabled=true;try{if(await saveNote(text)&&input.value.trim()===text)input.value='';}finally{save.disabled=false;}}");
 notesSource=notesSource.replace("Nur auf diesem Gerät","Beobachtungsraster lokal · Zusatznotizen auch im Cloud-Archiv");
-notesSource=notesSource.replace("if(!count)out.append(el('p','tn-summary-empty','Noch keine Beobachtungen.'));",`for(const observer of VitaRemoteCloud.review()?.observers||[]){const group=el('div','tn-summary-free');group.append(el('b','',observer.label));for(const [id,r] of Object.entries(observer.rows||{})){if(!r.mark&&!r.comment)continue;count++;const row=el('div','tn-summary-free');row.append(el('time','',r.time||''),el('span','',id+' · '+(r.mark==='yes'?'✓ ':r.mark==='no'?'✗ ':'')+(r.comment||'')));group.append(row);}if(observer.text){count++;group.append(el('p','',observer.text));}out.append(group);}if(!count)out.append(el('p','tn-summary-empty','Noch keine Beobachtungen.'));`);
-notesSource=notesSource.replace("Beobachtungsraster lokal · Zusatznotizen auch im Cloud-Archiv","Eigene und archivierte Beobachtungen");
+// A full-width table per observer instead of an overflowing narrow sidebar.
+const summaryStart=notesSource.indexOf('  out.replaceChildren();let count=0;');
+const summaryEnd=notesSource.indexOf('\n function renderPopup()',summaryStart);
+if(summaryStart<0||summaryEnd<0)throw Error("Original-Beobachtungsübersicht geändert");
+notesSource=notesSource.slice(0,summaryStart)+`  out.replaceChildren();
+  const review=VitaRemoteCloud.review(),groups=[];
+  if(!review||knownToken===review.runId)groups.push({label:'Steuerung · dieses Gerät',rows:observations(),notes:load()});
+  for(const observer of review?.observers||[])groups.push({label:observer.label,rows:observer.rows||{},text:observer.text});
+  for(const g of groups){
+   const entries=Object.entries(g.rows).filter(([,r])=>r.mark||r.comment?.trim());
+   if(!entries.length&&!g.text&&!g.notes?.length)continue;
+   const section=el('section','tn-review-group');section.append(el('h3','',g.label));
+   if(entries.length){
+    const wrapper=el('div','tn-review-table-wrap'),table=el('table','tn-review-table'),head=el('thead'),header=el('tr');
+    for(const text of ['Bereich','Bewertung','Zeit','Kommentar'])header.append(el('th','',text));
+    head.append(header);table.append(head);const tbody=el('tbody');
+    for(const [id,title] of [...categories,['RE','Reevaluierung']]){const r=g.rows[id];if(!r||(!r.mark&&!r.comment?.trim()))continue;
+     const row=el('tr');row.append(el('th','',title),el('td',r.mark==='yes'?'yes':r.mark==='no'?'no':'unset',r.mark==='yes'?'✓ Durchgeführt':r.mark==='no'?'✗ Auffällig':'–'),el('td','tn-review-time',r.time||'–'),el('td','',r.comment||'–'));tbody.append(row);
+    }
+    table.append(tbody);wrapper.append(table);section.append(wrapper);
+   }
+   for(const note of g.notes||[]){const row=el('div','tn-summary-free');row.append(el('time','',note.time||'–'),el('span','',note.text||''));section.append(row);}
+   if(g.text)section.append(el('p','tn-review-text',g.text));out.append(section);
+  }
+  if(!out.children.length)out.append(el('p','tn-summary-empty','Noch keine Beobachtungen.'));
+ }
+`+notesSource.slice(summaryEnd);
+notesSource=notesSource.replace("window.addEventListener('storage',","window.addEventListener('vitasim-observers',renderSummary);window.addEventListener('storage',");
+remote=remote.replace('<span>Nur dieses Gerät</span>','');
 writeFileSync(join(out,"js/optional-notes.js"),notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
 
@@ -287,6 +317,7 @@ overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,pres
 writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
 copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
 copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
+remote=remote.replace('<span id="remoteDeviceTopPill" class="top-device-state">0 Geräte verbunden</span>','<span id="cloudDeviceStatus" class="top-device-state cloud-device-status" role="status">Gerätestatus wird geladen …</span>');
 remote=remote.replace('<div id="remoteAnamSheetBody"></div>','<div id="remoteAnamSheetBody" tabindex="0" aria-label="Patienteninformationen"></div>');
 remote=remote.replace('<div id="guidedRsRoleSwitch"></div>','<h3 id="guidedPanelTitle" class="rs-review-heading"></h3><div id="guidedRsRoleSwitch"></div>');
 remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"><link rel="stylesheet" href="/training/simulation-extras.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script><script src="/training/simulation-extras.js"></script></body>');
@@ -324,7 +355,8 @@ let free=readText(join(source,"free-simulation.html")).replace("<h1>Freie Simula
 free=free.replace(/<script src="\/(?:js\/core\/device-client)\.js"><\/script>/g,"");
 free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 free=free.replace(/<button class="cockpit-link" type="button" onclick="leaveFreeSimulation\('\/'\)">[\s\S]*?<\/button>/,'').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
-free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
+free=free.replace('<body>','<body class="cloud-remote-locked"><div id="cloudRemoteGate" role="alert"><h2>Szenarientrainings</h2><p>Anmeldung wird geprüft …</p><button type="button" onclick="location.reload()">Erneut versuchen</button> <a href="/">Zur Anmeldung</a></div><script src="/training/remote-cloud.js"></script>');
+free=free.replace('<span id="freeDeviceTopPill" class="top-device-state" hidden></span>','<span id="cloudDeviceStatus" class="top-device-state cloud-device-status" role="status">Gerätestatus wird geladen …</span>');
 free=free.replace('</head>',`<style>#cloudRemoteGate{position:fixed;inset:0;background:#edf6fb;z-index:99999;padding:40px}#cloudRemoteGate[hidden]{display:none!important}.cloud-remote-locked main{visibility:hidden!important}[data-vital="ecg"],#freeDeviceTopPill{display:none!important}#assessmentList,#freeObservationRows{display:none!important}.doc-columns{grid-template-columns:1fr!important}.cloud-multiple-instructors .cloud-training-notes{display:none!important}#cloudFreeNote{margin:6px 0}.cloud-free-status{padding:10px 0;color:#315b77}</style></head>`);
 function fchange(old,next){if(!free.includes(old))throw Error("Freie Simulation geändert: "+old.slice(0,70));free=free.replace(old,next);}
 fchange("async function startFree(){try{const o=await post('/api/free-simulation/start');","async function startFree(result=null){try{const o=result||await post('/api/free-simulation/start');");

@@ -5,7 +5,7 @@ const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=doc
 const el=id=>document.getElementById(id);
 let libraryMode=["exam","free","evening"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
 let canEditCases=false,deleting=false;
-let roomState,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
+let roomState,lastRoomUpdate=0,roomCheck=false,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 function status(t){statusEl.textContent=t;}
 function setLibraryMode(mode){
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
@@ -18,7 +18,7 @@ function setLibraryMode(mode){
 }
 function updateRoom(s){
  if(roomState&&(s.version<roomState.version||s.version===roomState.version&&s.at<roomState.at))return;
- roomState=s;try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent=cloud.roomName;const active=["running","paused"].includes(s.phase);
+ roomState=s;lastRoomUpdate=Date.now();try{sessionStorage.setItem("rs-vitasim-room",cloud.room);}catch{}el("cloudRoom").textContent=cloud.roomName;const active=["running","paused"].includes(s.phase);
  el("activeTraining").hidden=!active;
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
@@ -76,3 +76,11 @@ function watchRoom(){
 addEventListener("pagehide",()=>{libraryClosed=true;clearTimeout(reconnectTimer);librarySocket?.close();});
 addEventListener("pageshow",e=>{if(e.persisted){libraryClosed=false;reload();watchRoom();}});
 reload().then(()=>{if(roomState)watchRoom();});
+
+// The library stays usable when a WebSocket stalls; actions still fetch an
+// authoritative version and never start a second run from a stale screen.
+setInterval(async()=>{if(libraryClosed||cloud.room!=="3"||roomCheck||Date.now()-lastRoomUpdate<10000)return;roomCheck=true;
+ try{updateRoom(await cloud.api("state"));if(statusEl.textContent==="Raumverbindung unterbrochen")status("");}
+ catch{status("Raumverbindung unterbrochen");el("freeSetupStart").disabled=true;}
+ finally{roomCheck=false;}
+},5000);

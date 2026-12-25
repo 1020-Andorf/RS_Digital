@@ -12,6 +12,7 @@ const url=path=>examBase?examBase+"remote/"+encodeURIComponent(examId)+"/"+path:
 const roomName=({"1":"RS Prüfung - Intern","2":"RS Prüfung - Trauma","3":"OST Übungsraum"})[room]||"";
 document.addEventListener?.("DOMContentLoaded",()=>{
  if(roomName)document.title=roomName+" | VitaSim";
+ ready.then(refreshDevices).catch(()=>{});
  if(examId){
   document.body.classList.add("exam-linked");
   const back=document.querySelector(".remote-top-links a");if(back)back.textContent="Zur digitalen Prüfung";
@@ -49,23 +50,24 @@ async function finishExam(){
 }
 
 let snap=null,received=0,catalog=null,connected=false,ws=null,retry=0,source=null,queue=Promise.resolve();
+let connectionEpoch=0,frozenAt=0,lastContact=0,socketLive=false,retryTimer=null,checking=false,suspended=false,authorized=true;
 const records=new Map(),assets=new Map();
 let review=null,lastStoppedRun=null,reviewQueue=Promise.resolve();
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 const err=(message,status=400)=>Object.assign(new Error(message),{status});
 async function api(path,body){
  if(!valid)throw err("Trainingsraum fehlt – bitte erneut anmelden.",401);
- const r=await nativeFetch(url(path),{method:body===undefined?"GET":"POST",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store"});
+ const r=await nativeFetch(url(path),{method:body===undefined?"GET":"POST",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(8000)}:{})});
  const b=await r.json();if(!r.ok)throw err(b.error||"HTTP "+r.status,r.status);return b;
 }
 function accept(s){
  if(s.audience!=="control")throw err("Ausbilder-Zugang erforderlich",403);
  if(snap&&(s.version<snap.version||s.version===snap.version&&s.at<snap.at))return;
- snap=s;received=performance.now();
+ snap=s;received=performance.now();if(!connected)frozenAt=received;
 }
 function live(){
  if(!snap)throw err("Keine Raumverbindung",503);
- const s=structuredClone(snap),dt=Math.max(0,performance.now()-received);
+ const s=structuredClone(snap),dt=Math.max(0,(connected?performance.now():frozenAt||received)-received);
  if(s.phase==="running"){
   const safe=Math.max(0,Math.min(dt,s.startedAt+14400000-s.at));s.elapsedMs+=safe;
   for(const [k,t] of Object.entries(s.transitions)){
@@ -101,31 +103,77 @@ async function renewControl(){
  if(!instructorAccess.controller){location.replace("/training/notes.html?room="+room);throw err("Beobachteransicht wird geöffnet",403);}
  document.body.classList.toggle("cloud-multiple-instructors",instructorAccess.count>1);
 }
-if(!examId&&valid)setInterval(()=>renewControl().catch(()=>{}),8000);
+if(!examId&&valid)setInterval(()=>{if(!suspended&&authorized)renewControl().catch(e=>{if(e.status===401||e.status===403)authFailure(e);});},8000);
 const ready=Promise.resolve().then(renewControl).then(()=>api("state")).then(s=>{accept(s);document.body.classList.remove("cloud-remote-locked");document.getElementById("cloudRemoteGate").hidden=true;return s;}).catch(e=>{showGate(e.message);throw e;});
 ready.catch(()=>{});
 function emit(){if(review||!source||!snap)return;try{source.onmessage?.({data:JSON.stringify({type:"state",state:legacy()})});}catch(e){console.error("VitaSim render",e);}}
+function connection(ok,transport=""){
+ if(!ok&&connected){connectionEpoch++;frozenAt=performance.now();}
+ connected=ok;
+ if(ok)lastContact=performance.now();
+ const conn=document.getElementById("conn")||document.getElementById("freeConn");
+ if(conn){conn.textContent=ok?(transport==="http"&&!examId?"Verbunden · Ersatzverbindung":"Verbunden"):"Verbindung unterbrochen · Steuerung gesperrt";if(conn.dataset)conn.dataset.connection=ok?"ok":"lost";}
+ document.body.classList.toggle("cloud-connection-lost",!ok);
+ if(!ok)source?.onerror?.();
+ // The original error handler writes its own generic label; restore the precise one.
+ if(conn&&!ok)conn.textContent="Verbindung unterbrochen · Steuerung gesperrt";
+}
+function authFailure(e){if(e.status===401||e.status===403){authorized=false;connection(false);showGate(e.message);try{ws?.close();}catch{}return true;}return false;}
+async function refreshState(){
+ if(checking||suspended||!authorized||source?.closed)return false;
+ checking=true;
+ try{const next=await api(examId&&connected&&snap?"state?version="+snap.version:"state");if(suspended||!authorized||source?.closed)return false;if(!next.unchanged)accept(next);connection(true,socketLive?"socket":"http");emit();connection(true,socketLive?"socket":"http");return true;}
+ catch(e){if(!socketLive||performance.now()-lastContact>15000)connection(false);authFailure(e);return false;}
+ finally{checking=false;}
+}
+function scheduleReconnect(){
+ if(suspended||!authorized||source?.closed||retryTimer!==null)return;
+ retryTimer=setTimeout(async()=>{retryTimer=null;if(suspended||!authorized||source?.closed)return;await refreshState();if(!examId)connect();},Math.min(30000,1000*2**retry++));
+}
 function connect(){
+ if(suspended||!authorized||source?.closed)return;
  const u=new URL(url("socket"),location.href);u.protocol=location.protocol==="https:"?"wss:":"ws:";
- ws=new NativeSocket(u);
- ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type!=="state")return;accept(m.data);connected=true;retry=0;emit();const conn=document.getElementById("conn")||document.getElementById("freeConn");if(conn)conn.textContent="Verbunden";}catch(e){showGate(e.message);}};
- ws.onclose=()=>{connected=false;const conn=document.getElementById("conn")||document.getElementById("freeConn");if(conn)conn.textContent="Verbindung unterbrochen – keine Steuerung";source?.onerror?.();if(source?.closed)return;setTimeout(async()=>{try{accept(await api("state"));connect();}catch(e){if(e.status===401||e.status===403)showGate(e.message);else connect();}},Math.min(30000,1000*2**retry++));};
- ws.onerror=()=>ws.close();
+ let socket;try{socket=new NativeSocket(u);}catch{scheduleReconnect();return;}ws=socket;
+ socket.onmessage=e=>{if(ws!==socket||source?.closed||suspended||!authorized)return;try{const m=JSON.parse(e.data);if(m.type!=="state")return;accept(m.data);socketLive=true;retry=0;connection(true,"socket");emit();connection(true,"socket");}catch(e){authFailure(e);}};
+ socket.onclose=()=>{if(ws!==socket)return;socketLive=false;ws=null;connection(false);scheduleReconnect();};
+ socket.onerror=()=>socket.close();
 }
 window.EventSource=function(path,...args){
  if(path!=="/events")return new nativeEventSource(path,...args);
  source=this;this.closed=false;this.close=()=>{this.closed=true;ws?.close();};
  ready.then(()=>{if(!examId)return connect();
-  connected=true;emit();const poll=async()=>{if(source?.closed)return;try{const next=await api(connected&&snap?"state?version="+snap.version:"state");if(!next.unchanged)accept(next);connected=true;emit();}catch(e){connected=false;if(e.status===401||e.status===403){showGate(e.message);return;}}setTimeout(poll,1200);};poll();
+  connection(true,"http");emit();
+  const poll=async()=>{if(source?.closed||!authorized)return;if(!suspended)await refreshState();setTimeout(poll,1200);};poll();
  }).catch(()=>this.onerror?.());
 };
+// A silent socket is normal between events. Verify it via HTTP only after a quiet
+// period and use the fresh state as a fallback; never replay an uncertain write.
+setInterval(()=>{if(examId||!source||source.closed||suspended||!authorized)return;
+ if(performance.now()-lastContact>10000){
+  if(performance.now()-lastContact>15000){connection(false);if(socketLive){socketLive=false;try{ws?.close();}catch{}}}
+  refreshState();
+ }
+},5000);
+window.addEventListener?.("offline",()=>{socketLive=false;connection(false);try{ws?.close();}catch{}});
+window.addEventListener?.("online",()=>{if(!source||source.closed||suspended||!authorized)return;refreshState();if(!examId&&!ws)scheduleReconnect();});
+window.addEventListener?.("pagehide",()=>{suspended=true;connection(false);try{ws?.close();}catch{}});
+window.addEventListener?.("pageshow",e=>{if(e.persisted){suspended=false;refreshState();if(!examId&&!ws)scheduleReconnect();}});
+let statusBusy=false;
+async function refreshDevices(){
+ const host=document.getElementById("cloudDeviceStatus");if(!host||statusBusy||suspended||!authorized)return;statusBusy=true;
+ try{const d=await api("room-status");host.textContent=(examId?"":"Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · ")+"Monitor "+d.monitors+" · BLE-Connector "+d.ble;host.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");if(host.dataset)host.dataset.connection="ok";
+  if(review&&!examId){try{const id=review.runId,fresh=await api("archive?id="+encodeURIComponent(id));if(review?.runId===id&&JSON.stringify(review.observers)!==JSON.stringify(fresh.observers)){review={...review,observers:fresh.observers};window.dispatchEvent?.(new Event("vitasim-observers"));}}catch{}}
+ }catch{host.textContent="Gerätestatus nicht verfügbar";if(host.dataset)host.dataset.connection="lost";}finally{statusBusy=false;}
+}
+setInterval(refreshDevices,10000);
 async function goNotes(){if(examId)return;try{await renewControl();if(instructorAccess.count===1)location.href="/training/notes.html?room="+room;}catch(e){if(e.status!==403)showGate(e.message);}}
 function command(payload){
- const targetRun=snap?.runId;
- const run=queue.then(async()=>{await ready;if(review)throw err("Debriefing aktiv – Live-Befehl nicht gesendet",409);if(!connected)throw err("Keine Live-Verbindung – Befehl nicht gesendet",503);
-  if((location.pathname?.endsWith("/free-simulation.html")||["criticalPatch","algorithmPatch","algorithmQcpr","rosc","dispatchRequest","dispatchResolve","revealFinding","note"].includes(payload.type))&&snap.runId!==targetRun)throw err("Training hat gewechselt – Änderung nicht gespeichert",409);
+ const targetRun=snap?.runId,epoch=connectionEpoch;
+ if(!connected)return Promise.reject(err("Keine Live-Verbindung – Befehl nicht gesendet",503));
+ const run=queue.then(async()=>{await ready;if(review)throw err("Debriefing aktiv – Live-Befehl nicht gesendet",409);if(!connected||epoch!==connectionEpoch)throw err("Verbindung unterbrochen – Befehl nicht gesendet",503);
+  if(snap.runId!==targetRun)throw err("Training hat gewechselt – Änderung nicht gespeichert",409);
   try{const s=await api("action",{...payload,version:snap.version});if(payload.type==="stop")lastStoppedRun=s.runId;accept(s);emit();return legacy();}
-  catch(e){if(e.status===409){const runId=snap.runId;accept(await api("state"));emit();
+  catch(e){if(!e.status){connection(false);refreshState();throw err("Speicherstatus unklar – Verbindung prüfen, Befehl nicht automatisch wiederholt.",503);}if(e.status===409){const runId=snap.runId;accept(await api("state"));emit();
    if(snap.runId===runId&&["criticalPatch","algorithmPatch"].includes(payload.type)&&["running","paused"].includes(snap.phase)){
     accept(await api("action",{...payload,version:snap.version}));emit();return legacy();
    }

@@ -3,3 +3,6 @@
 /* Two compact rows on phones instead of three oversized cards. */
 @media(max-width:850px){.notes-vitals{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 0}.notes-vital{border-radius:7px;padding:4px 3px;line-height:1.15;gap:2px}.notes-vital span,.notes-vital small{font-size:10px}.notes-vital strong{font-size:17px;line-height:1.15}.notes-status{padding:9px 12px;margin:10px 0}.notes-status strong{font-size:16px}.notes-status p{font-size:12px}#notesClock{font-size:18px}}
 @media(max-width:480px){.notes-shell{padding:12px 10px 28px}.notes-vitals{grid-template-columns:repeat(4,minmax(0,1fr))}.notes-vital strong{font-size:clamp(13px,4vw,16px)}.notes-vital small{font-size:9px}.notes-card{padding:13px}.notes-head h1{font-size:22px}.notes-head .notes-actions button{font-size:12px;padding:7px 9px}}
+
+.notes-head .cloud-device-status{font-size:12px;font-weight:600;margin:6px 0;color:#315b70}.notes-head .cloud-device-status[data-connection=lost]{color:#a03943}
+.notes-status[data-connection=lost]{background:#fbe9e9;border-color:#e0b5b9}

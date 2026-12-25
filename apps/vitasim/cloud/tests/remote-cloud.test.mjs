@@ -25,12 +25,12 @@ test("Original-Dokumentation: Editieren statt doppelt protokollieren",()=>{
  assert.equal(s.documentation.length,2);
 });
 test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein Erfolg für fehlende Funktionen",async()=>{
- let s=initial(Date.now()),socket,requests=[],last;const archives=new Map();
+ let s=initial(Date.now()),socket,requests=[],last,timers=[],dropResponse=false;const archives=new Map();
  const elements=new Map(),get=id=>{if(!elements.has(id))elements.set(id,{textContent:"",hidden:false,querySelector:()=>({textContent:""})});return elements.get(id);};
  const location={href:"https://pilot.example/training/remote.html?room=3",origin:"https://pilot.example",search:"?room=3",protocol:"https:"};
  class FakeSocket{constructor(u){assert.equal(u.pathname,"/api/room/3/socket");socket=this;}}
- const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){},toggle(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(){},console,
- fetch:async(path,opts)=>{requests.push(path);assert.match(path,/^\/api\/room\/3\//);const endpoint=path.split("/").at(-1);try{
+ const ctx={URL,URLSearchParams,Response,structuredClone,performance,location,document:{getElementById:get,body:{classList:{add(){},remove(){},toggle(){}}}},WebSocket:FakeSocket,EventSource:class{},setInterval(){},setTimeout(fn){timers.push(fn);return timers.length;},console,
+ fetch:async(path,opts)=>{requests.push(path);assert.match(path,/^\/api\/room\/3\//);const endpoint=path.split("/").at(-1);if(dropResponse&&endpoint==="action"){dropResponse=false;s=apply(s,JSON.parse(opts.body),Date.now());throw new TypeError("Verbindung abgebrochen");}try{
  if(endpoint==="presence")return Response.json({controller:true,count:1});
  if(endpoint==="state")return Response.json(view(s,"control"));
  if(endpoint==="action"){const p=JSON.parse(opts.body);s=apply(s,p,Date.now(),p.type==="load"?builtin(p.caseId).preset:undefined);if(s.phase==="stopped")archives.set(s.runId,structuredClone(s));return Response.json(view(s,"control"));}
@@ -103,4 +103,13 @@ test("Cloud-Adapter: echter Zustandsautomat, Raumgrenze, kein Polling und kein E
  await post("/api/free-simulation/pause");assert.equal(last.paused,true);
  await post("/api/free-simulation/end");assert.equal(s.phase,"stopped");
  socket.onclose();const rejected=await ctx.fetch("/api/recording/start",{method:"POST",body:"{}"});assert.equal(rejected.status,503);
+ // The server has changed in the meantime. Reconnection loads fresh state before writes.
+ const {rhythm,...values}=formValues;s=apply(s,{type:"freeStart",version:s.version,values:{...values,etco2:4.7},rhythm},Date.now());
+ assert.equal(ctx.VitaRemoteCloud.connected(),false);
+ await timers.shift()();assert.equal(ctx.VitaRemoteCloud.connected(),true);assert.equal(ctx.VitaRemoteCloud.snapshot().runId,s.runId);
+ const actionCount=requests.filter(p=>p.endsWith("/action")).length;
+ dropResponse=true;await assert.rejects(ctx.VitaRemoteCloud.command({type:"note",text:"Einmalig"}),/Speicherstatus unklar/);
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(requests.filter(p=>p.endsWith("/action")).length,actionCount+1);
+ assert.equal(s.notes.filter(n=>n.text==="Einmalig").length,1);
 });

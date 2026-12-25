@@ -49,3 +49,15 @@ body #remoteAnamFab{z-index:261!important}
 /* Leave the vertical action rail accessible during regular training. */
 body.extended-sounds #remoteAnamSheet:not([hidden]){left:auto!important;right:124px!important;bottom:max(14px,env(safe-area-inset-bottom,0px))!important;width:min(480px,calc(100vw - 138px))!important}
 @media(max-width:620px){body.extended-sounds #remoteAnamSheet:not([hidden]){left:8px!important;right:72px!important;width:auto!important;bottom:max(12px,env(safe-area-inset-bottom,0px))!important}}
+
+/* Keep the discussion question full width. Observations follow in readable tables. */
+#debriefBackdrop .debrief-content.tn-assessment-layout{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+#debriefBackdrop .tn-assessment-layout #trainerAssessmentNotes{position:static!important;max-height:none!important;grid-column:1/-1!important;width:auto!important;overflow:visible!important}
+.tn-review-group{border:1px solid #d5e0e7;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff;min-width:0}
+.tn-review-group h3{margin:0 0 8px;font-size:14px;color:#174e77}
+.tn-review-table-wrap{overflow-x:auto;max-width:100%}.tn-review-table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.tn-review-table th,.tn-review-table td{padding:7px 9px;border-bottom:1px solid #e0e8ed;vertical-align:top;overflow-wrap:anywhere}
+.tn-review-table thead th{background:#edf4f7;color:#335a70;font-size:12px}
+.tn-review-table tbody th{width:23%;color:#174e77}.tn-review-table td:nth-child(2){width:24%;font-weight:650}.tn-review-table .yes{color:#17734d}.tn-review-table .no{color:#a53640}.tn-review-time{white-space:nowrap;color:#526b7a}
+.tn-review-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
+@media(max-width:600px){.tn-review-table th,.tn-review-table td{padding:6px 5px;font-size:11px}}

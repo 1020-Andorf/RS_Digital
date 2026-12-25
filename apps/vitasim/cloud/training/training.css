@@ -282,3 +282,6 @@ html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-previe
 #caseStartPreview .case-start-setup :is(input,select,option){font-weight:400!important}
 #caseStartPreview .case-start-setup input::placeholder{font-weight:400!important}
 @media(max-width:650px){.offline-shell .cloud-measure-create form{grid-template-columns:1fr}}
+
+.cloud-device-status{font-size:12px;font-weight:650;color:#315b70;background:#e6f0f3;border:1px solid #cfdee5;border-radius:8px;padding:5px 8px;white-space:normal}
+.cloud-device-status[data-connection=lost]{color:#932f3d;background:#fbe9e9;border-color:#e0b5b9}

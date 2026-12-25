@@ -128,7 +128,7 @@ test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern,
  doc.getElementById("caseStartVariant").value="0";doc.getElementById("caseStartPurpose").value="RS-Prüfung";doc.getElementById("caseStartName1").value="Test PO";doc.getElementById("caseStartRole1").value="PO";doc.getElementById("caseStartRole2").value="GO";
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.match(panel(),/data-kind="situation"/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit/);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Fiktive Meldung/);assert.match(panel(),/Fiktive Adresse/);assert.doesNotMatch(panel(),/Interne Lösung|Interne Anamnese|Geheime Diagnose/);
- assert.equal(doc.getElementById("caseStartRemote").textContent,"Fallbilder →");
+ assert.equal(doc.getElementById("caseStartRemote").textContent,"Fallbilder");
  assert.match(panel(),/data-count="4"/);assert.match(panel(),/aria-current="step">3 · Einsatzmeldung/);
  assert.equal(runInContext("caseStartImages().length",ctx),2);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);assert.match(panel(),/aria-current="step">4 · Fallbilder/);assert.doesNotMatch(panel(),/Fiktive Meldung|Interne Anamnese/);
@@ -181,6 +181,8 @@ test("Fernbedienung: kompakte SAMPLE-Liste und natives Scrollen im Seitenfenster
  assert.equal((host.innerHTML.match(/class="remote-sample-row"/g)||[]).length,7);
  assert.match(host.innerHTML,/&lt;Test&gt;/);assert.doesNotMatch(host.innerHTML,/Nicht im Schnellfenster|<details|OPQRST/);
  assert.match(html,/aria-label="Anamnese nach SAMPLE\(R\)"/);
+ assert.match(html,/id="cloudDeviceStatus"/);assert.doesNotMatch(html,/<span>Nur dieses Gerät<\/span>/);
+ const summary=readFileSync(new URL("../public/training/js/optional-notes.js",import.meta.url),"utf8");assert.match(summary,/tn-review-table/);assert.match(summary,/Reevaluierung/);
  const script=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].find(m=>m[1].includes("syncVitaViewport"))[1];
  let wheel;const sc={scrollHeight:900,clientHeight:400,scrollTop:0};
  runInContext(script,createContext({window:{innerHeight:500},document:{body:{classList:{contains:()=>false},style:{}},documentElement:{style:{setProperty(){}}},scrollingElement:sc},addEventListener:(type,fn)=>{if(type==="wheel")wheel=fn;}}));

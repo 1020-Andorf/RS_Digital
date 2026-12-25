@@ -290,17 +290,17 @@ test("Beobachter synchronisiert unabhängig vom Steuergerät und kann keine ande
  assert.equal(a.observers.length,2);assert.equal(a.observers[0].text,"Nachtrag");assert.equal(a.observers[0].device,undefined);
 });
 
-test("Übungsabend: Plan-Revision, reguläre Fallwahl und serverseitiger Startbezug",async()=>{
+test("Übungsabend: Plan-Revision, Prüfungsbeispiel als Training und serverseitiger Startbezug",async()=>{
  const room=env.ROOMS.get("shared-catalog-v1"),call=(path,body)=>room.fetch(new Request("https://room.internal/catalog/"+path,{method:body?"POST":"GET",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:body?JSON.stringify(body):undefined}));
- const b={title:"Testabend",course:"Kurs",date:"2026-12-25",expectedRevision:null,steps:[{kind:"task",title:"Einführung",minutes:15},{kind:"case",title:"Fall",minutes:30,caseId:"normal"}]};
+ const b={title:"Testabend",course:"Kurs",date:"2026-12-25",expectedRevision:null,steps:[{kind:"task",title:"Einführung",minutes:15},{kind:"case",title:"Fall",minutes:30,caseId:"anaphylaxie"}]};
  const saved=await call("plan-save",b);assert.equal(saved.status,200);const plan=await saved.json();
  assert.equal((await call("plan-save",{...b,id:plan.id})).status,409);
  assert.equal((await call("plan-save",{...b,date:"2026-02-31"})).status,400);
  const token=await issue(env,"3","control");let s=await (await req("3","state",{token})).json();
  if(["running","paused"].includes(s.phase)){await req("3","action",{token,method:"POST",body:{type:"stop",version:s.version}});s=await (await req("3","state",{token})).json();}
- const cmd={type:"startCase",version:s.version,caseId:"normal",purpose:"Übungsabend",participants:[],planId:plan.id,planRevision:plan.revision,planStep:1};
+ const cmd={type:"startCase",version:s.version,caseId:"anaphylaxie",purpose:"Übungsabend",participants:[],planId:plan.id,planRevision:plan.revision,planStep:1};
  assert.equal((await req("3","action",{token,method:"POST",body:{...cmd,planStep:0}})).status,409);
- const started=await req("3","action",{token,method:"POST",body:cmd});assert.equal(started.status,200);s=await started.json();assert.equal(s.trainingMeta.plan.id,plan.id);
+ const started=await req("3","action",{token,method:"POST",body:cmd});assert.equal(started.status,200);s=await started.json();assert.equal(s.trainingMeta.plan.id,plan.id);assert.equal(s.caseDefinition.rsExamExample,true);assert.ok(!s.examId);assert.equal(s.trainingMeta.purpose,"Übungsabend");
  const stopped=await req("3","action",{token,method:"POST",body:{type:"stop",version:s.version}});assert.equal(stopped.status,200);
  const archives=await (await req("3","archives",{token})).json();assert.ok(archives.some(x=>x.id===s.runId&&x.plan.id===plan.id));
  assert.equal((await call("plan-delete",{id:plan.id,expectedRevision:plan.revision})).status,200);
@@ -321,7 +321,7 @@ test("Leitstellenanforderung: Ankunft an Simulationszeit gebunden, Pause und Arc
 
 test("Vorlagen ohne Datum bleiben von laufbaren Übungsabenden getrennt",async()=>{
  const room=env.ROOMS.get("shared-catalog-v1"),call=(path,body)=>room.fetch(new Request("https://room.internal/catalog/"+path,{method:body?"POST":"GET",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:body?JSON.stringify(body):undefined}));
- const b={title:"Vorlage",course:"Kurs",expectedRevision:null,steps:[{kind:"case",title:"Fall",minutes:25,caseId:"normal"}]};
+ const b={title:"Vorlage",course:"Kurs",expectedRevision:null,steps:[{kind:"case",title:"Fall",minutes:25,caseId:"anaphylaxie"}]};
  const r=await call("template-save",b);assert.equal(r.status,200);const t=await r.json();assert.equal(t.date,"");
  const token=await issue(env,"3","control");assert.ok((await (await req("3","templates",{token})).json()).some(x=>x.id===t.id));
  assert.ok(!(await (await call("plans")).json()).some(x=>x.id===t.id));
@@ -342,4 +342,20 @@ test("Medikamentenbefund: strukturierte Daten, exklusive Bilder und dokumentiert
  assert.throws(()=>validatePackage({preset:{...preset,findings:[{...medication,medications:[{...medication.medications[0],name:""}]}]},images:[image]}),/Medikamentenliste/);
  assert.throws(()=>validatePackage({preset:{...preset,findings:[{...medication,medications:[{...medication.medications[0],image:"fehlend.png"}]}]},images:[image]}),/Medikamentenliste/);
  let s=step(initial(100,"medtest",pack.preset),"start");s=step(s,"revealFinding",{index:0});s=step(s,"revealFinding",{index:0});assert.equal(s.documentation.filter(x=>x.label.includes("Medikamentenliste")).length,1);assert.equal(view(s,"monitor").caseDefinition,undefined);assert.throws(()=>step({...s,examId:"exam"},"revealFinding",{index:0}),/Übungsbetrieb/);
+});
+
+test("Gerätestatus nur für berechtigte Raumsteuerung, abgelaufene/geschlossene Sockets zählen nicht",async()=>{
+ const token=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
+ assert.equal((await req("3","room-status")).status,401);
+ assert.equal((await req("3","room-status",{token:monitor})).status,403);
+ assert.equal((await req("2","room-status",{token})).status,401);
+ const r=env.ROOMS.get("room-3"),original=r.ctx.getWebSockets,at=Date.now();
+ r.ctx.getWebSockets=()=>[
+  {readyState:1,deserializeAttachment:()=>({role:"monitor",exp:at+60000})},
+  {readyState:1,deserializeAttachment:()=>({role:"ble",exp:at+60000})},
+  {readyState:3,deserializeAttachment:()=>({role:"monitor",exp:at+60000})},
+  {readyState:1,deserializeAttachment:()=>({role:"ble",exp:at-1})}
+ ];
+ try{await req("3","presence",{token,method:"POST",body:{}});const result=await req("3","room-status",{token});assert.equal(result.status,200);const status=await result.json();assert.equal(status.controller,true);assert.equal(status.monitors,1);assert.equal(status.ble,1);assert.ok(status.checkedAt>=at);}
+ finally{r.ctx.getWebSockets=original;}
 });

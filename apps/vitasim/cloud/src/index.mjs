@@ -18,7 +18,7 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans|templates)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|room-status|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans|templates)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
@@ -44,11 +44,11 @@ export default {
       const stub=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
       return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
     }
-    if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
+    if(["archives","archive","room-status"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
     if(["archive-save","archive-clear"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(["action","presence","observation"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
-    if(!["state","socket","action","archives","archive","archive-save","archive-clear","presence","observation"].includes(action))return err("Nicht gefunden",404);
+    if(!["state","room-status","socket","action","archives","archive","archive-save","archive-clear","presence","observation"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
     h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.delete("X-VS-Device");if(room==="3"&&p.role==="control")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
@@ -65,7 +65,7 @@ export default {
           const plans=await c.fetch(new Request("https://room.internal/catalog/plans",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));if(!plans.ok)return plans;
           const plan=(await plans.json()).find(x=>x.id===data.planId&&x.revision===data.planRevision);
           const step=Number.isInteger(data.planStep)&&plan?.steps[data.planStep];
-          if(!step||step.kind!=="case"||step.caseId!==rec.id||rec.preset.rsExamExample||data.purpose!=="Übungsabend")return err("Übungsabend geändert – bitte aktualisieren",409);
+          if(!step||step.kind!=="case"||step.caseId!==rec.id||data.purpose!=="Übungsabend")return err("Übungsabend geändert – bitte aktualisieren",409);
           data.planContext={id:plan.id,revision:plan.revision,title:plan.title,course:plan.course,step:data.planStep};
         }
       }
@@ -152,8 +152,9 @@ export class TrainingRoom {
       }
       if(path==="/room-status"&&role==="control"&&req.method==="GET"){
         const s=await this.settle(await this.stored()),leases=await this.ctx.storage.get("instructors"),devices=(leases?.devices||[]).filter(d=>d.until>Date.now());
-        const sockets=this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()).filter(a=>a?.exp>Date.now());
-        return json({phase:s.phase,reserved:!!s.examId,controller:devices.some(d=>d.id===leases?.owner),observers:Math.max(0,devices.length-1),monitors:sockets.filter(a=>a.role==="monitor").length,ble:sockets.filter(a=>a.role==="ble").length});
+        const exam=req.headers.get("X-VS-Exam");if(exam&&s.examId!==exam)return err("Prüfungsraum nicht zugeordnet",409);
+        const sockets=this.ctx.getWebSockets().filter(ws=>ws.readyState==null||ws.readyState===1).map(ws=>ws.deserializeAttachment()).filter(a=>a?.exp>Date.now());
+        return json({checkedAt:Date.now(),phase:s.phase,reserved:!!s.examId,controller:devices.some(d=>d.id===leases?.owner),observers:Math.max(0,devices.length-1),monitors:sockets.filter(a=>a.role==="monitor").length,ble:sockets.filter(a=>a.role==="ble").length});
       }
       const examId=req.headers.get("X-VS-Exam");
       let reserved=await this.stored();

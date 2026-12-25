@@ -3,7 +3,7 @@
  const valid=room==="3";
  async function api(endpoint,data){
   if(!valid)throw Error("Trainingsraum fehlt. Bitte zuerst als Ausbilder anmelden.");
-  const r=await fetch("/api/room/"+room+"/"+endpoint,{method:data===undefined?"GET":"POST",headers:data===undefined?{}:{"Content-Type":"application/json"},body:data===undefined?undefined:JSON.stringify(data),cache:"no-store"});
+  const r=await fetch("/api/room/"+room+"/"+endpoint,{method:data===undefined?"GET":"POST",headers:data===undefined?{}:{"Content-Type":"application/json"},body:data===undefined?undefined:JSON.stringify(data),cache:"no-store",...(typeof AbortSignal!=="undefined"&&AbortSignal.timeout?{signal:AbortSignal.timeout(8000)}:{})});
   const result=await r.json();if(!r.ok)throw Object.assign(Error(result.error||"HTTP "+r.status),{status:r.status});return result;
  }
  function go(path,params={}){location.href="/training/"+path+"?"+new URLSearchParams({room,...params});}
@@ -18,6 +18,15 @@
  // Only active instructor pages renew a lease; leaving for another platform area
  // automatically frees it after 35 seconds. Navigation within a room retains it.
  if(valid){setInterval(()=>presence().catch(()=>{}),8000);addEventListener("pageshow",()=>presence().catch(()=>{}));}
+ const deviceStatus=document.getElementById?.("cloudDeviceStatus");
+ if(valid&&deviceStatus){
+  let pendingStatus=false;
+  async function refreshDeviceStatus(){if(pendingStatus)return;pendingStatus=true;try{
+   const d=await api("room-status");deviceStatus.textContent="Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · Monitor "+d.monitors+" · BLE-Connector "+d.ble;
+   deviceStatus.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");deviceStatus.dataset.connection="ok";
+  }catch{deviceStatus.textContent="Gerätestatus nicht verfügbar";deviceStatus.dataset.connection="lost";}finally{pendingStatus=false;}}
+  refreshDeviceStatus();setInterval(refreshDeviceStatus,10000);
+ }
  window.VitaCloud={presence,access:()=>access,room,roomName:"OST Übungsraum",api,go,home,authorize,editorAllowed};
  if(valid)document.querySelectorAll?.('a[href="/"]:not(.rs-platform-nav a)').forEach(a=>a.href="/vitasim/?room="+room+"&resume=control");
 })();

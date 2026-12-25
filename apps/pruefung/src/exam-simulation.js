@@ -175,7 +175,7 @@ export async function simulationApi(req,env,u,session,station,action,id,remote){
  if(remote==="training-catalog"&&method==="GET")return json({assessments,measures,algorithms});
  if(remote==="cases"&&method==="GET")return json([{id:e.case_id,name:e.case_name}]);
  if(remote==="case"&&method==="GET"&&url.searchParams.get("id")===e.case_id)return json(await record(env,e.case_id));
- if(["state","archive"].includes(remote)&&method==="GET")return internal(room(env,station),remote+url.search,e.id);
+ if(["state","archive","room-status"].includes(remote)&&method==="GET")return internal(room(env,station),remote+url.search,e.id);
  if(["action","archive-save"].includes(remote)&&method==="POST")return internal(room(env,station),remote,e.id,await body());
  bad("Nicht erlaubte Prüfungsfunktion",403);
 }

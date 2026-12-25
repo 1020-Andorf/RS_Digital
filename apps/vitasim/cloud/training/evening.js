@@ -77,7 +77,7 @@ function renderEditor(){
  const refresh=()=>{capture();renderDialog();};
  const table=node("div",undefined,"evening-steps");const tableHead=node("div",undefined,"evening-steps-head");tableHead.append(node("h3","Ablauf"),node("span",steps.reduce((n,x)=>n+x.minutes,0)+" Min. gesamt"));table.append(tableHead);
  steps.forEach((s,i)=>{
-  const row=node("div",undefined,"evening-step-edit"),kind=select([["task","Programmpunkt"],["case","Szenario"]],s.kind),name=input("text",s.title,150),caseSelect=select([["","Fall wählen"],...allCases.map(c=>[c.id,c.name]),...(s.caseId&&!allCases.some(c=>c.id===s.caseId)?[[s.caseId,"Nicht verfügbar – bitte Fall neu wählen"]]:[])],s.caseId),minutes=input("number",String(s.minutes));minutes.min=1;minutes.max=180;minutes.required=true;name.required=true;
+  const row=node("div",undefined,"evening-step-edit"),kind=select([["task","Programmpunkt"],["case","Szenario"]],s.kind),name=input("text",s.title,150),caseSelect=select([["","Fall wählen"],...allCases.map(c=>[c.id,(c.rsExamExample?"RS-Prüfungsbeispiel · ":"")+c.name]),...(s.caseId&&!allCases.some(c=>c.id===s.caseId)?[[s.caseId,"Nicht verfügbar – bitte Fall neu wählen"]]:[])],s.caseId),minutes=input("number",String(s.minutes));minutes.min=1;minutes.max=180;minutes.required=true;name.required=true;
   kind.onchange=()=>{s.kind=kind.value;if(s.kind==="task")s.caseId="";refresh();};
   name.oninput=()=>s.title=name.value;caseSelect.onchange=()=>{s.caseId=caseSelect.value;const chosen=allCases.find(c=>c.id===s.caseId);if(chosen){s.title=chosen.name;name.value=chosen.name;}};minutes.oninput=()=>{s.minutes=Number(minutes.value);tableHead.lastChild.textContent=steps.reduce((n,x)=>n+x.minutes,0)+" Min. gesamt";};
   const move=(d)=>{const j=i+d;if(j<0||j>=steps.length)return;[steps[i],steps[j]]=[steps[j],steps[i]];refresh();};
@@ -108,7 +108,7 @@ function renderActive(){
 function next(){active.done.push(active.index);active.index++;active.runId=null;store();renderList();renderDialog();}
 window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&purpose==="Übungsabend"?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
 async function load(autoOpen=false){try{
- [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases").then(a=>a.filter(c=>!c.rsExamExample)),cloud.editorAllowed()]);
+ [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases"),cloud.editorAllowed()]);
  let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();}
  renderList();if(autoOpen&&active&&!live){if(typeof setLibraryMode==="function")setLibraryMode("evening");openDialog("active");}else if(dialog.open)renderDialog();
  }catch(e){host.hidden=typeof libraryMode!=="undefined"&&libraryMode!=="evening";host.textContent=e.message;}}

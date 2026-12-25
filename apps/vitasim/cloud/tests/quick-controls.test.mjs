@@ -40,19 +40,21 @@ test("Schnellzugriffe: Leitstelle, Befunddialog und Sound direkt anklicken",asyn
  runInContext(source("simulation-extras.js"),ctx);await flush();
  const panel=byClass(root,"simulation-extras"),tabs=byClass(panel,"extras-tabs"),dock=byClass(root,"extras-dock");assert.equal(panel.hidden,true);assert.equal(dock.hidden,false);
  await dock.children[0].onclick();assert.equal(panel.hidden,false);assert.equal(byClass(panel,"extras-body").hidden,false);
- assert.equal(byClass(panel,"extras-quick-grid").children.length,2);assert.ok(!panel.querySelectorAll("button").some(b=>b.textContent==="Polizei"));
- await byText(panel,"button","Notarzt nachgefordert").onclick();await byText(panel,"button","5 Min.").onclick();
- await panel.querySelector("form").onsubmit({preventDefault(){}});assert.equal(sent.at(-1).kind,"notarzt");assert.equal(sent.at(-1).minutes,5);
- await byText(panel,"button","Lagemeldung").onclick();assert.equal(byClass(panel,"extras-eta").hidden,true);await panel.querySelector("form").onsubmit({preventDefault(){}});assert.equal(sent.at(-1).kind,"leitstelle");assert.equal(sent.at(-1).minutes,0);
- await dock.children[1].onclick();assert.equal(tabs.hidden,true);await panel.querySelectorAll("button").find(b=>b.textContent.includes("Testbefund")).onclick();const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/Ergebnis/);dialog.close();
+ assert.equal(tabs,undefined);assert.equal(byClass(panel,"extras-quick-grid").children.length,3);assert.ok(!panel.querySelectorAll("button").some(b=>b.textContent==="Polizei"));
+ const eta=byClass(panel,"extras-inline-eta");assert.equal(eta.hidden,true);assert.deepEqual(eta.children.map(b=>b.textContent),["5 Min.","10 Min.","20 Min."]);
+ await byText(panel,"button","Notarzt nachgefordert").onclick();assert.equal(eta.hidden,false);assert.equal(sent.length,0);
+ await byText(panel,"button","5 Min.").onclick();assert.equal(sent.at(-1).kind,"notarzt");assert.equal(sent.at(-1).minutes,5);assert.equal(eta.hidden,true);
+ await byText(panel,"button","Lagemeldung").onclick();assert.equal(sent.at(-1).kind,"leitstelle");assert.equal(sent.at(-1).minutes,0);assert.equal(panel.querySelector("textarea"),null);
+ assert.equal(byClass(panel,"extras-sound-list").children.length,1);assert.equal(byClass(panel,"extras-body").lastChild.className,"extras-sound-controls");
+ await dock.children[1].onclick();await panel.querySelectorAll("button").find(b=>b.textContent.includes("Testbefund")).onclick();const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/Ergebnis/);dialog.close();
  await panel.querySelectorAll("button").find(b=>b.textContent.includes("Medikamentenplan")).onclick();
  assert.equal(sent.at(-1).index,1);assert.match(dialog.textContent,/Testpräparat/);assert.match(dialog.textContent,/Fiktive Fallangabe/);assert.equal(dialog.querySelector("details").querySelector("img").src,"data:image/png;base64,AAAA");dialog.close();
  assert.ok(!panel.querySelectorAll("button").some(b=>b.textContent.includes("pack.png")));
  await panel.querySelectorAll("button").find(b=>b.textContent.includes("Trainingsbild")).onclick();assert.match(sent.at(-1).text,/Fallbild gezeigt: Trainingsbild/);assert.equal(dialog.querySelector("img").src,"data:image/png;base64,BBBB");dialog.close();
- await dock.children[0].onclick();assert.equal(tabs.hidden,false);await tabs.children[1].onclick();assert.equal(byClass(panel,"extras-sound-list").children.length,1);await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();assert.equal(sent.at(-1).type,"note");assert.equal(byClass(dock,"extras-stop").hidden,false);
+ await dock.children[0].onclick();assert.equal(byClass(panel,"extras-sound-list").children.length,1);await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();assert.equal(sent.at(-1).type,"note");assert.equal(byClass(dock,"extras-stop").hidden,false);
  await dock.children[0].onclick();assert.equal(panel.hidden,true);assert.equal(byClass(dock,"extras-stop").hidden,false);
  await byClass(dock,"extras-stop").onclick();assert.equal(byClass(dock,"extras-stop").hidden,true);
- await dock.children[0].onclick();await tabs.children[1].onclick();await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();
+ await dock.children[0].onclick();await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();
  snapshot={...snapshot,phase:"paused"};await tick();assert.equal(byClass(dock,"extras-stop").hidden,true);
  snapshot={...snapshot,phase:"stopped"};await tick();assert.equal(panel.hidden,true);assert.equal(dock.hidden,true);
 });
@@ -79,7 +81,7 @@ test("Übungsabend als Vorlage ablegen und neue unabhängige Kopie erstellen",as
 test("Übungsabend-Kachel ist eine eigene Ansicht; Archiv bleibt Kopfaktion",async()=>{
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};node("archivePanel").hidden=true;
  const state={phase:"idle",version:1,at:1},cloud={room:"3",presence:async()=>({controller:true}),api:async endpoint=>endpoint==="state"?state:[],editorAllowed:async()=>true,go(){}};
- const ctx=createContext({window:{VitaCloud:cloud,addEventListener(){}},document:{getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout});
+ const ctx=createContext({window:{VitaCloud:cloud,addEventListener(){}},document:{getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout,setInterval(){}});
  runInContext(source("library.js"),ctx);await flush();
  assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
  node("eveningTab").onclick();assert.equal(node("eveningPanel").hidden,false);assert.equal(node("grid").hidden,true);assert.equal(node("libraryHeading").hidden,true);

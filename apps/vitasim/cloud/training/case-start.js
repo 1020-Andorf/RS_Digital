@@ -74,7 +74,7 @@ function renderCaseStartPreview(saved=null){
 }
 function updateCaseStartGate(){
  const images=caseStartImages(),done=caseStartViewedImages.size>=images.length;
- startButton.textContent=caseStartStep<2?"Weiter →":caseStartStep===2&&images.length?"Fallbilder →":done?"▶ Szenario starten":"Weiteres Bild →";
+ startButton.textContent=caseStartStep<2?"Weiter":caseStartStep===2&&images.length?"Fallbilder":done?"▶ Szenario starten":"Weiteres Bild";
  startButton.disabled=caseStartBusy;
 }
 function changeCaseStartStep(step){if(step===3&&!caseStartImages().length)return;const f=captureCaseStartForm();caseStartStep=step;if(step===3)caseStartImageIndex=Math.max(0,caseStartImageIndex);caseStartZoom=false;renderCaseStartPreview(f);caseStartBody.scrollTop=0;}

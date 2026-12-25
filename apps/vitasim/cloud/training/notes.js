@@ -4,7 +4,7 @@
  const groups=[["3S","Szene · Sicherheit · Situation"],["EE","Erster Eindruck"],["A","Atemweg"],["B","Atmung"],["C","Kreislauf"],["D","Neurologie"],["E","Exposure / Umgebung"],["APP","Apparative Diagnostik"],["MASS","Weitere Maßnahmen"],["KOM","Kommunikation / Teamarbeit"],["RE","Reevaluierung"]];
  const vitals=[["HF","hr","/min"],["SpO₂","spo2","%"],["AF","rr","/min"],["RR",["systolic","diastolic"],"mmHg"],["Temp.","temp","°C"],["etCO₂","etco2","kPa"],["BZ","glucose","mg/dl"]];
  const key="rs-vitasim-observer-"+cloud.room;
- let state=null,live=false,access=null,receivedAt=0,ws,timer,retry=0,closed=false,draft=null;
+ let state=null,live=false,access=null,receivedAt=0,ws,timer,retry=0,closed=false,draft=null,checking=false;
  const active=s=>!!s&&["running","paused"].includes(s.phase);
  const fmt=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");};
  function read(){try{return JSON.parse(localStorage.getItem(key)||"null");}catch{return null;}}
@@ -71,7 +71,8 @@
   const reviewing=!!draft?.ended&&!draft.done,running=active(state)&&!!draft&&draft.runId===state.runId&&!draft.done&&!draft.ended;
   $("notesWaiting").hidden=reviewing||running;$("notesLive").hidden=!running;$("notesSummary").hidden=!reviewing;
   $("notesCase").textContent=reviewing?draft.name:running?state.caseName:"Kein aktives Szenario";
-  $("notesStatus").textContent=!live?"Keine Live-Verbindung":reviewing?"Szenario beendet":running?(state.phase==="paused"?"Training pausiert":"Training läuft"):"Bereit für das nächste Szenario";
+  $("notesStatus").parentElement?.parentElement?.setAttribute("data-connection",live?"ok":"lost");
+  $("notesStatus").textContent=!live?"Keine Live-Verbindung · Werte nicht aktuell":reviewing?"Szenario beendet":running?(state.phase==="paused"?"Training pausiert":"Training läuft"):"Bereit für das nächste Szenario";
   $("notesControl").hidden=!(access?.controller&&access.count===1);
   clock();
  }
@@ -82,14 +83,14 @@
   const values={...state.values},dt=live&&state.phase==="running"?Math.max(0,Date.now()-receivedAt):0;
   for(const [k,t] of Object.entries(state.transitions||{})){const f=Math.min(1,(t.elapsedMs+dt)/t.durationMs),v=t.curve==="smooth"?f*f*(3-2*f):t.curve==="fast"?1-Math.pow(1-f,2.7):t.curve==="delayed"?Math.pow(f,2.4):f;values[k]=t.start+(t.target-t.start)*v;}
   const host=$("notesVitals");if(!host.children.length)for(const [title,,unit] of vitals){const cell=make("div",undefined,"notes-vital");cell.append(make("span",title),make("strong","–"),make("small",unit));host.append(cell);}
-  vitals.forEach(([,k],i)=>{const f=n=>Number.isFinite(values[n])?(n==="temp"||n==="etco2"?values[n].toFixed(1):Math.round(values[n])):"–";host.children[i].querySelector("strong").textContent=Array.isArray(k)?k.map(f).join("/"):f(k);});
+  vitals.forEach(([,k],i)=>{const f=n=>Number.isFinite(values[n])?(n==="temp"||n==="etco2"?values[n].toFixed(1):Math.round(values[n])):"–";host.children[i].querySelector("strong").textContent=!live?"–":Array.isArray(k)?k.map(f).join("/"):f(k);});
  }
  function role(a){access=a;if(state&&a.controller&&a.count>1&&!(draft?.ended&&!draft.done)){cloud.go(active(state)?state.freeMode?"free-simulation.html":"remote.html":"library.html");return;}render();}
  window.addEventListener("vitasim-presence",e=>role(e.detail));
  async function connect(){
   if(closed)return;
   try{
-   access=await cloud.presence();accept(await cloud.api("state"));role(access);
+   access=await cloud.presence();const fresh=await cloud.api("state");live=true;accept(fresh);role(access);flush();
    const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
    ws=new WebSocket(url);
    ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"){live=true;retry=0;accept(m.data);flush();}}catch(err){$("notesError").textContent=err.message;ws.close();}};
@@ -101,6 +102,14 @@
  $("notesText").oninput=()=>{if(draft){draft.text=$("notesText").value;save(true);}};
  $("notesPrint").onclick=()=>window.print();
  $("notesDone").onclick=()=>{draft.done=true;save(true);flush();if(active(state)&&state.runId!==draft.runId)begin(state);role(access||{controller:false,count:0});render();};
+ async function checkConnection(){
+  if(closed||checking||Date.now()-receivedAt<10000&&live)return;checking=true;
+  try{const fresh=await cloud.api("state");live=true;accept(fresh);flush();}
+  catch(e){live=false;render();if(e.status===401||e.status===403)$( "notesError").textContent="Anmeldung abgelaufen. Lokal gespeicherte Notizen bleiben erhalten.";}
+  finally{checking=false;}
+ }
+ addEventListener("offline",()=>{live=false;render();});addEventListener("online",checkConnection);
+ setInterval(checkConnection,5000);
  addEventListener("pagehide",()=>{closed=true;clearTimeout(timer);ws?.close();});
  addEventListener("pageshow",e=>{if(e.persisted){closed=false;connect();}});
  setInterval(clock,500);setInterval(flush,5000);connect();
