@@ -7,12 +7,12 @@ function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
 let soundCues={},findings=[];
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
-function readMediaMeta(){return {
+function readMediaMeta(){const privateImages=new Set(findings.filter(f=>f.kind==="medication").flatMap(f=>[f.image,...(f.medications||[]).map(m=>m.image)]).filter(Boolean));return {
  imageTitles:Object.fromEntries(images.map(x=>[x.name,mediaMeta.imageTitles[x.name]||''])),
  soundTitles:Object.fromEntries(sounds.map(x=>[x.name,mediaMeta.soundTitles[x.name]||''])),
- soundCues:Object.fromEntries(sounds.filter(x=>soundCues[x.name]).map(x=>[x.name,soundCues[x.name]])),findings:findings.map(f=>({...f,image:images.some(x=>x.name===f.image)?f.image:""})),
- introImages:images.filter(x=>mediaMeta.introImages.includes(x.name)).map(x=>x.name),
- monitorImages:images.filter(x=>mediaMeta.monitorImages.includes(x.name)).map(x=>x.name)
+ soundCues:Object.fromEntries(sounds.filter(x=>soundCues[x.name]).map(x=>[x.name,soundCues[x.name]])),findings:findings.map(f=>({...f,image:images.some(x=>x.name===f.image)?f.image:"",...(f.kind==="medication"?{medications:(f.medications||[]).map(m=>({...m,image:images.some(x=>x.name===m.image)?m.image:""}))}:{})})),
+ introImages:images.filter(x=>mediaMeta.introImages.includes(x.name)&&!privateImages.has(x.name)).map(x=>x.name),
+ monitorImages:images.filter(x=>mediaMeta.monitorImages.includes(x.name)&&!privateImages.has(x.name)).map(x=>x.name)
 };}
 function mediaTitle(name,kind){
  const input=document.createElement('input');input.type='text';input.maxLength=120;input.placeholder='Anzeigetitel';input.value=mediaMeta[kind][name]||'';input.setAttribute('aria-label','Anzeigetitel '+name);
@@ -28,9 +28,38 @@ const baseRenderImages=renderImages;renderImages=function(){
 const baseRenderSounds=renderSounds;renderSounds=function(){baseRenderSounds();$('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>{const name=sounds[i].name,select=document.createElement("select"),label=document.createElement("label");select.setAttribute("aria-label","Sound bei Ereignis "+name);select.innerHTML='<option value="">Nur manuell</option>'+cloudEventOptions(soundCues[name]||"");select.value=soundCues[name]||"";select.onchange=()=>soundCues[name]=select.value;label.append("Automatisches Ereignis ",select);row.append(mediaTitle(name,'soundTitles'),label);});};
 function renderFindings(){
  const host=$("cloudFindings");if(!host)return;host.replaceChildren();
- findings.forEach((f,i)=>{const row=document.createElement("div");row.className="image-phase-row";const title=document.createElement("input"),text=document.createElement("textarea"),image=document.createElement("select"),remove=document.createElement("button");title.placeholder="Befundtitel";title.maxLength=100;title.value=f.title;title.oninput=()=>f.title=title.value;text.placeholder="Untersuchungsergebnis";text.maxLength=1000;text.value=f.text;text.oninput=()=>f.text=text.value;image.append(new Option("Kein Bild",""),...images.map(x=>new Option(mediaMeta.imageTitles[x.name]||x.name,x.name)));image.value=f.image||"";image.onchange=()=>f.image=image.value;remove.type="button";remove.textContent="Entfernen";remove.onclick=()=>{findings.splice(i,1);renderFindings();};row.append(title,text,image,remove);host.append(row);});
+ const element=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
+ const label=(title,n)=>{const l=element("label");l.textContent=title;l.append(n);return l;};
+ const field=(record,key,max,tag="input")=>{const n=element(tag);n.maxLength=max;n.value=record[key]||"";n.oninput=()=>record[key]=n.value;return n;};
+ const imageField=(record)=>{const n=element("select");n.append(new Option("Kein Bild",""),...images.map(x=>new Option(mediaMeta.imageTitles[x.name]||x.name,x.name)));n.value=record.image||"";n.onchange=()=>record.image=n.value;return n;};
+ const button=(title,fn,cls)=>{const b=element("button",cls);b.type="button";b.textContent=title;b.onclick=fn;return b;};
+ findings.forEach((f,i)=>{
+  const medication=f.kind==="medication",row=element("section","finding-editor-card"),head=element("div","finding-editor-head"),heading=element("strong");
+  heading.textContent=medication?"Medikamentenbefund":"Untersuchungsbefund";head.append(heading,button("Entfernen",()=>{findings.splice(i,1);renderFindings();},"finding-remove"));row.append(head);
+  const fields=element("div","finding-editor-fields"),title=field(f,"title",100),text=field(f,"text",1000,"textarea");title.placeholder=medication?"z. B. Medikamentenplan":"Befundtitel";text.rows=2;text.placeholder=medication?"Weitere Angaben oder vorhandene Medikationsliste":"Untersuchungsergebnis";
+  fields.append(label("Titel",title),label(medication?"Foto des Medikationsplans":"Befundbild",imageField(f)),label(medication?"Zusätzliche Angaben":"Befundtext",text));row.append(fields);
+  if(medication){
+   f.medications??=[];const tools=element("div","finding-editor-actions");
+   tools.append(button("SAMPLE(R) – Medikation übernehmen",()=>{const value=$("presetSampleM")?.value?.trim();if(!value){setStatus("Keine Medikation in SAMPLE(R) hinterlegt.");return;}const combined=[f.text,value].filter(Boolean).join("\n");if(f.text?.includes(value))return;if(combined.length>1000){setStatus("Medikation ist zu lang. Bitte im Befundtext kürzen.");return;}f.text=combined;text.value=combined;}));
+   row.append(tools);
+   const meds=element("div","medication-editor-list");
+   for(const [j,m] of f.medications.entries()){
+    const item=element("div","medication-editor-row"),fields=element("div","medication-editor-fields");
+    const name=field(m,"name",150),strength=field(m,"strength",100),schedule=field(m,"schedule",150),note=field(m,"note",300);
+    fields.append(label("Medikament",name),label("Wirkstärke / Packung",strength),label("Einnahme laut Fall",schedule),label("Hinweis",note),label("Packungsfoto",imageField(m)));
+    item.append(fields,button("Entfernen",()=>{f.medications.splice(j,1);renderFindings();},"finding-remove"));meds.append(item);
+   }
+   row.append(meds,button("+ Medikament",()=>{if(f.medications.length>=20){setStatus("Maximal 20 Medikamente je Befund.");return;}f.medications.push({name:"",strength:"",schedule:"",note:"",image:""});renderFindings();}));
+  }
+  host.append(row);
+ });
 }
-if($("cloudFindingAdd"))$("cloudFindingAdd").onclick=()=>{if(findings.length<20){findings.push({title:"",text:"",image:""});renderFindings();}};
+function addFinding(medication=false){
+ if(findings.length>=20){setStatus("Maximal 20 interaktive Befunde pro Fall.");return;}
+ findings.push(medication?{kind:"medication",title:"Medikamentenliste",text:"",image:"",medications:[]}:{title:"",text:"",image:""});renderFindings();
+}
+if($("cloudFindingAdd"))$("cloudFindingAdd").onclick=()=>addFinding();
+if($("cloudMedicationAdd"))$("cloudMedicationAdd").onclick=()=>addFinding(true);
 
 function cloudEventOptions(selected=''){
  const list=[...coreOrder.filter(k=>developments[k]).map(k=>[k,eventCards.find(c=>c.action===k)?.name||coreLabels[k]]),...customDevelopments.map((d,i)=>['custom:'+i,d.name||'Ereignis '+(i+1)])];
@@ -80,7 +109,7 @@ function prepareCprPreset(p){
  return {preset,notice};
 }
 const originalFill=fillPreset;
-fillPreset=function(p,img,snd){const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=(p.findings||[]).map(f=>({...f}));if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
+fillPreset=function(p,img,snd){const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=structuredClone(p.findings||[]);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
 function mergeRows(oldRows,newRows){return (newRows||[]).map((v,i)=>({...((oldRows||[]).find(x=>v.name&&x.name===v.name)||{}),...v}));}
 function mergeOriginal(old,p){
  if(!old)return p;

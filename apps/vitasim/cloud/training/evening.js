@@ -3,7 +3,7 @@
 "use strict";
 const host=document.getElementById("eveningPanel"),key="rs-evening-room-"+cloud.room;
 if(!host||cloud.room!=="3")return;
-let plans=[],allCases=[],mayEdit=false,active=null,edit=null,steps=[],courses=[],preparedCase=null,agendaView=null;
+let plans=[],templates=[],allCases=[],mayEdit=false,active=null,edit=null,steps=[],courses=[],preparedCase=null,agendaView=null,listing="plans",editTemplate=false;
 try{active=JSON.parse(sessionStorage.getItem(key)||"null");}catch{}
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const btn=(text,action,cls)=>{const b=node("button",text,cls);b.type="button";b.onclick=()=>Promise.resolve(action()).catch(e=>status(e.message));return b;};
@@ -31,7 +31,10 @@ function renderDialog(){
  else if(agendaView==="active"&&active)renderActive();
 }
 async function write(path,body){const r=await fetch("/api/platform/workspace/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),b=await r.json();if(!r.ok)throw Error(b.error||"Speichern fehlgeschlagen");return b;}
-function editPlan(p){edit={id:p?.id,expectedRevision:p?.revision??null,title:p?.title||"",course:p?.course||"",date:p?.date||today()};steps=(p?.steps||[]).map(s=>({...s}));openDialog("edit");}
+function editPlan(p,{template=false,copy=false}={}){
+ editTemplate=template;edit={id:copy?undefined:p?.id,expectedRevision:copy?null:p?.revision??null,title:p?.title||"",course:p?.course||"",date:template?"":copy?today():p?.date||today()};
+ steps=(p?.steps||[]).map(s=>({...s}));openDialog("edit");
+}
 async function startPlan(p){
  if(active&&active.plan.id!==p.id&&!await window.RSDialog.choice("Aktuellen lokalen Ablauf durch diesen Übungsabend ersetzen?"))return;
  if(!active||active.plan.id!==p.id){active={plan:p,index:0,done:[],runId:null};store();}
@@ -40,26 +43,41 @@ async function startPlan(p){
 function renderList(){
  host.hidden=false;host.replaceChildren();
  const header=node("div",undefined,"evening-head"),head=node("div",undefined,"evening-heading");head.append(node("h2","Übungsabende"),node("small",plans.length===1?"1 geplanter Übungsabend":plans.length+" geplante Übungsabende"));
- const headActions=node("div",undefined,"evening-actions");const refresh=btn("↻",()=>load(false),"evening-icon");refresh.setAttribute("aria-label","Übungsabende aktualisieren");refresh.title="Aktualisieren";headActions.append(refresh);if(mayEdit)headActions.append(btn("+ Neuer Übungsabend",()=>editPlan(null),"evening-primary"));header.append(head,headActions);host.append(header,node("p","","evening-status"));host.lastChild.setAttribute("role","status");
+ const headActions=node("div",undefined,"evening-actions");const refresh=btn("↻",()=>load(false),"evening-icon");refresh.setAttribute("aria-label","Übungsabende aktualisieren");refresh.title="Aktualisieren";headActions.append(refresh);if(mayEdit)headActions.append(btn(listing==="templates"?"+ Neue Vorlage":"+ Neuer Übungsabend",()=>editPlan(null,{template:listing==="templates"}),"evening-primary"));header.append(head,headActions);host.append(header,node("p","","evening-status"));host.lastChild.setAttribute("role","status");
  if(active){const current=node("div",undefined,"evening-current-banner"),content=node("div");content.append(node("strong",active.plan.title),node("small",active.done.length+" von "+active.plan.steps.length+" Programmpunkten erledigt"));current.append(content,btn("Ablauf fortsetzen →",()=>openDialog("active"),"evening-primary"));host.append(current);}
+ const switcher=node("div",undefined,"evening-list-tabs");
+ for(const [key,text] of [["plans","Geplante Übungsabende"],["templates","Vorlagen"]]){
+  const b=btn(text+" ("+(key==="plans"?plans.length:templates.length)+")",()=>{listing=key;renderList();});b.setAttribute("aria-pressed",String(listing===key));switcher.append(b);
+ }
+ host.append(switcher);
+ if(listing==="templates"){
+  if(!templates.length){host.append(node("p","Noch keine Vorlagen gespeichert.","evening-empty"));return;}
+  const list=node("div",undefined,"evening-list");
+  for(const p of templates){
+   const item=node("article",undefined,"evening-item"),details=node("div",undefined,"evening-item-info"),icon=node("div","≡","evening-date evening-template-icon"),desc=node("div");desc.append(node("strong",p.title),node("small",[p.course,p.steps.length+" Programmpunkte",duration(p)+" Min."].filter(Boolean).join(" · ")));details.append(icon,desc);
+   const actions=node("div",undefined,"evening-actions");if(mayEdit)actions.append(btn("Übungsabend erstellen →",()=>editPlan(p,{copy:true}),"evening-primary"),btn("Bearbeiten",()=>editPlan(p,{template:true})),btn("Löschen",async()=>{if(!await window.RSDialog.choice("Vorlage löschen? Bereits erstellte Übungsabende bleiben erhalten."))return;await write("template-delete",{id:p.id,expectedRevision:p.revision});await load(false);},"evening-danger"));
+   item.append(details,actions);list.append(item);
+  }
+  host.append(list);return;
+ }
  if(!plans.length){host.append(node("p","Noch keine Übungsabende geplant.","evening-empty"));return;}
  const list=node("div",undefined,"evening-list");
  for(const p of plans){
   const item=node("article",undefined,"evening-item"),details=node("div",undefined,"evening-item-info"),date=node("div",undefined,"evening-date");const parts=displayDate(p).split(".");date.append(node("b",parts[0]+"."+parts[1]),node("small",parts[2]));
   const descriptor=node("div");descriptor.append(node("strong",p.title),node("small",[p.course,p.steps.length+" Programmpunkte",duration(p)+" Min."].filter(Boolean).join(" · ")));details.append(date,descriptor);
-  const actions=node("div",undefined,"evening-actions");actions.append(btn(active?.plan.id===p.id?"Fortsetzen →":"Ablauf öffnen →",()=>startPlan(p),"evening-primary"));if(mayEdit){actions.append(btn("Bearbeiten",()=>editPlan(p)),btn("Löschen",async()=>{if(!await window.RSDialog.choice("Übungsabend löschen?"))return;await write("plan-delete",{id:p.id,expectedRevision:p.revision});await load(false);},"evening-danger"));}
+  const actions=node("div",undefined,"evening-actions");actions.append(btn(active?.plan.id===p.id?"Fortsetzen →":"Ablauf öffnen →",()=>startPlan(p),"evening-primary"));if(mayEdit){actions.append(btn("Bearbeiten",()=>editPlan(p)),btn("Als Vorlage",()=>editPlan(p,{template:true,copy:true})),btn("Duplizieren",()=>editPlan(p,{copy:true})),btn("Löschen",async()=>{if(!await window.RSDialog.choice("Übungsabend löschen?"))return;await write("plan-delete",{id:p.id,expectedRevision:p.revision});await load(false);},"evening-danger"));}
   item.append(details,actions);list.append(item);
  }
  host.append(list);
 }
 function renderEditor(){
- dialogTitle.textContent=edit.id?"Übungsabend bearbeiten":"Neuer Übungsabend";dialogSub.textContent=edit.title||"";
- const form=node("form",undefined,"evening-form"),title=input("text",edit.title,150),course=input("text",edit.course,150),date=input("date",edit.date);title.required=true;date.required=true;course.setAttribute("list","eveningCourses");const dl=node("datalist");dl.id="eveningCourses";for(const c of courses)dl.append(new Option(c.name));form.append(label("Titel",title),label("Kurs (optional)",course),dl,label("Datum",date));
+ dialogTitle.textContent=editTemplate?(edit.id?"Vorlage bearbeiten":"Neue Vorlage"):(edit.id?"Übungsabend bearbeiten":"Neuer Übungsabend");dialogSub.textContent=edit.title||"";
+ const form=node("form",undefined,"evening-form"),title=input("text",edit.title,150),course=input("text",edit.course,150),date=input("date",edit.date);title.required=true;date.required=true;course.setAttribute("list","eveningCourses");const dl=node("datalist");dl.id="eveningCourses";for(const c of courses)dl.append(new Option(c.name));form.append(label("Titel",title),label("Kurs (optional)",course),dl);if(!editTemplate)form.append(label("Datum",date));else form.className+=" evening-template-form";
  const capture=()=>{edit.title=title.value;edit.course=course.value;edit.date=date.value;};
  const refresh=()=>{capture();renderDialog();};
  const table=node("div",undefined,"evening-steps");const tableHead=node("div",undefined,"evening-steps-head");tableHead.append(node("h3","Ablauf"),node("span",steps.reduce((n,x)=>n+x.minutes,0)+" Min. gesamt"));table.append(tableHead);
  steps.forEach((s,i)=>{
-  const row=node("div",undefined,"evening-step-edit"),kind=select([["task","Programmpunkt"],["case","Szenario"]],s.kind),name=input("text",s.title,150),caseSelect=select([["","Fall wählen"],...allCases.map(c=>[c.id,c.name])],s.caseId),minutes=input("number",String(s.minutes));minutes.min=1;minutes.max=180;minutes.required=true;name.required=true;
+  const row=node("div",undefined,"evening-step-edit"),kind=select([["task","Programmpunkt"],["case","Szenario"]],s.kind),name=input("text",s.title,150),caseSelect=select([["","Fall wählen"],...allCases.map(c=>[c.id,c.name]),...(s.caseId&&!allCases.some(c=>c.id===s.caseId)?[[s.caseId,"Nicht verfügbar – bitte Fall neu wählen"]]:[])],s.caseId),minutes=input("number",String(s.minutes));minutes.min=1;minutes.max=180;minutes.required=true;name.required=true;
   kind.onchange=()=>{s.kind=kind.value;if(s.kind==="task")s.caseId="";refresh();};
   name.oninput=()=>s.title=name.value;caseSelect.onchange=()=>{s.caseId=caseSelect.value;const chosen=allCases.find(c=>c.id===s.caseId);if(chosen){s.title=chosen.name;name.value=chosen.name;}};minutes.oninput=()=>{s.minutes=Number(minutes.value);tableHead.lastChild.textContent=steps.reduce((n,x)=>n+x.minutes,0)+" Min. gesamt";};
   const move=(d)=>{const j=i+d;if(j<0||j>=steps.length)return;[steps[i],steps[j]]=[steps[j],steps[i]];refresh();};
@@ -69,7 +87,7 @@ function renderEditor(){
  });
  const add=node("div",undefined,"evening-add");add.append(btn("+ Programmpunkt",()=>{steps.push({kind:"task",title:"",minutes:15,caseId:""});refresh();}),btn("+ Szenario",()=>{steps.push({kind:"case",title:"",minutes:30,caseId:""});refresh();}));form.append(table,add);
  form.id="eveningEditorForm";dialogBody.append(form);
- const submit=node("button","Übungsabend speichern","evening-primary");submit.type="submit";submit.setAttribute("form",form.id);dialogFoot.append(btn("Abbrechen",closeDialog),submit);form.onsubmit=async e=>{e.preventDefault();capture();submit.disabled=true;try{await write("plan-save",{...edit,steps});closeDialog();await load(false);}catch(e){status(e.message);}finally{submit.disabled=false;}};
+ const submit=node("button",editTemplate?"Vorlage speichern":"Übungsabend speichern","evening-primary");submit.type="submit";submit.setAttribute("form",form.id);dialogFoot.append(btn("Abbrechen",closeDialog),submit);form.onsubmit=async e=>{e.preventDefault();capture();submit.disabled=true;try{await write(editTemplate?"template-save":"plan-save",{...edit,steps});listing=editTemplate?"templates":"plans";closeDialog();await load(false);}catch(e){status(e.message);}finally{submit.disabled=false;}};
 }
 function renderActive(){
  const {plan:p,index,done}=active,s=p.steps[index];dialogTitle.textContent=p.title;dialogSub.textContent=[displayDate(p),p.course,duration(p)+" Min. geplant"].filter(Boolean).join(" · ");
@@ -90,7 +108,7 @@ function renderActive(){
 function next(){active.done.push(active.index);active.index++;active.runId=null;store();renderList();renderDialog();}
 window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&purpose==="Übungsabend"?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
 async function load(autoOpen=false){try{
- [plans,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("cases").then(a=>a.filter(c=>!c.rsExamExample)),cloud.editorAllowed()]);
+ [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases").then(a=>a.filter(c=>!c.rsExamExample)),cloud.editorAllowed()]);
  let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();}
  renderList();if(autoOpen&&active&&!live)openDialog("active");else if(dialog.open)renderDialog();
  }catch(e){host.hidden=false;host.textContent=e.message;}}

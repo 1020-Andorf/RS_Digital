@@ -71,12 +71,36 @@ function renderDispatchRows(){
   dispatchList.append(row);
  }
 }
+function findingImage(name,title){
+ const image=caseMedia?.images.find(x=>x.name===name);if(image&&!mediaError){const img=node("img");img.src=image.data;img.alt=title;return img;}
+ return node("small",mediaError||"Bild wird geladen.");
+}
 function showFinding(i){
- if(!s?.caseDefinition?.findings?.[i])return;revealed=i;const f=s.caseDefinition.findings[i];resultTitle.textContent=f.title;resultContent.replaceChildren(node("p",f.text));const image=caseMedia?.images.find(x=>x.name===f.image);if(image&&!mediaError){const img=node("img");img.src=image.data;img.alt=f.title;resultContent.append(img);}else if(f.image)resultContent.append(node("small",mediaError||"Bild wird geladen."));if(!resultDialog.open)resultDialog.showModal();
+ if(!s?.caseDefinition?.findings?.[i])return;revealed=i;const f=s.caseDefinition.findings[i];resultTitle.textContent=f.title;resultContent.replaceChildren();
+ if(f.kind==="medication"){
+  resultContent.append(node("small","Simulationsbefund · Medikamentenanamnese","extras-med-label"));
+  const list=node("div",undefined,"extras-med-list");
+  for(const m of f.medications||[]){
+   const card=node("article",undefined,"extras-med-card"),title=node("div",undefined,"extras-med-title");title.append(node("b",m.name));if(m.strength)title.append(node("span",m.strength));card.append(title);
+   if(m.schedule)card.append(node("small","Einnahme laut Fall: "+m.schedule));
+   if(m.note)card.append(node("p",m.note));
+   if(m.image){const details=node("details"),summary=node("summary","Packungsfoto ansehen");details.append(summary,findingImage(m.image,m.name));card.append(details);}
+   list.append(card);
+  }
+  if(list.children.length)resultContent.append(list);
+ }
+ if(f.text)resultContent.append(node("p",f.text));
+ if(f.image)resultContent.append(findingImage(f.image,f.title));
+ if(!resultDialog.open)resultDialog.showModal();
 }
 function renderFindings(){
  const list=s.caseDefinition.findings||[];if(!list.length){body.append(node("p","Keine interaktiven Befunde im Falleditor hinterlegt.","extras-empty"));return;}
- const grid=node("div",undefined,"extras-tile-grid");for(const [i,f] of list.entries()){const known=(s.revealedFindings||[]).includes(i);const b=button("",async()=>{if(busy)return;const expected=runId;b.disabled=true;try{await send({type:"revealFinding",index:i});if(expected!==runId||!["running","paused"].includes(s.phase))return;render();showFinding(i);}finally{b.disabled=false;}},"extras-finding-tile");b.append(node("b",f.title),node("small",known?"✓ Bereits gezeigt":f.image?"Bild / Text anzeigen →":"Befund anzeigen →"));grid.append(b);}body.append(grid);
+ for(const [medication,title] of [[true,"Medikation"],[false,"Untersuchungsbefunde"]]){
+  const entries=list.map((f,i)=>[f,i]).filter(([f])=>(f.kind==="medication")===medication);if(!entries.length)continue;
+  const section=node("section",undefined,"extras-finding-group"),grid=node("div",undefined,"extras-tile-grid");section.append(node("h3",title,"extras-list-title"),grid);
+  for(const [f,i] of entries){const known=(s.revealedFindings||[]).includes(i);const b=button("",async()=>{if(busy)return;const expected=runId;b.disabled=true;try{await send({type:"revealFinding",index:i});if(expected!==runId||!["running","paused"].includes(s.phase))return;render();showFinding(i);}finally{b.disabled=false;}},"extras-finding-tile"+(medication?" extras-med-tile":""));b.append(node("b",f.title),node("small",known?"✓ Bereits gezeigt":medication?((f.medications||[]).length?f.medications.length+" Medikamente · Anzeigen →":"Medikation anzeigen →"):f.image?"Bild / Text anzeigen →":"Befund anzeigen →"));grid.append(b);}
+  body.append(section);
+ }
 }
 function updateSoundTiles(){
  if(mode!=="sound"||!s)return;

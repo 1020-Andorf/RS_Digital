@@ -15,7 +15,7 @@ const attempts=new Map();
 const simEnv={SESSION_SECRET:"S".repeat(48),...Object.fromEntries(["1","2","3"].flatMap((n,i)=>["CONTROL","MONITOR","BLE"].map((r,j)=>["ROOM"+n+"_"+r,String(i*3+j).repeat(48)])))};
 const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
- if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
+ if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},delete:async keys=>keys.forEach(k=>m.delete(k)),list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
 const env={ROOMS:simEnv.ROOMS,VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
@@ -258,4 +258,16 @@ test("Übungsabend: Änderungen nur persönlich angemeldete Redaktion, kein Prü
  assert.equal((await request(root+"plan-save",{cookie:examiner,body:b})).status,403);
  assert.equal((await request(root+"plan-save",{cookie:editor,body:b,origin:"https://bad.example"})).status,403);
  const r=await request(root+"plan-save",{cookie:editor,body:b});assert.equal(r.status,200);assert.equal((await r.json()).steps[0].caseId,chosen);
+});
+
+test("Übungsabendvorlagen: Redaktionsrecht und Ursprung auch beim Speichern und Löschen",async()=>{
+ const root="/api/platform/workspace/",editor=session("editor@example.org"),examiner=session("examiner@example.org");
+ const b={title:"Vorlage",course:"",expectedRevision:null,steps:[{kind:"task",title:"Einführung",minutes:15}]};
+ assert.equal((await request(root+"template-save",{body:b})).status,401);
+ assert.equal((await request(root+"template-save",{cookie:examiner,body:b})).status,403);
+ assert.equal((await request(root+"template-save",{cookie:editor,body:b,origin:"https://bad.example"})).status,403);
+ const r=await request(root+"template-save",{cookie:editor,body:b});assert.equal(r.status,200);const t=await r.json();assert.equal(t.date,"");
+ const remove={id:t.id,expectedRevision:t.revision};
+ assert.equal((await request(root+"template-delete",{cookie:examiner,body:remove})).status,403);
+ assert.equal((await request(root+"template-delete",{cookie:editor,body:remove})).status,200);
 });

@@ -6,11 +6,11 @@ const validRoom=r=>["1","2","3"].includes(r);
 const safeEmail=s=>typeof s==="string"&&s.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const ownOrigin=req=>req.headers.get("Origin")===new URL(req.url).origin;
 function ensureOrigin(req){if(!["GET","HEAD","OPTIONS"].includes(req.method)&&!ownOrigin(req))fail("Ursprung nicht erlaubt",403);}
-async function body(req){
- if(!(req.headers.get("Content-Type")||"").startsWith("application/json")||Number(req.headers.get("Content-Length")||0)>8192)fail("JSON erforderlich",400);
+async function body(req,limit=8192){
+ if(!(req.headers.get("Content-Type")||"").startsWith("application/json")||Number(req.headers.get("Content-Length")||0)>limit)fail("JSON erforderlich",400);
  const reader=req.body?.getReader();if(!reader)fail("Anfrage fehlt",400);
  const decoder=new TextDecoder();let size=0,text="";
- try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8192){await reader.cancel();fail("Anfrage zu groß",413);}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();fail("Anfrage zu groß",413);}text+=decoder.decode(value,{stream:true});}return JSON.parse(text+decoder.decode());}
  catch(e){if(e.status)throw e;fail("Ungültiges JSON",400);}finally{reader.releaseLock();}
 }
 const redirect=path=>new Response(null,{status:302,headers:{Location:path,"Cache-Control":"no-store"}});
@@ -129,7 +129,7 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/api/platform/workspace/")||p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/verwaltung/training-tools")){
     const m=await optionalAccount(req,env,identity);
-    const register=p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/api/platform/workspace/register")||["/api/platform/workspace/plan-save","/api/platform/workspace/plan-delete"].includes(p);
+    const register=p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/api/platform/workspace/register")||["/api/platform/workspace/plan-save","/api/platform/workspace/plan-delete","/api/platform/workspace/template-save","/api/platform/workspace/template-delete"].includes(p);
     if(!m||!(register?(m.redaktion||m.admin):m.admin))return error("Keine Berechtigung",m?403:401);
     if(!p.startsWith("/api/")){
      if(!["GET","HEAD"].includes(req.method))return error("Methode nicht erlaubt",405);
@@ -154,7 +154,7 @@ export function createRouter({identity,exam,knowledge}){
       return call("training-register-v1","register","POST",b);
     }
     if(["cases","history","trash","training-catalog"].includes(action)&&req.method==="GET")return call("shared-catalog-v1","catalog/"+action+u.search);
-    if(["measure-save","restore","plan-save","plan-delete"].includes(action)&&req.method==="POST")return call("shared-catalog-v1","catalog/"+action,"POST",await body(req));
+    if(["measure-save","restore","plan-save","plan-delete","template-save","template-delete"].includes(action)&&req.method==="POST")return call("shared-catalog-v1","catalog/"+action,"POST",await body(req,["plan-save","template-save"].includes(action)?32768:8192));
     return error("Nicht gefunden",404);
    }
    if(p==="/verwaltung"||p.startsWith("/verwaltung/")){

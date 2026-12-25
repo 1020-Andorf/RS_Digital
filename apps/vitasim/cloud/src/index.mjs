@@ -18,7 +18,7 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans|templates)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
@@ -34,7 +34,7 @@ export default {
     if(!p)return err("Anmeldung erforderlich",401);
     // Also reject already issued ordinary control cookies for reserved exam rooms.
     if(room!=="3"&&p.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
-    const catalogActions=["cases","case","case-save","case-delete","training-catalog","plans"];
+    const catalogActions=["cases","case","case-save","case-delete","training-catalog","plans","templates"];
     if(catalogActions.includes(action)){
       if(p.role!=="control")return err("Keine Berechtigung",403);
       const isWrite=["case-save","case-delete"].includes(action);
@@ -107,6 +107,9 @@ export class TrainingRoom {
         const catalog=new Catalogue(this.ctx.storage);
         try{
           if(path==="/catalog/plans"&&req.method==="GET")return json(await catalog.plans());
+          if(path==="/catalog/templates"&&req.method==="GET")return json(await catalog.plans(true));
+          if(path==="/catalog/template-save"&&req.method==="POST")return json(await catalog.savePlan(await parse(req,32768),true));
+          if(path==="/catalog/template-delete"&&req.method==="POST")return json(await catalog.deletePlan(await parse(req),true));
           if(path==="/catalog/plan-save"&&req.method==="POST")return json(await catalog.savePlan(await parse(req,32768)));
           if(path==="/catalog/plan-delete"&&req.method==="POST")return json(await catalog.deletePlan(await parse(req)));
           if(path==="/catalog/training-catalog"&&req.method==="GET")return json({measures:await catalog.measureCatalog(),assessments,algorithms});

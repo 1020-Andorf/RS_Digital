@@ -318,3 +318,28 @@ test("Leitstellenanforderung: Ankunft an Simulationszeit gebunden, Pause und Arc
  const settled=settleAutomation(s,240100);assert.equal(settled.changed,true);assert.equal(settled.state.dispatchRequests[0].status,"arrived");assert.ok(settled.state.documentation.some(x=>x.label.includes("Eingetroffen")));
  const exam={...s,examId:"test"};assert.throws(()=>step(exam,"dispatchRequest",{kind:"notarzt",minutes:2,message:""}),/Übungsbetrieb/);
 });
+
+test("Vorlagen ohne Datum bleiben von laufbaren Übungsabenden getrennt",async()=>{
+ const room=env.ROOMS.get("shared-catalog-v1"),call=(path,body)=>room.fetch(new Request("https://room.internal/catalog/"+path,{method:body?"POST":"GET",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:body?JSON.stringify(body):undefined}));
+ const b={title:"Vorlage",course:"Kurs",expectedRevision:null,steps:[{kind:"case",title:"Fall",minutes:25,caseId:"normal"}]};
+ const r=await call("template-save",b);assert.equal(r.status,200);const t=await r.json();assert.equal(t.date,"");
+ const token=await issue(env,"3","control");assert.ok((await (await req("3","templates",{token})).json()).some(x=>x.id===t.id));
+ assert.ok(!(await (await call("plans")).json()).some(x=>x.id===t.id));
+ assert.equal((await call("template-save",{...b,id:t.id})).status,409);
+ assert.equal((await req("3","template-save",{method:"POST",token,body:b})).status,404);
+ assert.equal((await req("3","templates",{token:await issue(env,"3","monitor")})).status,403);
+ const copy=await (await call("plan-save",{...b,date:"2027-01-10"})).json();assert.notEqual(copy.id,t.id);assert.deepEqual(copy.steps,t.steps);
+ assert.equal((await call("template-delete",{id:t.id,expectedRevision:t.revision})).status,200);
+ assert.ok((await (await call("plans")).json()).some(x=>x.id===copy.id));
+ await call("plan-delete",{id:copy.id,expectedRevision:copy.revision});
+});
+test("Medikamentenbefund: strukturierte Daten, exklusive Bilder und dokumentierte Freigabe",async()=>{
+ const {validatePackage}=await import("../src/catalog.mjs");
+ const image={name:"pack.png",data:"data:image/png;base64,AAAA"};
+ const medication={kind:"medication",title:"Medikamentenliste",text:"Fiktive Fallinformation",image:"",medications:[{name:"Testpräparat",strength:"",schedule:"",note:"",image:"pack.png"}]};
+ const preset={...structuredClone(CASES.normal),id:"medtest",images:["pack.png"],sounds:[],introImages:["pack.png"],monitorImages:["pack.png"],findings:[medication]};
+ const pack=validatePackage({preset,images:[image],sounds:[]});assert.deepEqual(pack.preset.introImages,[]);assert.deepEqual(pack.preset.monitorImages,[]);assert.equal(pack.preset.findings[0].medications[0].name,"Testpräparat");
+ assert.throws(()=>validatePackage({preset:{...preset,findings:[{...medication,medications:[{...medication.medications[0],name:""}]}]},images:[image]}),/Medikamentenliste/);
+ assert.throws(()=>validatePackage({preset:{...preset,findings:[{...medication,medications:[{...medication.medications[0],image:"fehlend.png"}]}]},images:[image]}),/Medikamentenliste/);
+ let s=step(initial(100,"medtest",pack.preset),"start");s=step(s,"revealFinding",{index:0});s=step(s,"revealFinding",{index:0});assert.equal(s.documentation.filter(x=>x.label.includes("Medikamentenliste")).length,1);assert.equal(view(s,"monitor").caseDefinition,undefined);assert.throws(()=>step({...s,examId:"exam"},"revealFinding",{index:0}),/Übungsbetrieb/);
+});

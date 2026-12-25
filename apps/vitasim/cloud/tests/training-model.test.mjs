@@ -25,7 +25,7 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  execFileSync(process.execPath,[fileURLToPath(new URL("../prepare-training.mjs",import.meta.url))]);
  for(const file of ["academy.css","style.css","pin-unified.css","typography-unified.css"])assert.deepEqual(readFileSync(new URL("../public/training/"+file,import.meta.url)),readFileSync(new URL("../../app/public/"+file,import.meta.url)));
  const editor=readFileSync(new URL("../public/training/editor.html",import.meta.url),"utf8");
- assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
+ assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.match(editor,/id="cloudMedicationAdd"/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
  assert.doesNotMatch(editor,/id="measureReactionConfigRows"/);
  assert.match(editor,/<h1>Falleditor<\/h1>/);
  assert.match(editor,/cloud-template-tile/);assert.match(editor,/cloudChecklistStatus/);assert.match(editor,/f\.size>2\*1024\*1024/);assert.doesNotMatch(editor,/700 KiB|1 MiB pro Fallpaket/);
@@ -53,7 +53,10 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  runInContext(adapter,context);await new Promise(r=>setImmediate(r));
  assert.equal(els.get("offlinePinGate").style.display,"none",els.get("offlinePinStatus").textContent);
  assert.match(els.get("autoTriggerRows").innerHTML,/Testtrigger/);
+ runInContext('findings=[{kind:"medication",title:"Testliste",text:"",image:"",medications:[{name:"Testpräparat",strength:"",schedule:"",note:"",image:"unbekannt.png"}]}]',context);
  const collected=runInContext("collectPreset()",context);
+ assert.equal(collected.findings[0].medications[0].name,"Testpräparat");
+ assert.equal(collected.findings[0].medications[0].image,"");
  assert.equal(collected.autoTriggers[0].action.event,"custom:0");
  assert.equal(collected.eventCards[0].hidden,true);
  assert.equal(collected.measureReactions.EKG.better.event,"custom:0");
