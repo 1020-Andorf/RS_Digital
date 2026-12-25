@@ -52,6 +52,7 @@ function renderReport(){
 }
 async function initialize(){
  await loaded;renderReport();
+ if(archive.observers?.length){const section=el("section");section.className="card";section.append(el("h2","Beobachtungen der Praxisanleiter"));for(const o of archive.observers){section.append(el("h3",o.label));for(const [k,r] of Object.entries(o.rows||{})){if(r.mark||r.comment)section.append(el("p",[r.time,k,r.mark==="yes"?"Durchgeführt":r.mark==="no"?"Auffällig":"",r.comment].filter(Boolean).join(" · ")));}if(o.text)section.append(el("p",o.text));}document.getElementById("timeline").closest("section")?.after(section);}
  const chart=document.getElementById("timeline"),note=el("p",!archive.vitalHistory?.length?"Keine historische Vitalwertaufzeichnung vorhanden (Training vor Phase 6).":archive.historyTruncated?"Aufzeichnungslimit erreicht: nur der aufgezeichnete Teil ist dargestellt.":"Zeitverlauf aus gespeicherten Zustandsänderungen und Verlaufskurven; keine Messung realer Vitalwerte.");note.className="neutral-note";chart.before(note);
  const editor=document.getElementById("cloudReviewEditor"),exam=String(archive.trainingMeta?.purpose).includes("RS-Prüfung"),p=cat.algorithms.paths.find(x=>x.id===archive.caseDefinition?.algorithmId);
  if(!exam){editor.closest(".cloud-review").hidden=true;return;}

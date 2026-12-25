@@ -109,7 +109,7 @@ function connect(){
  const u=new URL(url("socket"),location.href);u.protocol=location.protocol==="https:"?"wss:":"ws:";
  ws=new NativeSocket(u);
  ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type!=="state")return;accept(m.data);connected=true;retry=0;emit();const conn=document.getElementById("conn")||document.getElementById("freeConn");if(conn)conn.textContent="Verbunden";}catch(e){showGate(e.message);}};
- ws.onclose=()=>{connected=false;const conn=document.getElementById("freeConn");if(conn)conn.textContent="Verbindung unterbrochen";source?.onerror?.();if(source?.closed)return;setTimeout(async()=>{try{accept(await api("state"));connect();}catch(e){if(e.status===401||e.status===403)showGate(e.message);else connect();}},Math.min(30000,1000*2**retry++));};
+ ws.onclose=()=>{connected=false;const conn=document.getElementById("conn")||document.getElementById("freeConn");if(conn)conn.textContent="Verbindung unterbrochen – keine Steuerung";source?.onerror?.();if(source?.closed)return;setTimeout(async()=>{try{accept(await api("state"));connect();}catch(e){if(e.status===401||e.status===403)showGate(e.message);else connect();}},Math.min(30000,1000*2**retry++));};
  ws.onerror=()=>ws.close();
 }
 window.EventSource=function(path,...args){
@@ -132,7 +132,7 @@ function command(payload){
   }throw e;}
  });queue=run.catch(()=>{});return run;
 }
-async function getCatalog(){if(!catalog)catalog=api("training-catalog").catch(e=>{catalog=null;throw e;});return catalog;}
+async function getCatalog(){if(snap?.measureCatalog){const c=await (catalog||(catalog=api("training-catalog").catch(e=>{catalog=null;throw e;})));return {...c,measures:snap.measureCatalog};}if(!catalog)catalog=api("training-catalog").catch(e=>{catalog=null;throw e;});return catalog;}
 async function beginReview(id=snap?.runId){
  await ready;
  if(!/^[a-f0-9-]{36}$/.test(id||""))throw err("Archiv-ID fehlt");

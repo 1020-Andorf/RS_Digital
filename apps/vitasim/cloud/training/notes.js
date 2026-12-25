@@ -8,10 +8,22 @@
  const active=s=>!!s&&["running","paused"].includes(s.phase);
  const fmt=ms=>{const sec=Math.max(0,Math.floor(ms/1000));return String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");};
  function read(){try{return JSON.parse(localStorage.getItem(key)||"null");}catch{return null;}}
- let saved=read();
- function save(){if(state?.runId===draft.runId&&!draft.ended)draft.duration=elapsed();saved=draft;try{localStorage.setItem(key,JSON.stringify(draft));}catch{$("notesError").textContent="Browserspeicher nicht verfügbar. Diese Notizen bleiben nur bis zum Verlassen der Seite erhalten.";}}
+ let saved=read(),pending={},syncing=false;
+ try{pending=JSON.parse(localStorage.getItem(key+"-outbox")||"{}");}catch{}
+ function persistPending(){try{localStorage.setItem(key+"-outbox",JSON.stringify(pending));}catch{$("notesError").textContent="Lokaler Speicher voll – Notizen vor dem Schließen sichern.";}}
+ async function flush(){
+  if(syncing)return;syncing=true;
+  try{for(const [id,b] of Object.entries(pending)){
+   try{await cloud.api("observation",b);if(pending[id]?.revision===b.revision){delete pending[id];persistPending();}}
+   catch(e){$("notesError").textContent=e.status===404?"Training nicht mehr verfügbar – lokale Notizen bitte sichern.":"Notizen noch nicht synchronisiert. Erneuter Versuch bei Verbindung.";if(e.status===404)continue;break;}
+  }if(!Object.keys(pending).length)$("notesError").textContent="";
+  }finally{syncing=false;}
+ }
+ function enqueue(){if(!draft)return;draft.revision=Math.max(Date.now(),(draft.revision||0)+1);pending[draft.runId]={runId:draft.runId,revision:draft.revision,rows:JSON.parse(JSON.stringify(draft.rows)),text:draft.text};persistPending();clearTimeout(syncTimer);syncTimer=setTimeout(flush,450);}
+ let syncTimer;
+ function save(sync=false){if(state?.runId===draft.runId&&!draft.ended)draft.duration=elapsed();if(sync)enqueue();saved=draft;try{localStorage.setItem(key,JSON.stringify(draft));}catch{$("notesError").textContent="Browserspeicher nicht verfügbar. Diese Notizen bleiben nur bis zum Verlassen der Seite erhalten.";}}
  function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
- function mark(id,value){const r=draft.rows[id]||{};r.mark=r.mark===value?"":value;r.time=fmt(elapsed());draft.rows[id]=r;save();updateMarks(id);}
+ function mark(id,value){const r=draft.rows[id]||{};r.mark=r.mark===value?"":value;r.time=fmt(elapsed());draft.rows[id]=r;save(true);updateMarks(id);}
  function updateMarks(id){for(const b of $("notesChecklist").querySelectorAll("button[data-group='"+id+"']"))b.setAttribute("aria-pressed",String(draft.rows[id]?.mark===b.dataset.mark));}
  function buildChecklist(){
   const target=$("notesChecklist");target.replaceChildren();
@@ -22,7 +34,7 @@
     const b=make("button",name);b.type="button";b.dataset.group=id;b.dataset.mark=value;b.setAttribute("aria-label",title+": "+name);b.onclick=()=>mark(id,value);actions.append(b);
    }
    const input=make("input");input.maxLength=500;input.placeholder="Kurzkommentar …";input.setAttribute("aria-label","Kommentar "+title);input.value=draft.rows[id]?.comment||"";
-   input.oninput=()=>{draft.rows[id]={...draft.rows[id],comment:input.value,time:fmt(elapsed())};save();};
+   input.oninput=()=>{draft.rows[id]={...draft.rows[id],comment:input.value,time:fmt(elapsed())};save(true);};
    row.append(actions,input);target.append(row);updateMarks(id);
   }
   $("notesText").value=draft.text||"";
@@ -80,16 +92,16 @@
    access=await cloud.presence();accept(await cloud.api("state"));role(access);
    const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
    ws=new WebSocket(url);
-   ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"){live=true;retry=0;accept(m.data);}}catch(err){$("notesError").textContent=err.message;ws.close();}};
+   ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"){live=true;retry=0;accept(m.data);flush();}}catch(err){$("notesError").textContent=err.message;ws.close();}};
    ws.onclose=()=>{live=false;render();if(!closed)timer=setTimeout(connect,Math.min(15000,1000*2**retry++));};
   }catch(e){live=false;render();$("notesError").textContent=e.message;if(!closed&&![401,403].includes(e.status))timer=setTimeout(connect,Math.min(15000,1000*2**retry++));}
  }
  $("notesControl").onclick=async()=>{const a=await cloud.presence();if(a.controller&&a.count===1)cloud.go(active(state)?state.freeMode?"free-simulation.html":"remote.html":"library.html");};
  $("notesLogout").onclick=async()=>{try{await cloud.api("presence",{leave:true});await cloud.api("logout",{});sessionStorage.removeItem("rs-vitasim-room");location.replace("/vitasim/?login=1");}catch(e){$("notesError").textContent=e.message;}};
- $("notesText").oninput=()=>{if(draft){draft.text=$("notesText").value;save();}};
+ $("notesText").oninput=()=>{if(draft){draft.text=$("notesText").value;save(true);}};
  $("notesPrint").onclick=()=>window.print();
- $("notesDone").onclick=()=>{draft.done=true;save();if(active(state)&&state.runId!==draft.runId)begin(state);role(access||{controller:false,count:0});render();};
+ $("notesDone").onclick=()=>{draft.done=true;save(true);flush();if(active(state)&&state.runId!==draft.runId)begin(state);role(access||{controller:false,count:0});render();};
  addEventListener("pagehide",()=>{closed=true;clearTimeout(timer);ws?.close();});
  addEventListener("pageshow",e=>{if(e.persisted){closed=false;connect();}});
- setInterval(clock,500);connect();
+ setInterval(clock,500);setInterval(flush,5000);connect();
 })();

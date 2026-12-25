@@ -17,7 +17,7 @@ function sample(a){
  return out;
 }
 function analysisOf(a){
- const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text}))].sort((a,b)=>a.t-b.t);
+ const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text})),...(a.observers||[]).flatMap(o=>[...Object.entries(o.rows||{}).filter(([,r])=>r.mark||r.comment).map(([k,r])=>{const [m,s]=(r.time||"00:00").split(":").map(Number);return {t:Math.min(a.elapsedMs/1000,m*60+s),label:o.label+" · "+k+" · "+(r.mark==="yes"?"Durchgeführt":r.mark==="no"?"Auffällig":"")+ (r.comment?" – "+r.comment:"")};}),...(o.text?[{t:a.elapsedMs/1000,label:o.label+" · Freie Notiz: "+o.text}]:[])])].sort((a,b)=>a.t-b.t);
  return {historyTruncated:!!a.historyTruncated,duration:a.elapsedMs/1000,startedAt:a.startedAt,endedAt:a.at,vitals:sample(a),events};
 }
 window.VitaReviewModel={sessionOf,sample,analysisOf};

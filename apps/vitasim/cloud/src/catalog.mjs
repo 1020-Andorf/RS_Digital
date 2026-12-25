@@ -39,7 +39,7 @@ export function builtin(id){
  const preset={...structuredClone(CASES[id]),id,rsExamExample:isExamExample(CASES[id]),difficulty:caseDifficulty(CASES[id]),category:caseCategory(CASES[id])};
  return {id,revision:0,preset,images:(preset.images||[]).map(n=>bundledMedia[n]).filter(Boolean),sounds:[]};
 }
-function validateRules(p){
+function validateRules(p,measureCatalog){
  const rows=p.autoTriggers||[],ids=new Set(),refs=new Set([...Object.keys(p.developments||{}).filter(k=>["worse","better","critical","stabilize"].includes(k)),...(p.customDevelopments||[]).map((_,i)=>"custom:"+i)]);
  if(rows.length>50)err("Maximal 50 automatische Trigger pro Fall");
  for(const t of rows){
@@ -51,14 +51,14 @@ function validateRules(p){
   for(const c of cs){
    if(!obj(c))err("Trigger-Bedingung fehlt");
    if(c.type==="time"){if(!Number.isFinite(c.seconds)||c.seconds<0||c.seconds>7200)err("Trigger: Zeit ungültig");}
-   else if(c.type==="measure"){if(!measures.measures.some(m=>m.id===c.measure||m.label===c.measure))err("Trigger: unbekannte Maßnahme "+c.measure);}
+   else if(c.type==="measure"){if(!measureCatalog.measures.some(m=>m.id===c.measure||m.label===c.measure))err("Trigger: unbekannte Maßnahme "+c.measure);}
    else if(c.type==="event"){if(!refs.has(c.event))err("Trigger: unbekanntes Fallereignis");}
    else if(c.type==="vital"){if(!Object.hasOwn(bounds,c.vital)||!["lt","lte","gt","gte","eq"].includes(c.op)||!Number.isFinite(c.value)||c.value<bounds[c.vital][0]||c.value>bounds[c.vital][1])err("Trigger: ungültige Vitalwertbedingung");}
    else err("Trigger: unbekannte Bedingung");
   }
  }
 }
-export function validatePackage(pack){
+export function validatePackage(pack,measureCatalog=measures){
  if(!obj(pack)||!obj(pack.preset))err("Fall fehlt");
  const p=pack.preset;safe(p);
  if(new TextEncoder().encode(JSON.stringify(p)).length>96*1024)err("Fallbeschreibung zu groß (96 KiB)",413);
@@ -69,7 +69,7 @@ export function validatePackage(pack){
  if(p.rsExamExample!==undefined&&typeof p.rsExamExample!=="boolean")err("Ungültige Prüfungskennzeichnung");
  if(p.caseMode==="algorithm"&&!algorithms.paths.some(a=>a.id===p.algorithmId))err("CPR-Checkliste fehlt oder ist nicht im Cloud-Katalog vorhanden. Bitte im Falleditor zuordnen.");
  if(!validVitals(p.values))err("Ungültige Ausgangswerte – bitte Simulationswerte im Falleditor prüfen.");
- validateRules(p);
+ validateRules(p,measureCatalog);
  for(const v of p.variants||[])if(!obj(v)||!validVitals({...p.values,...v.values}))err("Ungültige Variante");
  const images=media(pack.images||[],"image"),sounds=media(pack.sounds||[],"audio");
  const imageNames=images.map(x=>x.name),soundNames=sounds.map(x=>x.name);
@@ -93,12 +93,50 @@ export class Catalogue{
   const ids=new Set([...Object.keys(CASES),...Array.from(m.keys(),k=>k.slice(5))]);
   return [...ids].map(id=>m.has("meta:"+id)?m.get("meta:"+id):summary(builtin(id))).filter(x=>x&&!x.deleted).map(x=>({...x,rsExamExample:isExamExample(x),difficulty:caseDifficulty(x),category:caseCategory(x)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
  }
+ async measureCatalog(){return (await this.storage.get("measure-catalog"))||measures;}
+ async saveMeasure(b){
+  const c=structuredClone(await this.measureCatalog()),m=b.measure;
+  if(!obj(m)||!idOK(m.id)||typeof m.label!=="string"||!m.label.trim()||m.label.length>120||!c.groups.some(g=>g.key===m.group)||!["RS","NFS","all"].includes(m.level)||!Array.isArray(m.fields)||m.fields.length>5||m.fields.some(f=>!obj(f)||typeof f.label!=="string"||!f.label.trim()||f.label.length>80||!Array.isArray(f.options)||f.options.length>20||f.options.some(x=>typeof x!=="string"||!x.trim()||x.length>120)))err("Ungültige Maßnahme");
+  const old=c.measures.find(x=>x.id===m.id);
+  if(old&&old.label!==m.label)err("Bestehende Bezeichnungen bleiben wegen Falltriggern unverändert.");
+  if(!old&&(c.measures.length>=150||c.measures.some(x=>x.label===m.label)))err("Doppelter Name oder Kataloglimit erreicht");
+  if(b.revision!==(c.revision||0))err("Katalog wurde geändert – neu laden",409);
+  const next={id:m.id,label:m.label,group:m.group,level:m.level,fields:m.fields.map(f=>({label:f.label,options:f.options}))};
+  c.measures=old?c.measures.map(x=>x.id===m.id?next:x):[...c.measures,next];c.revision=(c.revision||0)+1;
+  if(new TextEncoder().encode(JSON.stringify(c)).length>96000)err("Maßnahmenkatalog zu groß",413);await this.storage.put("measure-catalog",c);return c;
+ }
+ async remember(old){
+  if(!old)return;
+  const suffix=old.id+":"+String(old.revision).padStart(10,"0");
+  await this.storage.put({["version:"+suffix]:old,["version-meta:"+suffix]:{id:old.id,revision:old.revision,name:old.preset.name,updatedAt:old.updatedAt||null}});
+  const rows=await this.storage.list({prefix:"version-meta:"+old.id+":"});
+  const excess=[...rows.keys()].sort().slice(0,Math.max(0,rows.size-5));
+  if(excess.length)await this.storage.delete(excess.flatMap(k=>[k,k.replace("version-meta:","version:")]));
+ }
+ async history(id){
+  if(!idOK(id))err("Ungültige Fall-ID");
+  const current=await this.storage.get("case:"+id),record=await this.record(id);
+  const rows=await this.storage.list({prefix:"version-meta:"+id+":"});
+  return {current:record?summary(record):null,deleted:!!current?.deleted,revision:current?.revision??record?.revision??null,versions:[...rows.values()].sort((a,b)=>b.revision-a.revision)};
+ }
+ async trash(){
+  const rows=await this.storage.list({prefix:"meta:"});return [...rows.entries()].filter(([,v])=>v.deleted).map(([k,v])=>({id:k.slice(5),name:v.name||k.slice(5),revision:v.revision}));
+ }
+ async restore(b){
+  const {id,revision,expectedRevision}=b;
+  if(!idOK(id)||!Number.isInteger(revision)||revision<0)err("Ungültige Version");
+  const current=await this.history(id);if(current.revision!==expectedRevision)err("Fall wurde geändert – neu laden",409);
+  const version=await this.storage.get("version:"+id+":"+String(revision).padStart(10,"0"));
+  if(!version)err("Version nicht verfügbar",404);
+  return this.save({...version,expectedRevision:current.current?.revision??null});
+ }
  async save(body){
-  const next=validatePackage(body),old=await this.record(next.id),prior=await this.storage.get("case:"+next.id);
+  const next=validatePackage(body,await this.measureCatalog()),old=await this.record(next.id),prior=await this.storage.get("case:"+next.id);
   if(body.expectedRevision!== (old?.revision??null))err("Fall wurde zwischenzeitlich geändert – neu laden",409);
   if(!old&&(await this.storage.list({prefix:"meta:"})).size>=100&&!prior)err("Cloud-Pilot: maximal 100 geänderte Fall-IDs",409);
   // A deleted revision is never reused, even if an ID is recreated.
   const rec={...next,revision:Math.max(old?.revision??-1,prior?.revision??-1)+1,updatedAt:Date.now()};
+  await this.remember(old);
   await this.storage.put({["case:"+next.id]:rec,["meta:"+next.id]:summary(rec)});
   return rec;
  }
@@ -107,7 +145,7 @@ export class Catalogue{
   if(!old)err("Fall nicht gefunden",404);
   // The internal neutral initial state uses CASES.normal, not the catalogue. It stays available after catalogue removal.
   if(body.expectedRevision!==old.revision)err("Fall wurde zwischenzeitlich geändert – neu laden",409);
-  const marker={deleted:true,revision:old.revision+1};await this.storage.put({["case:"+body.id]:marker,["meta:"+body.id]:marker});
+  await this.remember(old);const marker={deleted:true,revision:old.revision+1,name:old.preset.name};await this.storage.put({["case:"+body.id]:marker,["meta:"+body.id]:marker});
   return {ok:true};
  }
 }

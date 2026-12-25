@@ -230,6 +230,8 @@ notesSource=notesSource.replace("function saveNote(text){const note=", "async fu
 notesSource=notesSource.replace("if(write(key,[...load(),note].slice(-1000)))renderAll()}","if(write(key,[...load(),note].slice(-1000)))renderAll();return true;}");
 notesSource=notesSource.replace("save.onclick=()=>{const text=input.value.trim();if(!text)return;saveNote(text.slice(0,3000));input.value=''}","input.maxLength=500;save.onclick=async()=>{const text=input.value.trim();if(!text)return;save.disabled=true;try{if(await saveNote(text)&&input.value.trim()===text)input.value='';}finally{save.disabled=false;}}");
 notesSource=notesSource.replace("Nur auf diesem Gerät","Beobachtungsraster lokal · Zusatznotizen auch im Cloud-Archiv");
+notesSource=notesSource.replace("if(!count)out.append(el('p','tn-summary-empty','Noch keine Beobachtungen.'));",`for(const observer of VitaRemoteCloud.review()?.observers||[]){const group=el('div','tn-summary-free');group.append(el('b','',observer.label));for(const [id,r] of Object.entries(observer.rows||{})){if(!r.mark&&!r.comment)continue;count++;const row=el('div','tn-summary-free');row.append(el('time','',r.time||''),el('span','',id+' · '+(r.mark==='yes'?'✓ ':r.mark==='no'?'✗ ':'')+(r.comment||'')));group.append(row);}if(observer.text){count++;group.append(el('p','',observer.text));}out.append(group);}if(!count)out.append(el('p','tn-summary-empty','Noch keine Beobachtungen.'));`);
+notesSource=notesSource.replace("Beobachtungsraster lokal · Zusatznotizen auch im Cloud-Archiv","Eigene und archivierte Beobachtungen");
 writeFileSync(join(out,"js/optional-notes.js"),notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
 

@@ -17,7 +17,7 @@ const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
  if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
-const env={VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
+const env={ROOMS:simEnv.ROOMS,VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
  DB:{
  prepare(sql){return {bind(...args){return {first:async()=>{
@@ -228,4 +228,24 @@ test("VitaSim: Raum-PIN allein liest und startet; nur persönliche Redaktion kan
  assert.equal((await request("/api/me",{cookie:edit})).status,403);
  assert.equal((await request("/api/me",{cookie:both})).status,200);
  assert.equal((await request("/api/wissen/progress",{cookie:both,method:"PUT",body:{}})).status,200);
+});
+
+test("Trainingsverwaltung Admin-only; Ausbildungsnachweise nur Redaktion und Admin",async()=>{
+ const admin=session("admin@example.org"),editor=session("editor@example.org"),examiner=session("examiner@example.org"),root="/api/platform/workspace/";
+ for(const path of ["rooms","cases","training-catalog","history?id=normal","trash"]){
+  assert.equal((await request(root+path)).status,401);
+  assert.equal((await request(root+path,{cookie:editor})).status,403);
+  assert.equal((await request(root+path,{cookie:examiner})).status,403);
+  assert.equal((await request(root+path,{cookie:admin})).status,200);
+ }
+ assert.equal((await request(root+"register",{cookie:examiner})).status,403);
+ assert.equal((await request(root+"register",{cookie:editor,body:{type:"person",course:"Testkurs",name:"Testperson"}})).status,200);
+ const people=(await (await request(root+"register",{cookie:editor})).json()).people;
+ const person=people.find(p=>p.name==="Testperson");assert.ok(person);
+ assert.equal((await request(root+"register",{cookie:editor,body:{type:"entry",person:person.id,kind:"skill",title:"Testfertigkeit",date:"2026-12-25",note:"Test"}})).status,200);
+ assert.equal((await (await request(root+"register",{cookie:admin})).json()).entries.length,1);
+ assert.equal((await request(root+"register",{cookie:editor,body:{type:"entry",person:person.id,kind:"scenario",runId:"fake",title:"Fake",date:"2026-12-25"}})).status,400);
+ assert.equal((await request(root+"register",{cookie:editor,origin:"https://bad.example",body:{type:"person",course:"Test",name:"Fake"}})).status,403);
+ assert.equal((await request("/praxisanleiter/nachweis.html",{cookie:editor})).status,200);
+ assert.equal((await request("/praxisanleiter/nachweis.html",{cookie:examiner})).status,403);
 });

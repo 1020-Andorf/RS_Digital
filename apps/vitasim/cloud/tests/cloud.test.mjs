@@ -253,3 +253,39 @@ test("Ein Steuergerät, weitere Ausbilder beobachten; Raumwechsel und Lease",asy
  const room=instances.get("room-3");
  assert.deepEqual(await room.presence("test-lease",false,Date.now()+36000),{controller:true,count:1});
 });
+
+test("Katalogverwaltung: Maßnahme, feste Version, Papierkorb und Wiederherstellung",async()=>{
+ const store=env.ROOMS.get("expanded-catalog-test"),call=(path,body)=>store.fetch(new Request("https://room.internal/catalog/"+path,{method:body?"POST":"GET",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:body?JSON.stringify(body):undefined}));
+ const c=await (await call("training-catalog")).json();
+ const m={id:"test-massnahme",label:"Testmaßnahme",group:"A",level:"RS",fields:[{label:"Art",options:["A"]}]};
+ assert.equal((await call("measure-save",{revision:c.measures.revision||0,measure:m})).status,200);
+ assert.equal((await call("measure-save",{revision:0,measure:m})).status,409);
+ const b=await (await call("case?id=normal")).json();
+ const pack={...b,preset:{...b.preset,id:"new-history-test",name:"Version 1"},expectedRevision:null};
+ const saved=await (await call("case-save",pack)).json();
+ const second=await (await call("case-save",{...pack,preset:{...pack.preset,name:"Version 2"},expectedRevision:saved.revision})).json();
+ assert.equal((await call("case-delete",{id:pack.preset.id,expectedRevision:second.revision})).status,200);
+ const hist=await (await call("history?id="+pack.preset.id)).json();assert.equal(hist.deleted,true);assert.equal(hist.versions.length,2);
+ assert.equal((await call("restore",{id:pack.preset.id,expectedRevision:hist.revision,revision:saved.revision})).status,200);
+ assert.equal((await (await call("case?id="+pack.preset.id)).json()).preset.name,"Version 1");
+ const catalog=(await (await call("training-catalog")).json()).measures;
+ let state=apply(initial(100),{type:"load",version:0,caseId:"normal",measureCatalog:catalog},100,b.preset);
+ state=step(state,"start");state=step(state,"measure",{id:m.id,details:["A"]});
+ assert.equal(state.documentation.at(-1).id,m.id);assert.equal(view(state,"monitor").measureCatalog,undefined);
+});
+test("Beobachter synchronisiert unabhängig vom Steuergerät und kann keine anderen Beobachtungen überschreiben",async()=>{
+ const owner=await issue(env,"3","control"),observer=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
+ const post=(path,token,body)=>req("3",path,{method:"POST",token,body});
+ let s=await (await req("3","state",{token:owner})).json();
+ if(["running","paused"].includes(s.phase)){await post("action",owner,{type:"stop",version:s.version});s=await (await req("3","state",{token:owner})).json();}
+ const started=await post("action",owner,{type:"startCase",caseId:"normal",version:s.version,participants:[],purpose:"Übungsabend"});assert.equal(started.status,200);s=await started.json();
+ const id=s.runId,b={runId:id,revision:1,rows:{A:{mark:"yes",comment:"Test",time:"00:01"}},text:"Notiz"};
+ assert.equal((await post("observation",monitor,b)).status,403);
+ assert.equal((await post("observation",observer,b)).status,200);
+ assert.equal((await post("observation",owner,{...b,text:"Steuergerät"})).status,200);
+ assert.equal((await post("action",owner,{type:"stop",version:s.version})).status,200);
+ assert.equal((await post("observation",observer,{...b,revision:2,text:"Nachtrag"})).status,200);
+ assert.equal((await post("observation",observer,{...b,text:"Veraltet"})).status,200);
+ const a=await (await req("3","archive?id="+id,{token:owner})).json();
+ assert.equal(a.observers.length,2);assert.equal(a.observers[0].text,"Nachtrag");assert.equal(a.observers[0].device,undefined);
+});

@@ -52,6 +52,8 @@ for(const name of readdirSync(w))if(/\.(html|css|js|mjs)$/.test(name)||["assets"
 writeFileSync(join(out,"wissen/config.js"),'window.WISSEN_API_URL = "/api/wissen";\nwindow.WISSEN_PLATFORM_AUTH = true;\n');
 copy(join(out,"wissen/praxisanleiter.html"),join(out,"praxisanleiter/index.html"));
 rmSync(join(out,"wissen/praxisanleiter.html"));
+const pa=join(out,"praxisanleiter/index.html");
+writeFileSync(pa,readFileSync(pa,"utf8").replace(/<main[^>]*>/i,x=>x+'<p data-rs-editor hidden><a href="/praxisanleiter/nachweis.html">Digitaler Ausbildungsnachweis →</a></p>'));
 withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<head><base href="/wissen/">').replace(/<title>[^<]*<\/title>/i,'<title>Praxisanleiter | RS-Ausbildung</title>').replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge data-rs-practice'));
 for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen",s=>s.replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge'));
 const exam=join(apps,"pruefung/public");

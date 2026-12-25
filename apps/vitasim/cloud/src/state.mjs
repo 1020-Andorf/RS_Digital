@@ -59,7 +59,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       if(values.diastolic>=values.systolic)fail("Ungültiger Startblutdruck");
       const rhythm=cmd.rhythm??"sinus";if(!rhythms.includes(rhythm))fail("Ungültiger Rhythmus");
       const next=initial(now,"free-simulation",{name:"Freie Simulation",values,caseMode:"scenario",rhythm,autoTriggers:[],measureVisibility:[]});
-      next.freeMode=true;next.freeDocumentationEnabled=true;next.trainingMeta={purpose:"Freies Üben",participants:[]};next.phase="running";next.startedAt=now;next.version=s.version+1;recordHistory(next);return next;
+      if(cmd.measureCatalog)next.measureCatalog=cmd.measureCatalog;next.freeMode=true;next.freeDocumentationEnabled=true;next.trainingMeta={purpose:"Freies Üben",participants:[]};next.phase="running";next.startedAt=now;next.version=s.version+1;recordHistory(next);return next;
     }
     case "freeDocumentation":needLive();if(!s.freeMode||typeof cmd.enabled!=="boolean")fail("Freie Simulation nicht aktiv");s.freeDocumentationEnabled=cmd.enabled;break;
     case "startCase":{
@@ -71,7 +71,7 @@ export function apply(old,cmd,now=Date.now(),preset){
     case "load":{
       if(live)conflicts("Training zuerst beenden");
       const next=initial(now,String(cmd.caseId||""),preset,cmd.variantIndex??null);
-      next.version=s.version+1;return next;
+      if(cmd.measureCatalog)next.measureCatalog=cmd.measureCatalog;next.caseRevision=cmd.caseRevision??null;next.version=s.version+1;return next;
     }
     case "setup":{
       if(live)conflicts("Training bereits aktiv");
@@ -124,7 +124,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       event(s,action,card.name,now);break;
     }
     case "measure":{
-      needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");const m=measures.measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
+      needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");const m=(s.measureCatalog||measures).measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
       const allowed=s.caseDefinition.measureVisibility||[];if(allowed.includes("__none__")||allowed.length&&!allowed.includes(m.id))fail("Maßnahme für diesen Fall nicht freigegeben");
       const details=Array.isArray(cmd.details)?cmd.details:[];
       if(details.length>(m.fields||[]).length||details.some(x=>typeof x!=="string"||x.length>180))fail("Ungültige Maßnahmendetails");
@@ -192,7 +192,7 @@ function event(s,action,label,now){
 export function view(s,role,now=Date.now()){
   const v=advance(s,now);v.audience=role;delete v.vitalHistory;delete v.historyTruncated;
   if(role==="monitor"||role==="ble"){
-    delete v.examId;delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
+    delete v.measureCatalog;delete v.caseRevision;delete v.examId;delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
     for(const k of keys)if(!v.visible[k]||!["running","paused"].includes(v.phase)){v.values[k]=null;delete v.transitions[k];}
     if(!v.visible.hr||!["running","paused"].includes(v.phase))v.rhythm=null;
   }

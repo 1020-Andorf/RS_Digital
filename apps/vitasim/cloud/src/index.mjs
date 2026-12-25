@@ -18,7 +18,7 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
@@ -39,28 +39,32 @@ export default {
       if(p.role!=="control")return err("Keine Berechtigung",403);
       const isWrite=["case-save","case-delete"].includes(action);
       if(req.method!==(isWrite?"POST":"GET"))return err("Methode nicht erlaubt",405);
-      if(action==="training-catalog")return json({measures,assessments,algorithms});
+
       let body;if(isWrite){try{body=JSON.stringify(await parse(req,action==="case-save"?MAX_CASE_BODY:8192));}catch{return err("Ungültige Anfrage oder Fallpaket zu groß (maximal 3 MiB)",413);}}
       const stub=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
       return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
     }
     if(["archives","archive"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
     if(["archive-save","archive-clear"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
-    if(["action","presence"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
+    if(["action","presence","observation"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
     if(action==="socket"&&(req.method!=="GET"||!sameOrigin(req,u)))return err("Origin nicht erlaubt",403);
-    if(!["state","socket","action","archives","archive","archive-save","archive-clear","presence"].includes(action))return err("Nicht gefunden",404);
+    if(!["state","socket","action","archives","archive","archive-save","archive-clear","presence","observation"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
     h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.delete("X-VS-Device");if(room==="3"&&p.role==="control")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
     let body; if(req.method==="POST"){try{
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
-      delete data.preset;
+      delete data.preset;delete data.measureCatalog;delete data.caseRevision;
       if(["load","startCase"].includes(data.type)){
         const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
         const result=await c.fetch(new Request("https://room.internal/catalog/case?id="+encodeURIComponent(data.caseId),{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));
         if(!result.ok)return result;
-        const rec=await result.json();data.preset=rec.preset;
+        const rec=await result.json();data.preset=rec.preset;data.caseRevision=rec.revision;
+      }
+      if(action==="action"&&["load","startCase","freeStart"].includes(data.type)){
+        const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
+        const r=await c.fetch(new Request("https://room.internal/catalog/training-catalog",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));if(!r.ok)return r;data.measureCatalog=(await r.json()).measures;
       }
       body=JSON.stringify(data);
     }catch{return err("Ungültige Anfrage",400);}}
@@ -95,12 +99,44 @@ export class TrainingRoom {
         if(role!=="control")return err("Keine Berechtigung",403);
         const catalog=new Catalogue(this.ctx.storage);
         try{
+          if(path==="/catalog/training-catalog"&&req.method==="GET")return json({measures:await catalog.measureCatalog(),assessments,algorithms});
+          if(path==="/catalog/measure-save"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768)));
+          if(path==="/catalog/history"&&req.method==="GET")return json(await catalog.history(new URL(req.url).searchParams.get("id")));
+          if(path==="/catalog/trash"&&req.method==="GET")return json(await catalog.trash());
+          if(path==="/catalog/restore"&&req.method==="POST"){const r=await catalog.restore(await parse(req));return json({id:r.id,revision:r.revision});}
           if(path==="/catalog/cases"&&req.method==="GET")return json(await catalog.list());
           if(path==="/catalog/case"&&req.method==="GET"){const rec=await catalog.record(new URL(req.url).searchParams.get("id"));return rec?json(rec):err("Fall nicht gefunden",404);}
           if(path==="/catalog/case-save"&&req.method==="POST")return json(await catalog.save(await parse(req,MAX_CASE_BODY)));
           if(path==="/catalog/case-delete"&&req.method==="POST")return json(await catalog.remove(await parse(req)));
           return err("Nicht gefunden",404);
         }catch(e){return err(e.status?e.message:"Fall konnte nicht verarbeitet werden",e.status||500);}
+      }
+      if(path==="/register"&&role==="control"){
+        try{
+          const people=await this.ctx.storage.list({prefix:"person:"}),entries=await this.ctx.storage.list({prefix:"entry:"});
+          if(req.method==="GET")return json({people:[...people.values()],entries:[...entries.values()]});
+          if(req.method!=="POST")return err("Methode nicht erlaubt",405);
+          const b=await parse(req),str=(v,n)=>typeof v==="string"?v.trim().slice(0,n):"";
+          if(b.type==="person"){
+            const course=str(b.course,150),name=str(b.name,100);if(!course||!name||people.size>=500)return err("Kurs, Name oder Teilnehmerlimit prüfen",400);
+            const id=crypto.randomUUID();await this.ctx.storage.put("person:"+id,{id,course,name});
+          }else if(b.type==="entry"){
+            const person=people.get("person:"+b.person),title=str(b.title,150),note=str(b.note,1000),date=str(b.date,10);
+            if(!person||!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!["skill","scenario","goal"].includes(b.kind)||entries.size>=3000)return err("Eintrag oder Limit prüfen",400);
+            const runId=str(b.runId,36);if(runId&&[...entries.values()].some(e=>e.person===person.id&&e.runId===runId))return err("Training bereits zugeordnet",409);
+            const id=crypto.randomUUID();await this.ctx.storage.put("entry:"+id,{id,person:person.id,title,note,date,kind:b.kind,runId});
+          }else if(b.type==="remove"){
+            if(b.confirm!=="LÖSCHEN")return err("Löschbestätigung fehlt",400);
+            await this.ctx.storage.delete(["person:"+b.person]);
+            const keys=[...entries].filter(([,e])=>e.person===b.person).map(([k])=>k);for(let i=0;i<keys.length;i+=100)await this.ctx.storage.delete(keys.slice(i,i+100));
+          }else return err("Unbekannter Eintrag",400);
+          return json({ok:true});
+        }catch(e){return err("Ausbildungsnachweis konnte nicht gespeichert werden",400);}
+      }
+      if(path==="/room-status"&&role==="control"&&req.method==="GET"){
+        const s=await this.settle(await this.stored()),leases=await this.ctx.storage.get("instructors"),devices=(leases?.devices||[]).filter(d=>d.until>Date.now());
+        const sockets=this.ctx.getWebSockets().map(ws=>ws.deserializeAttachment()).filter(a=>a?.exp>Date.now());
+        return json({phase:s.phase,reserved:!!s.examId,controller:devices.some(d=>d.id===leases?.owner),observers:Math.max(0,devices.length-1),monitors:sockets.filter(a=>a.role==="monitor").length,ble:sockets.filter(a=>a.role==="ble").length});
       }
       const examId=req.headers.get("X-VS-Exam");
       let reserved=await this.stored();
@@ -112,7 +148,7 @@ export class TrainingRoom {
           if(reserved.examId||["running","paused"].includes(reserved.phase))return err("Raum belegt",409);
           const cmd=await parse(req,1024*1024);
           if(!examCategory(cmd.preset,cmd.station))return err("Fall nicht für diese Prüfungsstation freigegeben",409);
-          const next=apply(reserved,{type:"startCase",version:reserved.version,caseId:cmd.caseId,variantIndex:cmd.variantIndex,purpose:"RS-Prüfung",participants:[{name:"Prüfling PO",role:"PO"},{name:"Prüfling GO",role:"GO"}]},Date.now(),cmd.preset);
+          const next=apply(reserved,{type:"startCase",version:reserved.version,caseId:cmd.caseId,variantIndex:cmd.variantIndex,caseRevision:cmd.caseRevision,purpose:"RS-Prüfung",participants:[{name:"Prüfling PO",role:"PO"},{name:"Prüfling GO",role:"GO"}]},Date.now(),cmd.preset);
           next.examId=examId;
           await this.ctx.storage.put("snapshot",next);
           for(const ws of this.ctx.getWebSockets()){try{if(ws.deserializeAttachment()?.role==="control")ws.close(1008,"Prüfungsraum reserviert");}catch{}}
@@ -141,6 +177,19 @@ export class TrainingRoom {
         }catch(e){return err(e.status?e.message:"Bewertung nicht verfügbar",e.status||400);}
       }
       const device=req.headers.get("X-VS-Device");
+      if(path==="/observation"&&role==="control"&&device&&!examId&&req.method==="POST"){
+        try{
+          const b=await parse(req,24576),id=b.runId;
+          if(!/^[a-f0-9-]{36}$/.test(id||"")||!(reserved.runId===id&&reserved.startedAt!==null)&&!await this.ctx.storage.get("archive-meta:"+id))return err("Training nicht mehr verfügbar",404);
+          const key="observers:"+id,rows=(await this.ctx.storage.get(key))||[],own=rows.find(x=>x.device===device);
+          if(!own&&rows.length>=16)return err("Beobachterlimit erreicht",409);
+          if(!Number.isSafeInteger(b.revision)||b.revision<0)return err("Ungültige Revision",400);
+          if(own&&b.revision<=own.revision)return json({ok:true});
+          const groups=["3S","EE","A","B","C","D","E","APP","MASS","KOM","RE"],entries=Object.fromEntries(groups.filter(k=>b.rows?.[k]).map(k=>{const r=b.rows[k];return [k,{mark:["yes","no"].includes(r.mark)?r.mark:"",comment:String(r.comment||"").slice(0,500),time:/^\d{2,3}:\d{2}$/.test(r.time)?r.time:""}];}));
+          const record={device,revision:b.revision,label:own?.label||"Beobachter "+(rows.length+1),rows:entries,text:String(b.text||"").slice(0,4000)};
+          await this.ctx.storage.put(key,own?rows.map(r=>r.device===device?record:r):[...rows,record]);return json({ok:true});
+        }catch{return err("Beobachtung konnte nicht gespeichert werden",400);}
+      }
       if(path==="/presence"&&role==="control"&&device&&req.method==="POST"){
         try{const cmd=await parse(req);return json(await this.presence(device,cmd.leave===true));}
         catch(e){return err(e.message,e.status||400);}
@@ -155,7 +204,7 @@ export class TrainingRoom {
       }
       if(path==="/archive"&&role==="control"){
         const id=new URL(req.url).searchParams.get("id");if(!/^[a-f0-9-]{36}$/.test(id||""))return err("Ungültige Archiv-ID",400);
-        const row=await this.ctx.storage.get(examId?"exam-archive:"+examId:"archive:"+id);return row&&row.runId===id?json(row):err("Nicht gefunden",404);
+        const row=await this.ctx.storage.get(examId?"exam-archive:"+examId:"archive:"+id);return row&&row.runId===id?json(examId?row:{...row,observers:((await this.ctx.storage.get("observers:"+id))||[]).map(({device,revision,...r})=>r)}):err("Nicht gefunden",404);
       }
       if(path==="/archive-clear"&&role==="control"&&req.method==="POST"){
         try{
@@ -172,9 +221,9 @@ export class TrainingRoom {
           // Read the small index entries only; delete record and index together
           // in bounded batches (128 storage keys maximum per delete).
           for(;;){
-            const rows=await this.ctx.storage.list({prefix:"archive-meta:",limit:64}),keys=[...rows.keys()];
+            const rows=await this.ctx.storage.list({prefix:"archive-meta:",limit:40}),keys=[...rows.keys()];
             if(!keys.length)break;
-            await this.ctx.storage.delete(keys.flatMap(k=>[k,"archive:"+k.slice("archive-meta:".length)]));
+            await this.ctx.storage.delete(keys.flatMap(k=>[k,"archive:"+k.slice("archive-meta:".length),"observers:"+k.slice("archive-meta:".length)]));
             count+=keys.length;
           }
           return json({ok:true,deleted:count});
@@ -188,7 +237,7 @@ export class TrainingRoom {
           if(!old||old.runId!==cmd.id)return err("Nicht gefunden",404);
           if(old.examFrozen)return err("Bewertung bereits übernommen",409);
           const next=updateArchive(old,{...cmd, id:cmd.criterion},Date.now());
-          await this.ctx.storage.put(key,next);return json(next);
+          await this.ctx.storage.put(key,next);return json(examId?next:{...next,observers:((await this.ctx.storage.get("observers:"+cmd.id))||[]).map(({device,revision,...r})=>r)});
         }catch(e){return err(e.status?e.message:"Archivänderung fehlgeschlagen",e.status||400);}
       }
       let state=await this.stored();
@@ -209,7 +258,7 @@ export class TrainingRoom {
             const existing=await this.ctx.storage.get(key);
             if(!existing){
               const archive={...completed,archivedAt:Date.now()};
-              const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt};
+              const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt,purpose:completed.trainingMeta?.purpose||""};
               await this.ctx.storage.put(completed.examId?{"snapshot":state,[key]:archive}:{"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
             }else await this.ctx.storage.put("snapshot",state);
           }else await this.ctx.storage.put("snapshot",state);
@@ -238,7 +287,7 @@ export class TrainingRoom {
     if(!changed)return old;
     if(state.phase==="stopped"&&old.phase!=="stopped"&&state.startedAt!==null){
       const archive={...state,archivedAt:Date.now()};
-      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt};
+      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt,purpose:state.trainingMeta?.purpose||""};
       await this.ctx.storage.put(state.examId?{snapshot:state,["exam-archive:"+state.examId]:archive}:{snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
     }else await this.ctx.storage.put("snapshot",state);
     await this.schedule(state);this.broadcast(state);return state;

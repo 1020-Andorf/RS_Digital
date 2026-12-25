@@ -59,7 +59,7 @@ async function start(env,u,session,station,b){
   if(lock.id)bad("Raum belegt.");
   const rec=await record(env,e.case_id);
   if(rec.revision!==e.case_revision||!examCategory(rec.preset,station))bad("Fall geändert. Prüfung abbrechen und neu wählen.");
-  started=await roomCall(env,e,"exam-start",{station,caseId:e.case_id,variantIndex:e.variant_index,preset:rec.preset});
+  started=await roomCall(env,e,"exam-start",{station,caseId:e.case_id,variantIndex:e.variant_index,preset:rec.preset,caseRevision:rec.revision});
  }
  await query(env,"UPDATE exam_simulations SET run_id=? WHERE id=? AND status='active'",started.runId,e.id).run();
  const state=await roomCall(env,e,"state");

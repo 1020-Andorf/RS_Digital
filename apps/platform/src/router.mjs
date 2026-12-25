@@ -127,6 +127,36 @@ export function createRouter({identity,exam,knowledge}){
     const m=await optionalAccount(req,env,identity);
     return json({loggedIn:!!m,name:m?.name||"",permissions:{pruefung:!!m?.pruefung,redaktion:!!m?.redaktion,admin:!!m?.admin},wissenLive:!!env.WISSEN_DB});
    }
+   if(p.startsWith("/api/platform/workspace/")||p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/verwaltung/training-tools")){
+    const m=await optionalAccount(req,env,identity);
+    const register=p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/api/platform/workspace/register");
+    if(!m||!(register?(m.redaktion||m.admin):m.admin))return error("Keine Berechtigung",m?403:401);
+    if(!p.startsWith("/api/")){
+     if(!["GET","HEAD"].includes(req.method))return error("Methode nicht erlaubt",405);
+     const allowed=register?["/praxisanleiter/nachweis.html","/praxisanleiter/nachweis.js","/praxisanleiter/nachweis.css"]:["/verwaltung/training-tools.html","/verwaltung/training-tools.js"];
+     return allowed.includes(p)?secureAsset(await env.ASSETS.fetch(pathRequest(req,p.endsWith("/nachweis.css")?"/verwaltung/admin.css":p))):error("Nicht gefunden",404);
+    }
+    if(!env.ROOMS)return error("Raumspeicher fehlt",503);
+    const action=p.slice("/api/platform/workspace/".length);
+    const call=(name,path,method="GET",payload)=>env.ROOMS.get(env.ROOMS.idFromName(name)).fetch(new Request("https://room.internal/"+path,{method,headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:payload===undefined?undefined:JSON.stringify(payload)}));
+    if(action==="rooms"&&req.method==="GET")return json(await Promise.all(["1","2","3"].map(async room=>({room,...await (await call("room-"+room,"room-status")).json()}))));
+    if(action==="register-archives"&&req.method==="GET"){const r=await call("room-3","archives");if(!r.ok)return r;return json((await r.json()).filter(a=>!String(a.purpose).includes("RS-Prüfung")));}
+    if(action==="register"&&req.method==="GET")return call("training-register-v1","register");
+    if(action==="register"&&req.method==="POST"){
+      const b=await body(req);
+      if(b.runId&&b.kind!=="scenario")return error("Archiv nur für Szenarionachweise",400);
+      if(b.kind==="scenario"&&b.runId){
+       if(!/^[a-f0-9-]{36}$/.test(b.runId))return error("Archiv-ID ungültig",400);
+       const r=await call("room-3","archive?id="+encodeURIComponent(b.runId));if(!r.ok)return error("Training nicht verfügbar",404);
+       const a=await r.json();if(a.examId||String(a.trainingMeta?.purpose).includes("RS-Prüfung"))return error("Prüfungsdaten werden nicht übernommen",400);
+       b.title=a.caseName;b.date=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Vienna"}).format(new Date(a.archivedAt));
+      }
+      return call("training-register-v1","register","POST",b);
+    }
+    if(["cases","history","trash","training-catalog"].includes(action)&&req.method==="GET")return call("shared-catalog-v1","catalog/"+action+u.search);
+    if(["measure-save","restore"].includes(action)&&req.method==="POST")return call("shared-catalog-v1","catalog/"+action,"POST",await body(req));
+    return error("Nicht gefunden",404);
+   }
    if(p==="/verwaltung"||p.startsWith("/verwaltung/")){
     const m=await optionalAccount(req,env,identity);
     const page=["/verwaltung","/verwaltung/","/verwaltung/index.html"].includes(p);
