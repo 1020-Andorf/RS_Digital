@@ -7,7 +7,8 @@ function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
 let soundCues={},findings=[];
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
-function readMediaMeta(){const privateImages=new Set(findings.filter(f=>f.kind==="medication").flatMap(f=>[f.image,...(f.medications||[]).map(m=>m.image)]).filter(Boolean));return {
+function medicationImageNames(){return new Set(findings.filter(f=>f.kind==="medication").flatMap(f=>[f.image,...(f.medications||[]).map(m=>m.image)]).filter(Boolean));}
+function readMediaMeta(){const privateImages=medicationImageNames();return {
  imageTitles:Object.fromEntries(images.map(x=>[x.name,mediaMeta.imageTitles[x.name]||''])),
  soundTitles:Object.fromEntries(sounds.map(x=>[x.name,mediaMeta.soundTitles[x.name]||''])),
  soundCues:Object.fromEntries(sounds.filter(x=>soundCues[x.name]).map(x=>[x.name,soundCues[x.name]])),findings:findings.map(f=>({...f,image:images.some(x=>x.name===f.image)?f.image:"",...(f.kind==="medication"?{medications:(f.medications||[]).map(m=>({...m,image:images.some(x=>x.name===m.image)?m.image:""}))}:{})})),
@@ -18,24 +19,56 @@ function mediaTitle(name,kind){
  const input=document.createElement('input');input.type='text';input.maxLength=120;input.placeholder='Anzeigetitel';input.value=mediaMeta[kind][name]||'';input.setAttribute('aria-label','Anzeigetitel '+name);
  input.oninput=()=>{mediaMeta[kind][name]=input.value;};return input;
 }
-function phaseCheck(name,key,title){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=mediaMeta[key].includes(name);c.onchange=()=>{mediaMeta[key]=mediaMeta[key].filter(x=>x!==name);if(c.checked)mediaMeta[key].push(name);};l.append(c,' '+title);return l;}
+function phaseCheck(name,key,title){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=mediaMeta[key].includes(name);c.dataset.mediaName=name;c.dataset.mediaPhase=key;c.onchange=()=>{mediaMeta[key]=mediaMeta[key].filter(x=>x!==name);if(c.checked)mediaMeta[key].push(name);};l.append(c,' '+title);return l;}
 const baseRenderImages=renderImages;renderImages=function(){
  // New uploads default to visible in preview; explicit deselection is retained.
- for(const x of images)if(!Object.hasOwn(mediaMeta.imageTitles,x.name)){mediaMeta.imageTitles[x.name]='';mediaMeta.introImages.push(x.name);mediaMeta.monitorImages.push(x.name);}
+ for(const x of images)if(!Object.hasOwn(mediaMeta.imageTitles,x.name)){mediaMeta.imageTitles[x.name]='';mediaMeta.introImages.push(x.name);}
  baseRenderImages();
- const rows=$('images').querySelectorAll('.thumb');rows.forEach((row,i)=>{const x=images[i],box=document.createElement('div');box.className='image-phase-row';box.append(mediaTitle(x.name,'imageTitles'),phaseCheck(x.name,'introImages','Fallvorschau'),phaseCheck(x.name,'monitorImages','Original-Monitor (Export)'));row.append(box);});renderFindings();
+ const rows=$('images').querySelectorAll('.thumb');rows.forEach((row,i)=>{const x=images[i],box=document.createElement('div');box.className='image-phase-row';box.append(mediaTitle(x.name,'imageTitles'),phaseCheck(x.name,'introImages','Vor Beginn'),phaseCheck(x.name,'monitorImages','Im Training'));row.append(box);});renderFindings();syncPrivateImages();
 };
-const baseRenderSounds=renderSounds;renderSounds=function(){baseRenderSounds();$('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>{const name=sounds[i].name,select=document.createElement("select"),label=document.createElement("label");select.setAttribute("aria-label","Sound bei Ereignis "+name);select.innerHTML='<option value="">Nur manuell</option>'+cloudEventOptions(soundCues[name]||"");select.value=soundCues[name]||"";select.onchange=()=>soundCues[name]=select.value;label.append("Automatisches Ereignis ",select);row.append(mediaTitle(name,'soundTitles'),label);});};
+function syncPrivateImages(){
+ const locked=medicationImageNames();
+ for(const checkbox of $('images').querySelectorAll('[data-media-phase]')){
+  checkbox.disabled=locked.has(checkbox.dataset.mediaName);
+  checkbox.checked=!checkbox.disabled&&mediaMeta[checkbox.dataset.mediaPhase].includes(checkbox.dataset.mediaName);
+  checkbox.title=checkbox.disabled?"Nur über den Medikamentenbefund verfügbar":"";
+ }
+}
+const baseAddImages=addImages;
+addImages=async function(files,phase="introImages"){
+ const names=new Set([...files].filter(f=>f.size<=2*1024*1024).map(f=>f.name)),previous=new Set(images.map(x=>x.name));
+ await baseAddImages(files);
+ for(const x of images)if(names.has(x.name)){
+  if(!previous.has(x.name)||!phase){for(const key of ["introImages","monitorImages"])mediaMeta[key]=mediaMeta[key].filter(n=>n!==x.name);}
+  if(phase&&!mediaMeta[phase].includes(x.name))mediaMeta[phase].push(x.name);
+ }
+ renderImages();
+};
+for(const [id,phase] of [["presetTrainingImageUpload","monitorImages"],["presetFindingImageUpload",""]]){
+ const picker=$(id);if(picker)picker.addEventListener("change",async()=>{try{await addImages(picker.files,phase);}catch(e){setStatus(e.message);}finally{picker.value="";}});
+}
+let previewAudio=null,previewButton=null;
+function stopEditorSound(){if(previewAudio){previewAudio.pause();previewAudio=null;}if(previewButton){previewButton.textContent="▶ Anhören";previewButton=null;}}
+const baseRenderSounds=renderSounds;renderSounds=function(){
+ stopEditorSound();baseRenderSounds();
+ $('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>{
+  const name=sounds[i].name,select=document.createElement("select"),label=document.createElement("label"),title=document.createElement("label"),options=document.createElement("div");
+  select.setAttribute("aria-label","Automatische Wiedergabe bei Ereignis "+name);select.innerHTML='<option value="">Nur manuell</option>'+cloudEventOptions(soundCues[name]||"");select.value=soundCues[name]||"";select.onchange=()=>soundCues[name]=select.value;
+  label.textContent="Auslösung";label.append(select);title.textContent="Anzeigetitel";title.append(mediaTitle(name,'soundTitles'));options.className="editor-sound-options";options.append(title,label);row.append(options);
+  const play=row.querySelector('[data-play-sound]');if(play)play.onclick=async()=>{if(previewButton===play){stopEditorSound();return;}stopEditorSound();const a=new Audio(sounds[i].data);previewAudio=a;previewButton=play;play.textContent="■ Stop";a.onended=()=>{if(previewAudio===a)stopEditorSound();};try{await a.play();}catch(e){if(previewAudio===a)stopEditorSound();setStatus("Sound konnte nicht abgespielt werden: "+e.message);}};
+ });
+};
+window.addEventListener?.("pagehide",stopEditorSound);
 function renderFindings(){
  const host=$("cloudFindings");if(!host)return;host.replaceChildren();
  const element=(tag,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;return n;};
  const label=(title,n)=>{const l=element("label");l.textContent=title;l.append(n);return l;};
  const field=(record,key,max,tag="input")=>{const n=element(tag);n.maxLength=max;n.value=record[key]||"";n.oninput=()=>record[key]=n.value;return n;};
- const imageField=(record)=>{const n=element("select");n.append(new Option("Kein Bild",""),...images.map(x=>new Option(mediaMeta.imageTitles[x.name]||x.name,x.name)));n.value=record.image||"";n.onchange=()=>record.image=n.value;return n;};
+ const imageField=(record)=>{const n=element("select");n.append(new Option("Kein Bild",""),...images.map(x=>new Option(mediaMeta.imageTitles[x.name]||x.name,x.name)));n.value=record.image||"";n.onchange=()=>{record.image=n.value;syncPrivateImages();};return n;};
  const button=(title,fn,cls)=>{const b=element("button",cls);b.type="button";b.textContent=title;b.onclick=fn;return b;};
  findings.forEach((f,i)=>{
   const medication=f.kind==="medication",row=element("section","finding-editor-card"),head=element("div","finding-editor-head"),heading=element("strong");
-  heading.textContent=medication?"Medikamentenbefund":"Untersuchungsbefund";head.append(heading,button("Entfernen",()=>{findings.splice(i,1);renderFindings();},"finding-remove"));row.append(head);
+  heading.textContent=medication?"Medikamentenbefund":"Untersuchungsbefund";head.append(heading,button("Entfernen",()=>{findings.splice(i,1);renderFindings();syncPrivateImages();},"finding-remove"));row.append(head);
   const fields=element("div","finding-editor-fields"),title=field(f,"title",100),text=field(f,"text",1000,"textarea");title.placeholder=medication?"z. B. Medikamentenplan":"Befundtitel";text.rows=2;text.placeholder=medication?"Weitere Angaben oder vorhandene Medikationsliste":"Untersuchungsergebnis";
   fields.append(label("Titel",title),label(medication?"Foto des Medikationsplans":"Befundbild",imageField(f)),label(medication?"Zusätzliche Angaben":"Befundtext",text));row.append(fields);
   if(medication){
@@ -47,7 +80,7 @@ function renderFindings(){
     const item=element("div","medication-editor-row"),fields=element("div","medication-editor-fields");
     const name=field(m,"name",150),strength=field(m,"strength",100),schedule=field(m,"schedule",150),note=field(m,"note",300);
     fields.append(label("Medikament",name),label("Wirkstärke / Packung",strength),label("Einnahme laut Fall",schedule),label("Hinweis",note),label("Packungsfoto",imageField(m)));
-    item.append(fields,button("Entfernen",()=>{f.medications.splice(j,1);renderFindings();},"finding-remove"));meds.append(item);
+    item.append(fields,button("Entfernen",()=>{f.medications.splice(j,1);renderFindings();syncPrivateImages();},"finding-remove"));meds.append(item);
    }
    row.append(meds,button("+ Medikament",()=>{if(f.medications.length>=20){setStatus("Maximal 20 Medikamente je Befund.");return;}f.medications.push({name:"",strength:"",schedule:"",note:"",image:""});renderFindings();}));
   }
@@ -149,5 +182,5 @@ document.getElementById("saveCloudCase").onclick=async()=>{
  if(id){const rec=await vc.api("case?id="+encodeURIComponent(id));loadingCloud=true;fillPreset(rec.preset,rec.images,rec.sounds);loadingCloud=false;cloudId=id;cloudRevision=rec.revision;}
  document.getElementById("offlinePinGate").style.display="none";
  if(params.get("variant")==="1")document.getElementById("offlineVariantsCard")?.scrollIntoView();
- if(params.get("import")==="1")setStatus("Wähle oben „Fallpaket öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
+ if(params.get("import")==="1")setStatus("Wähle oben unter „Fallimport“ die Option „Fallpaket öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
  }catch(e){document.getElementById("offlinePinStatus").textContent=e.message;}})();

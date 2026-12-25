@@ -18,3 +18,13 @@
 .extras-med-card{display:grid;gap:6px;padding:12px;border:1px solid #d1e2e7;border-radius:9px;background:#f4f8fa;overflow-wrap:anywhere}
 .extras-med-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.extras-med-title b{font-size:16px;color:#143b51}.extras-med-title span{font-size:12px;padding:3px 7px;background:#dfedf2;border-radius:5px;color:#26576d}
 .extras-med-card small{color:#345b6c}.extras-med-card p{margin:0}.extras-med-card details{background:white;border:1px solid #d8e5ea;border-radius:7px;padding:7px 10px}.extras-med-card summary{cursor:pointer;font-size:13px;font-weight:700;color:#1b6380}.extras-med-card img{margin-top:8px}
+
+/* Explicit, paired foreground/background states override inherited remote hover rules. */
+.simulation-extras button:not(:disabled):hover,.simulation-extras button:not(:disabled):focus-visible,.extras-finding-dialog button:not(:disabled):hover{background:#e8f1f5!important;color:#163b50!important;border-color:#94b1c0!important}
+.simulation-extras button:is(.extras-choice,.extras-chip,.extras-auto)[aria-pressed=true],.simulation-extras button:is(.extras-choice,.extras-chip,.extras-auto)[aria-pressed=true]:is(:hover,:focus-visible){background:#d8eee3!important;color:#14573f!important;border-color:#83bba3!important}
+.simulation-extras button.extras-tab[aria-pressed=true],.simulation-extras button.extras-tab[aria-pressed=true]:is(:hover,:focus-visible){background:#17465d!important;color:#fff!important;border-color:#17465d!important}
+.simulation-extras button.extras-sound-tile[aria-pressed=true],.simulation-extras button.extras-sound-tile[aria-pressed=true]:is(:hover,:focus-visible),.simulation-extras button.extras-primary,.simulation-extras button.extras-primary:is(:hover,:focus-visible),.extras-finding-dialog button.extras-primary,.extras-finding-dialog button.extras-primary:hover{background:#146b58!important;color:#fff!important;border-color:#146b58!important}
+.simulation-extras button:is(.extras-danger,.extras-stop):is(:hover,:focus-visible){background:#fae8e9!important;color:#922e3a!important;border-color:#e3c9cc!important}
+.simulation-extras button.extras-close,.extras-finding-dialog button.extras-close:hover{background:#315c73!important;color:#fff!important}
+.simulation-extras button b{color:inherit!important}.simulation-extras button.extras-tab small,.simulation-extras button.extras-sound-tile[aria-pressed=true] small{color:inherit!important}
+.simulation-extras button:focus-visible,.extras-finding-dialog button:focus-visible{outline:2px solid #297d9c;outline-offset:2px}

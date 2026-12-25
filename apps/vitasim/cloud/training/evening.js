@@ -41,7 +41,7 @@ async function startPlan(p){
  renderList();openDialog("active");
 }
 function renderList(){
- host.hidden=false;host.replaceChildren();
+ host.hidden=typeof libraryMode!=="undefined"&&libraryMode!=="evening";host.replaceChildren();
  const header=node("div",undefined,"evening-head"),head=node("div",undefined,"evening-heading");head.append(node("h2","Übungsabende"),node("small",plans.length===1?"1 geplanter Übungsabend":plans.length+" geplante Übungsabende"));
  const headActions=node("div",undefined,"evening-actions");const refresh=btn("↻",()=>load(false),"evening-icon");refresh.setAttribute("aria-label","Übungsabende aktualisieren");refresh.title="Aktualisieren";headActions.append(refresh);if(mayEdit)headActions.append(btn(listing==="templates"?"+ Neue Vorlage":"+ Neuer Übungsabend",()=>editPlan(null,{template:listing==="templates"}),"evening-primary"));header.append(head,headActions);host.append(header,node("p","","evening-status"));host.lastChild.setAttribute("role","status");
  if(active){const current=node("div",undefined,"evening-current-banner"),content=node("div");content.append(node("strong",active.plan.title),node("small",active.done.length+" von "+active.plan.steps.length+" Programmpunkten erledigt"));current.append(content,btn("Ablauf fortsetzen →",()=>openDialog("active"),"evening-primary"));host.append(current);}
@@ -110,8 +110,8 @@ window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;i
 async function load(autoOpen=false){try{
  [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases").then(a=>a.filter(c=>!c.rsExamExample)),cloud.editorAllowed()]);
  let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();}
- renderList();if(autoOpen&&active&&!live)openDialog("active");else if(dialog.open)renderDialog();
- }catch(e){host.hidden=false;host.textContent=e.message;}}
+ renderList();if(autoOpen&&active&&!live){if(typeof setLibraryMode==="function")setLibraryMode("evening");openDialog("active");}else if(dialog.open)renderDialog();
+ }catch(e){host.hidden=typeof libraryMode!=="undefined"&&libraryMode!=="evening";host.textContent=e.message;}}
 fetch("/api/wissen/progress").then(r=>r.json()).then(b=>courses=b.items||[]).catch(()=>{});
 load(true);
 })();

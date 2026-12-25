@@ -3,14 +3,14 @@ const cloud=window.VitaCloud, statusEl=document.getElementById("cloudLibraryStat
 const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=document.getElementById("diff"),difficultyFilter=document.getElementById("difficultyFilter"),count=document.getElementById("count"),grid=document.getElementById("grid");
 
 const el=id=>document.getElementById(id);
-let libraryMode=["exam","free"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
+let libraryMode=["exam","free","evening"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
 let canEditCases=false,deleting=false;
 let roomState,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 function status(t){statusEl.textContent=t;}
 function setLibraryMode(mode){
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
- el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));
- const free=mode==="free";el("freeSetup").hidden=!free;for(const node of [document.querySelector(".case-library-tools"),count,grid])node.hidden=free;el("importCase").hidden=free||!canEditCases;
+ el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));el("eveningTab").setAttribute("aria-pressed",String(mode==="evening"));
+ const free=mode==="free",evening=mode==="evening";el("freeSetup").hidden=!free;el("eveningPanel").hidden=!evening;el("libraryHeading").hidden=evening;for(const node of [document.querySelector(".case-library-tools"),count,grid])node.hidden=free||evening;
  el("libraryHeading").classList.toggle("free-setup-heading",free);
  el("libraryHeading").textContent=free?"Startparameter · Freies Training":mode==="exam"?"RS-Prüfungsbeispiele":"Fallbibliothek";
  const url=new URL(location.href);if(mode!=="scenario")url.searchParams.set("view",mode);else url.searchParams.delete("view");history.replaceState(null,"",url);
@@ -23,9 +23,9 @@ function updateRoom(s){
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
-async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("importCase").hidden=!allowed||libraryMode==="free";el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
+async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
-el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
+el("eveningTab").onclick=()=>setLibraryMode("evening");el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
 el("freeSetupForm").onsubmit=async e=>{
  e.preventDefault();if(startPending)return;startPending=true;const button=el("freeSetupStart"),error=el("freeSetupError");button.disabled=true;error.textContent="";
@@ -38,7 +38,6 @@ el("freeSetupForm").onsubmit=async e=>{
  }catch(e){startPending=false;error.textContent=e.message;button.disabled=["running","paused"].includes(roomState?.phase);}
 };
 el("newCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{view:libraryMode});};
-el("importCase").onclick=()=>{if(canEditCases)cloud.go("editor.html",{import:"1",view:libraryMode});};
 el("openNotes").onclick=async()=>{if((await cloud.presence()).count===1)cloud.go("notes.html");};
 window.addEventListener("vitasim-presence",e=>{const a=e.detail;if(!a.controller){cloud.go("notes.html");return;}el("openNotes").hidden=a.count!==1;});
 el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");

@@ -6,7 +6,7 @@ const strip=document.getElementById("remoteSoundStrip");if(!strip)return;
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const panel=node("section",undefined,"simulation-extras");panel.hidden=true;
 const tabs=node("div",undefined,"extras-tabs"),body=node("div",undefined,"extras-body"),message=node("p","","extras-status");message.setAttribute("role","status");body.hidden=true;panel.append(tabs,body,message);strip.after(panel);
-let mode="",runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,playing="",s=null,busy=false,playEpoch=0;
+let mode="",runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,shownImage=null,playing="",s=null,busy=false,playEpoch=0;
 const player=node("audio");player.preload="none";panel.append(player);
 const volume=node("input");volume.type="range";volume.min=0;volume.max=100;volume.value=70;volume.setAttribute("aria-label","Lautstärke");player.volume=.7;volume.oninput=()=>{player.volume=Number(volume.value)/100;if(volumeValue)volumeValue.textContent=volume.value+" %";};
 const loop=node("input");loop.type="checkbox";loop.onchange=()=>player.loop=loop.checked;
@@ -20,7 +20,7 @@ const tabButtons={};for(const [k,t] of [["dispatch","Leitstelle"],["findings","B
  const b=button("",()=>{mode=mode===k?"":k;render();},"extras-tab");b.dataset.mode=k;b.append(node("b",t),node("small",""));b.setAttribute("aria-controls","simulationExtrasBody");tabs.append(b);tabButtons[k]=b;
 }
 body.id="simulationExtrasBody";const quickStop=button("■ Stop",()=>{stop();status("Sound gestoppt.");},"extras-stop");quickStop.hidden=true;tabs.append(quickStop);
-const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");const resultFoot=node("footer");resultFoot.append(button("Befund schließen",()=>resultDialog.close(),"extras-primary"));resultDialog.append(resultHead,resultContent,resultFoot);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;});
+const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");const resultFoot=node("footer");resultFoot.append(button("Befund schließen",()=>resultDialog.close(),"extras-primary"));resultDialog.append(resultHead,resultContent,resultFoot);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;shownImage=null;});
 let volumeValue=null,dispatchList=null,dispatchChoice=null;
 const freshDraft=()=>({kind:"notarzt",minutes:8,message:""});let draft=freshDraft();
 function syncState(){const next=remote.snapshot();if(next&&next.runId===runId)s=next;}
@@ -37,7 +37,7 @@ async function play(name,automatic=false){
 player.onended=()=>{playing="";updateToolbar();updateSoundTiles();};
 function updateToolbar(){
  if(!s)return;
- const counts={dispatch:(s.dispatchRequests||[]).filter(d=>d.status==="pending").length+" offen",findings:(s.caseDefinition.findings||[]).length+" Befunde",sound:playing?"Wiedergabe aktiv":(s.caseDefinition.sounds||[]).length+" Sounds"};
+ const counts={dispatch:(s.dispatchRequests||[]).filter(d=>d.status==="pending").length+" offen",findings:(s.caseDefinition.findings||[]).length+" Befunde"+(trainingImageNames().length?" · "+trainingImageNames().length+" Bilder":""),sound:playing?"Wiedergabe aktiv":(s.caseDefinition.sounds||[]).length+" Sounds"};
  for(const [k,b] of Object.entries(tabButtons)){b.setAttribute("aria-expanded",String(k===mode));b.setAttribute("aria-pressed",String(k===mode));if(b.lastChild.textContent!==counts[k])b.lastChild.textContent=counts[k];}
  quickStop.hidden=!playing;panel.classList.toggle("extras-expanded",!!mode);
 }
@@ -76,7 +76,7 @@ function findingImage(name,title){
  return node("small",mediaError||"Bild wird geladen.");
 }
 function showFinding(i){
- if(!s?.caseDefinition?.findings?.[i])return;revealed=i;const f=s.caseDefinition.findings[i];resultTitle.textContent=f.title;resultContent.replaceChildren();
+ if(!s?.caseDefinition?.findings?.[i])return;revealed=i;shownImage=null;const f=s.caseDefinition.findings[i];resultTitle.textContent=f.title;resultContent.replaceChildren();
  if(f.kind==="medication"){
   resultContent.append(node("small","Simulationsbefund · Medikamentenanamnese","extras-med-label"));
   const list=node("div",undefined,"extras-med-list");
@@ -93,13 +93,31 @@ function showFinding(i){
  if(f.image)resultContent.append(findingImage(f.image,f.title));
  if(!resultDialog.open)resultDialog.showModal();
 }
+function trainingImageNames(){
+ const p=s?.caseDefinition;if(!p)return [];
+ const privateImages=new Set((p.findings||[]).filter(f=>f.kind==="medication").flatMap(f=>[f.image,...(f.medications||[]).map(m=>m.image)]).filter(Boolean));
+ return [...new Set(p.monitorImages??p.images??[])].filter(n=>!privateImages.has(n));
+}
+function showTrainingImage(name){
+ if(!trainingImageNames().includes(name))return;
+ revealed=null;shownImage=name;const title=s.caseDefinition.imageTitles?.[name]||name;
+ resultTitle.textContent=title;resultContent.replaceChildren(findingImage(name,title));if(!resultDialog.open)resultDialog.showModal();
+}
 function renderFindings(){
- const list=s.caseDefinition.findings||[];if(!list.length){body.append(node("p","Keine interaktiven Befunde im Falleditor hinterlegt.","extras-empty"));return;}
+ const list=s.caseDefinition.findings||[],pictures=trainingImageNames();if(!list.length&&!pictures.length){body.append(node("p","Keine interaktiven Befunde oder Trainingsbilder im Falleditor hinterlegt.","extras-empty"));return;}
+
  for(const [medication,title] of [[true,"Medikation"],[false,"Untersuchungsbefunde"]]){
   const entries=list.map((f,i)=>[f,i]).filter(([f])=>(f.kind==="medication")===medication);if(!entries.length)continue;
   const section=node("section",undefined,"extras-finding-group"),grid=node("div",undefined,"extras-tile-grid");section.append(node("h3",title,"extras-list-title"),grid);
   for(const [f,i] of entries){const known=(s.revealedFindings||[]).includes(i);const b=button("",async()=>{if(busy)return;const expected=runId;b.disabled=true;try{await send({type:"revealFinding",index:i});if(expected!==runId||!["running","paused"].includes(s.phase))return;render();showFinding(i);}finally{b.disabled=false;}},"extras-finding-tile"+(medication?" extras-med-tile":""));b.append(node("b",f.title),node("small",known?"✓ Bereits gezeigt":medication?((f.medications||[]).length?f.medications.length+" Medikamente · Anzeigen →":"Medikation anzeigen →"):f.image?"Bild / Text anzeigen →":"Befund anzeigen →"));grid.append(b);}
   body.append(section);
+ }
+ if(pictures.length){
+  const section=node("section",undefined,"extras-finding-group"),grid=node("div",undefined,"extras-tile-grid");section.append(node("h3","Fallbilder im Training","extras-list-title"),grid);
+  for(const name of pictures){
+   const b=button("",async()=>{if(busy)return;const expected=runId;if(!caseMedia||mediaError)throw Error(mediaError||"Bilder werden geladen.");if(!caseMedia.images.some(x=>x.name===name))throw Error("Bild ist nicht verfügbar.");const title=s.caseDefinition.imageTitles?.[name]||name;await send({type:"note",text:"Fallbild gezeigt: "+title});if(expected===runId&&["running","paused"].includes(s.phase))showTrainingImage(name);},"extras-finding-tile");
+   b.append(node("b",s.caseDefinition.imageTitles?.[name]||name),node("small","Bild anzeigen →"));grid.append(b);
+  }body.append(section);
  }
 }
 function updateSoundTiles(){
@@ -124,8 +142,8 @@ async function tick(){
  s=next;const live=["running","paused"].includes(s.phase)&&!s.freeMode&&s.caseDefinition?.caseMode!=="algorithm",connected=remote.connected();
  panel.hidden=!live;document.body.classList.toggle("extended-sounds",live);if(!live){if(playing||player.src)stop();if(resultDialog.open)resultDialog.close();return;}
  if(runId!==s.runId){
-  stop();runId=s.runId;seen=s.documentation.length;revealed=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;draft=freshDraft();mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
-  remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode==="sound")render();if(resultDialog.open&&revealed!=null)showFinding(revealed);}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});
+  stop();runId=s.runId;seen=s.documentation.length;revealed=null;shownImage=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;draft=freshDraft();mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
+  remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode==="sound")render();if(resultDialog.open&&revealed!=null)showFinding(revealed);else if(resultDialog.open&&shownImage)showTrainingImage(shownImage);}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});
  }
  if(!connected){if(playing||player.src)stop();lastConnected=false;seen=s.documentation.length;status("Keine Live-Verbindung");}
  else if(!lastConnected){lastConnected=true;seen=s.documentation.length;status("");}

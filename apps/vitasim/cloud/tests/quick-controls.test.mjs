@@ -34,8 +34,8 @@ test("Übungsabend-Dialog: Programmpunkt, Fallvorbereitung, Abbrechen und Rückk
 });
 test("Schnellzugriffe: Leitstelle, Befunddialog und Sound direkt anklicken",async()=>{
  const root=new Element("body"),strip=new Element();root.append(strip);strip.after=n=>root.append(n);let tick;
- let snapshot={runId:"x",phase:"running",caseId:"normal",caseRevision:1,elapsedMs:0,documentation:[],dispatchRequests:[],revealedFindings:[],caseDefinition:{findings:[{title:"Testbefund",text:"Ergebnis",image:""},{kind:"medication",title:"Medikamentenplan",text:"Fallnotiz",image:"",medications:[{name:"Testpräparat",strength:"Teststärke",schedule:"Fiktive Fallangabe",note:"",image:"pack.png"}]}],sounds:["tone"],soundTitles:{tone:"Testton"}}};
- const sent=[],remote={room:"3",ready:Promise.resolve(),connected:()=>true,snapshot:()=>snapshot,record:async()=>({revision:1,images:[{name:"pack.png",data:"data:image/png;base64,AAAA"}],sounds:[{name:"tone",data:"data:audio/wav;base64,AAAA"}]}),command:async payload=>{sent.push(payload);if(payload.type==="dispatchRequest")snapshot.dispatchRequests.push({...payload,id:"d",status:"pending",dueMs:300000});if(payload.type==="revealFinding")snapshot.revealedFindings.push(payload.index);}};
+ let snapshot={runId:"x",phase:"running",caseId:"normal",caseRevision:1,elapsedMs:0,documentation:[],dispatchRequests:[],revealedFindings:[],caseDefinition:{monitorImages:["train.png","pack.png"],imageTitles:{"train.png":"Trainingsbild"},findings:[{title:"Testbefund",text:"Ergebnis",image:""},{kind:"medication",title:"Medikamentenplan",text:"Fallnotiz",image:"",medications:[{name:"Testpräparat",strength:"Teststärke",schedule:"Fiktive Fallangabe",note:"",image:"pack.png"}]}],sounds:["tone"],soundTitles:{tone:"Testton"}}};
+ const sent=[],remote={room:"3",ready:Promise.resolve(),connected:()=>true,snapshot:()=>snapshot,record:async()=>({revision:1,images:[{name:"pack.png",data:"data:image/png;base64,AAAA"},{name:"train.png",data:"data:image/png;base64,BBBB"}],sounds:[{name:"tone",data:"data:audio/wav;base64,AAAA"}]}),command:async payload=>{sent.push(payload);if(payload.type==="dispatchRequest")snapshot.dispatchRequests.push({...payload,id:"d",status:"pending",dueMs:300000});if(payload.type==="revealFinding")snapshot.revealedFindings.push(payload.index);}};
  const ctx=createContext({window:{VitaRemoteCloud:remote},document:{body:root,getElementById:()=>strip,createElement:t=>new Element(t)},Option,addEventListener(){},setInterval:f=>{tick=f;}});
  runInContext(source("simulation-extras.js"),ctx);await flush();
  const panel=byClass(root,"simulation-extras"),tabs=byClass(panel,"extras-tabs");assert.equal(panel.hidden,false);
@@ -45,6 +45,8 @@ test("Schnellzugriffe: Leitstelle, Befunddialog und Sound direkt anklicken",asyn
  await tabs.children[1].onclick();await panel.querySelectorAll("button").find(b=>b.textContent.includes("Testbefund")).onclick();const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/Ergebnis/);dialog.close();
  await panel.querySelectorAll("button").find(b=>b.textContent.includes("Medikamentenplan")).onclick();
  assert.equal(sent.at(-1).index,1);assert.match(dialog.textContent,/Testpräparat/);assert.match(dialog.textContent,/Fiktive Fallangabe/);assert.equal(dialog.querySelector("details").querySelector("img").src,"data:image/png;base64,AAAA");dialog.close();
+ assert.ok(!panel.querySelectorAll("button").some(b=>b.textContent.includes("pack.png")));
+ await panel.querySelectorAll("button").find(b=>b.textContent.includes("Trainingsbild")).onclick();assert.match(sent.at(-1).text,/Fallbild gezeigt: Trainingsbild/);assert.equal(dialog.querySelector("img").src,"data:image/png;base64,BBBB");dialog.close();
  await tabs.children[2].onclick();await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();assert.equal(sent.at(-1).type,"note");assert.equal(byClass(panel,"extras-stop").hidden,false);
  snapshot={...snapshot,phase:"paused"};await tick();assert.equal(byClass(panel,"extras-stop").hidden,true);
  snapshot={...snapshot,phase:"stopped"};await tick();assert.equal(panel.hidden,true);
@@ -67,4 +69,16 @@ test("Übungsabend als Vorlage ablegen und neue unabhängige Kopie erstellen",as
  await dialog.querySelector("form").onsubmit({preventDefault(){}});
  assert.match(sent[1][0],/plan-save$/);assert.equal(sent[1][1].id,undefined);assert.equal(sent[1][1].expectedRevision,null);assert.deepEqual(sent[1][1].steps,sent[0][1].steps);
  assert.equal(templates.length,1);assert.equal(plans.length,2);
+});
+
+test("Übungsabend-Kachel ist eine eigene Ansicht; Archiv bleibt Kopfaktion",async()=>{
+ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};node("archivePanel").hidden=true;
+ const state={phase:"idle",version:1,at:1},cloud={room:"3",presence:async()=>({controller:true}),api:async endpoint=>endpoint==="state"?state:[],editorAllowed:async()=>true,go(){}};
+ const ctx=createContext({window:{VitaCloud:cloud,addEventListener(){}},document:{getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout});
+ runInContext(source("library.js"),ctx);await flush();
+ assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
+ node("eveningTab").onclick();assert.equal(node("eveningPanel").hidden,false);assert.equal(node("grid").hidden,true);assert.equal(node("libraryHeading").hidden,true);
+ await node("archiveToggle").onclick();assert.equal(node("archivePanel").hidden,false);assert.match(node("archiveList").textContent,/Keine abgeschlossenen/);
+ node("scenarioTab").onclick();assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
+ await node("archiveToggle").onclick();assert.equal(node("archivePanel").hidden,true);
 });

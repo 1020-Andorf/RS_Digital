@@ -33,6 +33,11 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  assert.match(library,/id="difficultyFilter"/);
  const category=library.match(/<select id="cat"[\s\S]*?<\/select>/)[0];
  assert.match(category,/Internistisch/);assert.match(category,/Trauma/);assert.doesNotMatch(category,/Pädiatrisch|Neurologie|Reanimation/);
+ assert.ok(editor.indexOf('>Fallbeschreibung</div>')<editor.indexOf('>Einsatzmeldung für Teilnehmende</div>'));
+ assert.ok(editor.indexOf('>Einsatzmeldung für Teilnehmende</div>')<editor.indexOf('>3S, Kategorie und Ausbildungsziel</div>'));
+ assert.ok(editor.indexOf('>3S, Kategorie und Ausbildungsziel</div>')<editor.indexOf('>Anamnese · SAMPLE(R) / OPQRST</div>'));
+ assert.match(editor,/id="presetTrainingImageUpload"/);assert.match(editor,/id="presetFindingImageUpload"/);assert.match(editor,/<summary>Fallimport<\/summary>/);
+ assert.match(library,/id="eveningTab"/);assert.doesNotMatch(library,/id="importCase"/);assert.match(library,/<header class="workspace-head">[\s\S]*?id="archiveToggle"[\s\S]*?<\/header>/);
  assert.match(editor,/id="cloudCategory"><option>Internistisch<\/option><option>Trauma<\/option>/);assert.match(editor,/id="cloudDifficulty"/);assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
 });
@@ -44,6 +49,7 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  // This detects initialization errors; it does not replace a real browser test.
  const preset={id:"testfall",name:"Testfall",dispatch:{keyword:"Teststichwort",location:"Fiktiver Einsatzort",details:"Testmeldung"},rsExamExample:true,difficulty:"medium",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
  const context=createContext({location:{search:"?room=1&id=testfall"},URLSearchParams,Option:class{},CSS:{escape:x=>x},window:{VitaCloud:{editorAllowed:async()=>true,authorize:async()=>true,api:async endpoint=>endpoint==="training-catalog"?{measures:{measures:[]},algorithms:{paths:[]}}:{preset,images:[],sounds:[],revision:3}}},document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
+ context.FileReader=class {readAsDataURL(f){this.result="data:image/png;base64,AAAA";this.onload();}};
  const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  assert.equal(inline.length,1);
  runInContext(inline[0][1],context);
@@ -72,7 +78,15 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.equal(repaired.preset.algorithmId,"reanimation-kind");assert.equal(repaired.preset.values.temp,36.8);assert.match(repaired.notice,/Standardwerten/);
  const missing=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"unbekannt",values:{hr:80,temp:36.8}})',context);
  assert.equal(missing.preset.algorithmId,"");assert.match(missing.notice,/nicht in der Cloud/);
- const valid=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"reanimation-kind",values:defaultVitals()})',context);assert.equal(valid.notice,"");
+ runInContext("findings=[]",context);
+ await runInContext('addImages([{name:"scene.png",size:5,type:"image/png"}])',context);
+ await runInContext('addImages([{name:"train.png",size:5,type:"image/png"}],"monitorImages")',context);
+ await runInContext('addImages([{name:"finding.png",size:5,type:"image/png"}],"")',context);
+ let media=runInContext("readMediaMeta()",context);
+ assert.deepEqual(Array.from(media.introImages),["scene.png"]);assert.deepEqual(Array.from(media.monitorImages),["train.png"]);
+ await runInContext('addImages([{name:"scene.png",size:5,type:"image/png"}],"monitorImages")',context);
+ media=runInContext("readMediaMeta()",context);assert.deepEqual(Array.from(media.introImages),["scene.png"]);assert.deepEqual(Array.from(media.monitorImages),["train.png","scene.png"]);
+  const valid=runInContext('prepareCprPreset({caseMode:"algorithm",algorithmId:"reanimation-kind",values:defaultVitals()})',context);assert.equal(valid.notice,"");
 
 
 });
