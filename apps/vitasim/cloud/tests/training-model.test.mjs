@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {initial,apply,view} from "../src/state.mjs";
 import {CASES} from "../src/cases.mjs";
 import {algorithms} from "../src/catalog.mjs";
-import {readFileSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdtempSync,cpSync,mkdirSync,readdirSync,rmSync} from "node:fs";
+import {join,dirname} from "node:path";
 import {execFileSync} from "node:child_process";
 import {createContext,runInContext} from "node:vm";
 import {fileURLToPath} from "node:url";
@@ -188,4 +189,31 @@ test("Fernbedienung: kompakte SAMPLE-Liste und natives Scrollen im Seitenfenster
  assert.equal(prevented,false);assert.equal(sc.scrollTop,0);
  wheel({target:{closest:()=>null},deltaY:50,preventDefault:()=>{prevented=true;}});
  assert.equal(prevented,true);assert.equal(sc.scrollTop,50);
+});
+
+test("Build verarbeitet Windows-CRLF und Linux-LF identisch",()=>{
+ const cloud=fileURLToPath(new URL("../",import.meta.url));
+ const temp=mkdtempSync(join(cloud,".crlf-test-"));
+ try{
+  const c=join(temp,"cloud"),original=join(temp,"app/public"),output=join(c,"public/training");
+  mkdirSync(c,{recursive:true});mkdirSync(dirname(original),{recursive:true});
+  cpSync(join(cloud,"../app/public"),original,{recursive:true});
+  for(const entry of ["prepare-training.mjs","src","training"])cpSync(join(cloud,entry),join(c,entry),{recursive:true});
+  const build=()=>execFileSync(process.execPath,[join(c,"prepare-training.mjs")]);
+  build();
+  const transformed=["library.html","library-cards.js","case-start-ui.js","editor.html","remote.html","js/pages/remote.js","js/optional-notes.js","js/remote/debriefing.js","debriefing.html","js/pages/debriefing.js","free-simulation.html","js/free-observation.js"];
+  const reference=new Map(transformed.map(name=>[name,readFileSync(join(output,name),"utf8")]));
+  function windowsCheckout(dir){
+   for(const entry of readdirSync(dir,{withFileTypes:true})){
+    const path=join(dir,entry.name);
+    if(entry.isDirectory())windowsCheckout(path);
+    else if(/\.(?:js|html)$/.test(entry.name)){
+     const lf=readFileSync(path,"utf8").replace(/\r\n/g,"\n");
+     writeFileSync(path,lf.replace(/\n/g,"\r\n"));
+    }
+   }
+  }
+  windowsCheckout(original);build();
+  for(const [name,expected] of reference)assert.equal(readFileSync(join(output,name),"utf8"),expected,name);
+ }finally{rmSync(temp,{recursive:true,force:true});}
 });

@@ -5,10 +5,13 @@ import {CATEGORIES} from "./src/case-category.mjs";
 import {DIFFICULTIES} from "./src/case-difficulty.mjs";
 const difficultyOptions=Object.entries(DIFFICULTIES).map(([v,l])=>`<option value="${v}">${l}</option>`).join("");
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
+// Source files may be checked out with CRLF on Windows. The build performs
+// exact multiline replacements, so normalize text before any transformation.
+const readText=path=>readFileSync(path,"utf8").replace(/\r\n/g,"\n");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
 for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css"])copyFileSync(join(root,"training",f),join(out,f));
-let lib=readFileSync(join(source,"library.html"),"utf8");
+let lib=readText(join(source,"library.html"));
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
 if(lim<0||!preview)throw Error("Originalbibliothek geändert");
@@ -33,7 +36,7 @@ lib=lib.replace(/<select id="cat">[\s\S]*?<\/select>/,`<select id="cat" aria-lab
 lib=lib.replace('<select id="diff">',`<select id="difficultyFilter" aria-label="Schwierigkeitsstufe"><option value="">Alle Schwierigkeitsstufen</option>${difficultyOptions}</select><select id="diff" aria-label="Fallmerkmale">`);
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 writeFileSync(join(out,"library.html"),lib);
-const original=readFileSync(join(source,"js/pages/library.js"),"utf8");
+const original=readText(join(source,"js/pages/library.js"));
 const start=original.indexOf("let cases=[];"),end=original.indexOf("async function reloadCases()");
 if(start<0||end<=start)throw Error("Original-Kartenrenderer geändert");
 let cards=original.slice(start,end);
@@ -55,10 +58,10 @@ writeFileSync(join(out,"library-cards.js"),cards);
 // Keep the Pi form helpers and preflight; the cloud wizard has its own responsive layout.
 function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
 const previewUI=originalPart(original,"function caseStartVariantOptions","async function applyCaseStartPreset")+originalPart(original,"const CASE_ANAM_LABELS","function caseStartIcon");
-const preflight=originalPart(readFileSync(join(source,"js/pages/remote.js"),"utf8"),"function checkRemoteCaseBeforeStart","async function startSelectedCase");
+const preflight=originalPart(readText(join(source,"js/pages/remote.js")),"function checkRemoteCaseBeforeStart","async function startSelectedCase");
 writeFileSync(join(out,"case-start-ui.js"),previewUI+preflight);
 
-let editor=readFileSync(join(source,"offline-falleditor.html"),"utf8").replace(/<title>[^<]*<\/title>/,"<title>Falleditor | RS-Ausbildung</title>");
+let editor=readText(join(source,"offline-falleditor.html")).replace(/<title>[^<]*<\/title>/,"<title>Falleditor | RS-Ausbildung</title>");
 editor=editor.replace(/<link rel="manifest"[^>]+>/,'').replace('src="/js/vitasim-notice.js"','src="/training/js/vitasim-notice.js"');
 editor=editor.replace(/<div id="offlinePinGate"[\s\S]*?(?=<div class="offline-shell">)/,'<div id="offlinePinGate" class="offline-pin-gate"><div class="offline-pin-box"><h2>Cloud-Zugang</h2><p id="offlinePinStatus">Anmeldung wird geprüft …</p><a href="/">Zur Anmeldung</a></div></div>\n');
 // The original offline editor calls this before its const $ helper is initialized.
@@ -110,7 +113,7 @@ editor=editor.replace('</head>','<link rel="stylesheet" href="/training/training
 if(!editor.includes('id="saveCloudCase"')||editor.includes('navigator.serviceWorker.register')||editor.includes("pin==='0000'"))throw Error("Originaleditor-Integration fehlgeschlagen");
 // Port the original online editor's template and automatic-trigger sections, retaining
 // the already accepted standalone editor and cloud-specific media upload behavior.
-const originalControl=readFileSync(join(source,"control.html"),"utf8");
+const originalControl=readText(join(source,"control.html"));
 const extract=(a,b)=>{const i=originalControl.indexOf(a),j=originalControl.indexOf(b,i);if(i<0||j<=i)throw Error("Online-Falleditor geändert: "+a);return originalControl.slice(i,j);};
 const triggerMarkup=extract('    <div class="fall-editor-subtitle fall-band fall-band-triggers">','    <section class="case-ui-config"');
 const templateMarkup=`<section class="cloud-template-panel"><div class="cloud-template-head"><div><h2>Fallvorlage wählen</h2><p>Grundstruktur wählen und anschließend anpassen.</p></div><button type="button" class="cloud-template-apply" onclick="applyFallTemplate()">Template anwenden</button></div><div class="cloud-template-grid" role="group" aria-label="Fallvorlagen">${[['blank','Leer'],['internal','Internistischer Notfall'],['trauma','Trauma'],['pediatric','Pädiatrie'],['resus','Reanimation'],['algorithm','CPR-Training']].map(([key,title])=>`<button type="button" class="cloud-template-tile" data-template="${key}" aria-pressed="${key==='blank'}" onclick="selectCloudTemplate(this)"><strong>${title}</strong></button>`).join('')}</div><select id="fallTemplateSelect" hidden aria-label="Fallvorlage">${['blank','internal','trauma','pediatric','resus','algorithm'].map(key=>`<option value="${key}">${key}</option>`).join('')}</select></section>`;
@@ -161,7 +164,7 @@ for(const f of remoteFiles){mkdirSync(dirname(join(out,f)),{recursive:true});cop
 copyFileSync(join(root,"training/remote-cloud.js"),join(out,"remote-cloud.js"));
 copyFileSync(join(root,"training/review-model.js"),join(out,"review-model.js"));
 copyFileSync(join(root,"training/home.js"),join(out,"home.js"));
-let remote=readFileSync(join(source,"remote.html"),"utf8");
+let remote=readText(join(source,"remote.html"));
 remote=remote.replaceAll(">VitaSim Fernbedienung<",">Szenarientrainings<");
 remote=remote.replace(/<script src="\/js\/core\/device-client\.js"><\/script>/,'');
 remote=remote.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
@@ -185,7 +188,7 @@ remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigat
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
 remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
 writeFileSync(join(out,"remote.html"),remote);
-let page=readFileSync(join(source,"js/pages/remote.js"),"utf8").replaceAll("VitaSim Fernbedienung","Szenarientrainings");
+let page=readText(join(source,"js/pages/remote.js")).replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
 change("trainingUi.hidden=!running;prepSection.hidden=true;","trainingUi.hidden=!running;prepSection.hidden=running;document.body.classList.toggle('cloud-idle',!running);");
 change("location.href=target||'/';","if(target==='/library.html')VitaRemoteCloud.goLibrary();else VitaRemoteCloud.goPilot();");
@@ -243,7 +246,7 @@ setInterval(()=>{if(!state.running||cloudAssessmentWrites||cloudQueuedAlgorithm|
 `;
 page=page.slice(0,vitalStart)+`async function remoteCommitVital(key,val){try{const seconds=Number(document.getElementById('remoteGradientSeconds')?.value||0),n=Number(val);if(!Number.isFinite(n))return;const r=await fetch('/api/manual-vital',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,primary:n,seconds})});const o=await r.json();if(!r.ok)throw Error(o.error);replaceRemoteState(o.state);render();}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState();}}\n`+page.slice(vitalEnd);
 mkdirSync(join(out,"js/pages"),{recursive:true});writeFileSync(join(out,"js/pages/remote.js"),page);
-let notesSource=readFileSync(join(source,"js/optional-notes.js"),"utf8");
+let notesSource=readText(join(source,"js/optional-notes.js"));
 notesSource=notesSource.replace("const key='vitasim.personalNotes.v1', metaKey='vitasim.personalNotes.meta.v1';","const suffix='.cloud.room.'+VitaRemoteCloud.room;const key='vitasim.personalNotes.v1'+suffix, metaKey='vitasim.personalNotes.meta.v1'+suffix;").replace("const marksKey='vitasim.trainerObservations.v1', enabledKey='vitasim.trainerNotes.enabled.v1';","const marksKey='vitasim.trainerObservations.v1'+suffix, enabledKey='vitasim.trainerNotes.enabled.v1'+suffix;");
 notesSource=notesSource.replace("function saveNote(text){const note=", "async function saveNote(text){try{await VitaRemoteCloud.command({type:'note',text});}catch(e){vitaNotice('Cloud-Notiz nicht gespeichert: '+e.message,true);return false;}const note=");
 notesSource=notesSource.replace("if(write(key,[...load(),note].slice(-1000)))renderAll()}","if(write(key,[...load(),note].slice(-1000)))renderAll();return true;}");
@@ -255,7 +258,7 @@ writeFileSync(join(out,"js/optional-notes.js"),notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
 
 // Original overlay and guided assessment are retained; only storage/navigation are adapted.
-let overlayJs=readFileSync(join(source,"js/remote/debriefing.js"),"utf8");
+let overlayJs=readText(join(source,"js/remote/debriefing.js"));
 overlayJs=overlayJs.replace("state.selectedPreset?fetch('/api/preset?id='+encodeURIComponent(state.selectedPreset),{cache:'no-store'}).then(r=>r.json()):Promise.resolve({})","fetch('/api/preset',{cache:'no-store'}).then(r=>r.json())");
 overlayJs=overlayJs.replaceAll(".then(r=>r.json())",".then(async r=>{if(!r.ok)throw Error('Debriefing-Daten nicht erreichbar');return r.json()})");
 overlayJs=overlayJs.replace("debriefData.session.exercisePurpose=debriefData.session.exercisePurpose||liveDebriefSession.exercisePurpose||sessionStorage.getItem('vitasimExercisePurpose')||'';","window.vitaSkipRsAssessment=false;");
@@ -295,7 +298,7 @@ remote=remote.replace('</body>',openScript+'</body>');writeFileSync(join(out,"re
 
 // Phase 6: original standalone printable debrief report, scoped to a saved run.
 copyFileSync(join(root,"training/debrief-cloud.js"),join(out,"debrief-cloud.js"));
-let report=readFileSync(join(source,"debriefing.html"),"utf8");
+let report=readText(join(source,"debriefing.html"));
 report=report.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 report=report.replace(/<script src="\/training\/js\/core\/device-client\.js"><\/script>/,"");
 report=report.replace(/<button[^>]+id="monitorBtn"[^>]*>.*?<\/button>/,'');
@@ -311,13 +314,13 @@ report=report.replace('<section class="section"><h2>Anamnese', '<section class="
 report=report.replace('<script src="/training/js/pages/debriefing.js"></script>','<script src="/training/shared.js"></script><script src="/training/review-model.js"></script><script src="/training/debrief-cloud.js"></script><script src="/training/js/pages/debriefing.js"></script>');
 if(!report.includes('debrief-cloud.js'))throw Error("Original-Debriefing geändert");
 writeFileSync(join(out,"debriefing.html"),report);
-let reportJs=readFileSync(join(source,"js/pages/debriefing.js"),"utf8");
+let reportJs=readText(join(source,"js/pages/debriefing.js"));
 reportJs=reportJs.replace("if(!r.length)return null;return r.reduce","if(!r.length||t>r.at(-1).t)return null;return r.reduce");
 reportJs=reportJs.replace('renderTimeline();renderEvents();','renderTimeline();renderEvents();await VitaDebriefCloud.initialize();');
 writeFileSync(join(out,"js/pages/debriefing.js"),reportJs);
 
 // Phase 7: original free-simulation controls, using the same authorized room.
-let free=readFileSync(join(source,"free-simulation.html"),"utf8").replace("<h1>Freie Simulation</h1>","<h1>Freies Training</h1>");
+let free=readText(join(source,"free-simulation.html")).replace("<h1>Freie Simulation</h1>","<h1>Freies Training</h1>");
 free=free.replace(/<script src="\/(?:js\/core\/device-client)\.js"><\/script>/g,"");
 free=free.replace(/(src|href)="\/(?!\/)([^"]+\.(?:js|css)(?:\?[^"]*)?)"/g,'$1="/training/$2"');
 free=free.replace(/<button class="cockpit-link" type="button" onclick="leaveFreeSimulation\('\/'\)">[\s\S]*?<\/button>/,'').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
@@ -357,7 +360,7 @@ let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||f
 if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
 free=free.replace('<span>Fallbibliothek</span></button>',`<span>Fallbibliothek</span></button><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
 writeFileSync(join(out,"free-simulation.html"),free);
-let freeObs=readFileSync(join(source,"js/free-observation.js"),"utf8");
+let freeObs=readText(join(source,"js/free-observation.js"));
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");
 writeFileSync(join(out,"js/free-observation.js"),freeObs);
 
