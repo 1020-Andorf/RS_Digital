@@ -172,10 +172,34 @@ document.getElementById("saveCloudCase").onclick=async()=>{
   setStatus("Fall in Cloud gespeichert · "+(p.rsExamExample?"RS-Prüfungsbeispiele":"Szenarientrainings")+" · Revision "+result.revision);
  }catch(e){setStatus("Cloud-Speichern fehlgeschlagen: "+e.message);}finally{b.disabled=false;}
 };
+function useMeasureCatalog(c){
+ caseMeasureCatalog=c||{measures:[]};const m=caseMeasureCatalog.measures||[];
+ offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,x.label]));
+ MEASURE_REACTION_LABELS.splice(0,MEASURE_REACTION_LABELS.length,...m.map(x=>x.label));
+ const group=$("cloudMeasureGroup");
+ if(group){const prior=group.value;group.replaceChildren(...(caseMeasureCatalog.groups||[]).map(g=>new Option(g.title,g.key)));if((caseMeasureCatalog.groups||[]).some(g=>g.key===prior))group.value=prior;}
+}
+const measureForm=$("cloudMeasureForm");
+if(measureForm)measureForm.onsubmit=async e=>{
+ e.preventDefault();const button=$("cloudMeasureSave"),line=$("cloudMeasureStatus");if(button.disabled)return;button.disabled=true;
+ try{
+  const label=$("cloudMeasureName").value.trim(),group=$("cloudMeasureGroup").value,level=$("cloudMeasureLevel").value;
+  const fields=$("cloudMeasureFields").value.split("\n").filter(x=>x.trim()).map(x=>{const [label,...options]=x.split("|").map(t=>t.trim());return {label,options};});
+  const id="custom-"+crypto.randomUUID(),selected=readOfflineMeasureVisibility();
+  const response=await fetch("/api/platform/workspace/measure-add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:caseMeasureCatalog.revision||0,measure:{id,label,group,level,fields}})});
+  const result=await response.json();if(!response.ok){
+   if(response.status===409){const next=await vc.api("training-catalog");useMeasureCatalog(next.measures);renderOfflineMeasureVisibility(selected);refreshRules();}
+   throw Error(result.error||"Maßnahme konnte nicht gespeichert werden.");
+  }
+  useMeasureCatalog(result);renderOfflineMeasureVisibility(selected.length?[...selected.filter(x=>x!=="__none__"),id]:[]);refreshRules();
+  $("cloudMeasureName").value="";$("cloudMeasureFields").value="";
+  line.textContent="Maßnahme im gemeinsamen Katalog angelegt und für diesen Fall ausgewählt. Jetzt den Fall speichern.";
+ }catch(e){line.textContent=e.message;}finally{button.disabled=false;}
+};
 (async()=>{try{
  if(!await vc.editorAllowed())throw Error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich.");
  await vc.authorize();const trainingCatalog=await vc.api("training-catalog");
- caseMeasureCatalog=trainingCatalog.measures||{measures:[]};const m=caseMeasureCatalog.measures||[];offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,x.label]));MEASURE_REACTION_LABELS.splice(0,MEASURE_REACTION_LABELS.length,...m.map(x=>x.label));
+ useMeasureCatalog(trainingCatalog.measures);
  cloudAlgorithms=trainingCatalog.algorithms?.paths||[];const alg=document.getElementById("presetAlgorithmId");if(alg){alg.replaceChildren(new Option("Bitte auswählen",""),...cloudAlgorithms.map(x=>new Option(x.title,x.id)));alg.addEventListener('change',()=>{$('cloudChecklistStatus').textContent='';});}
  const id=params.get("id");
  if(!id){renderOfflineMeasureVisibility([]);renderMeasureReactionsEditor({});refreshRules();}

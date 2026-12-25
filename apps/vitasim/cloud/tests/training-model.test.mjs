@@ -36,7 +36,7 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  assert.ok(editor.indexOf('>Fallbeschreibung</div>')<editor.indexOf('>Einsatzmeldung für Teilnehmende</div>'));
  assert.ok(editor.indexOf('>Einsatzmeldung für Teilnehmende</div>')<editor.indexOf('>3S, Kategorie und Ausbildungsziel</div>'));
  assert.ok(editor.indexOf('>3S, Kategorie und Ausbildungsziel</div>')<editor.indexOf('>Anamnese · SAMPLE(R) / OPQRST</div>'));
- assert.match(editor,/id="presetTrainingImageUpload"/);assert.match(editor,/id="presetFindingImageUpload"/);assert.match(editor,/<summary>Fallimport<\/summary>/);
+ assert.ok(editor.indexOf('id="offlineEventsCard"')<editor.indexOf('id="offlineCaseUiCard"'));assert.ok(editor.indexOf('id="offlineCaseUiCard"')<editor.indexOf('id="offlineVariantsCard"'));assert.match(editor,/id="cloudMeasureForm"/);assert.doesNotMatch(editor,/class="cloud-template-tile"[^>]*><span/);assert.match(editor,/id="presetTrainingImageUpload"/);assert.match(editor,/id="presetFindingImageUpload"/);assert.match(editor,/<summary>Fallimport<\/summary>/);
  assert.match(library,/id="eveningTab"/);assert.doesNotMatch(library,/id="importCase"/);assert.match(library,/<header class="workspace-head">[\s\S]*?id="archiveToggle"[\s\S]*?<\/header>/);
  assert.match(editor,/id="cloudCategory"><option>Internistisch<\/option><option>Trauma<\/option>/);assert.match(editor,/id="cloudDifficulty"/);assert.match(library,/id="caseStartPreview"/);assert.match(library,/id="caseStartRemote"/);assert.doesNotMatch(library,/cloudPreview|Fall übernehmen/);
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");assert.match(cards,/case-tile/);assert.match(cards,/VitaCloud.go/);
@@ -58,6 +58,17 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  const adapter=readFileSync(new URL("../public/training/editor.js",import.meta.url),"utf8");
  runInContext(adapter,context);await new Promise(r=>setImmediate(r));
  assert.equal(els.get("offlinePinGate").style.display,"none",els.get("offlinePinStatus").textContent);
+ // Adding a catalogue measure preserves the editor, populates selection and
+ // makes the entry immediately available to trigger configuration.
+ context.crypto=globalThis.crypto;
+ let measureRequest;
+ context.fetch=async(url,opts)=>{assert.match(url,/measure-add$/);measureRequest=JSON.parse(opts.body);const m=measureRequest.measure;return {ok:true,json:async()=>({revision:1,groups:[{key:"A",title:"Airway"}],measures:[m]})};};
+ els.get("cloudMeasureName").value="Test & <Maßnahme>";els.get("cloudMeasureGroup").value="A";els.get("cloudMeasureLevel").value="RS";els.get("cloudMeasureFields").value="Art | Eins | Zwei";
+ await els.get("cloudMeasureForm").onsubmit({preventDefault(){}});
+ assert.equal(measureRequest.measure.label,"Test & <Maßnahme>");assert.deepEqual(measureRequest.measure.fields,[{label:"Art",options:["Eins","Zwei"]}]);
+ assert.match(els.get("caseMeasureVisibility").innerHTML,/Test &amp; &lt;Maßnahme&gt;/);assert.match(els.get("caseMeasureVisibility").innerHTML,/checked/);
+ assert.equal(runInContext("caseMeasureCatalog.revision",context),1);
+
  assert.match(els.get("autoTriggerRows").innerHTML,/Testtrigger/);
  runInContext('findings=[{kind:"medication",title:"Testliste",text:"",image:"",medications:[{name:"Testpräparat",strength:"",schedule:"",note:"",image:"unbekannt.png"}]}]',context);
  const collected=runInContext("collectPreset()",context);

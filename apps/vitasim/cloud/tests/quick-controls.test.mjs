@@ -38,18 +38,19 @@ test("Schnellzugriffe: Leitstelle, Befunddialog und Sound direkt anklicken",asyn
  const sent=[],remote={room:"3",ready:Promise.resolve(),connected:()=>true,snapshot:()=>snapshot,record:async()=>({revision:1,images:[{name:"pack.png",data:"data:image/png;base64,AAAA"},{name:"train.png",data:"data:image/png;base64,BBBB"}],sounds:[{name:"tone",data:"data:audio/wav;base64,AAAA"}]}),command:async payload=>{sent.push(payload);if(payload.type==="dispatchRequest")snapshot.dispatchRequests.push({...payload,id:"d",status:"pending",dueMs:300000});if(payload.type==="revealFinding")snapshot.revealedFindings.push(payload.index);}};
  const ctx=createContext({window:{VitaRemoteCloud:remote},document:{body:root,getElementById:()=>strip,createElement:t=>new Element(t)},Option,addEventListener(){},setInterval:f=>{tick=f;}});
  runInContext(source("simulation-extras.js"),ctx);await flush();
- const panel=byClass(root,"simulation-extras"),tabs=byClass(panel,"extras-tabs");assert.equal(panel.hidden,false);
- await tabs.children[0].onclick();assert.equal(byClass(panel,"extras-body").hidden,false);
+ const panel=byClass(root,"simulation-extras"),tabs=byClass(panel,"extras-tabs"),dock=byClass(root,"extras-dock");assert.equal(panel.hidden,true);assert.equal(dock.hidden,false);
+ await dock.children[0].onclick();assert.equal(panel.hidden,false);assert.equal(byClass(panel,"extras-body").hidden,false);
  await byText(panel,"button","Polizei").onclick();await byText(panel,"button","5 Min.").onclick();
  await panel.querySelector("form").onsubmit({preventDefault(){}});assert.equal(sent.at(-1).kind,"polizei");assert.equal(sent.at(-1).minutes,5);
- await tabs.children[1].onclick();await panel.querySelectorAll("button").find(b=>b.textContent.includes("Testbefund")).onclick();const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/Ergebnis/);dialog.close();
+ await dock.children[1].onclick();assert.equal(tabs.hidden,true);await panel.querySelectorAll("button").find(b=>b.textContent.includes("Testbefund")).onclick();const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/Ergebnis/);dialog.close();
  await panel.querySelectorAll("button").find(b=>b.textContent.includes("Medikamentenplan")).onclick();
  assert.equal(sent.at(-1).index,1);assert.match(dialog.textContent,/Testpräparat/);assert.match(dialog.textContent,/Fiktive Fallangabe/);assert.equal(dialog.querySelector("details").querySelector("img").src,"data:image/png;base64,AAAA");dialog.close();
  assert.ok(!panel.querySelectorAll("button").some(b=>b.textContent.includes("pack.png")));
  await panel.querySelectorAll("button").find(b=>b.textContent.includes("Trainingsbild")).onclick();assert.match(sent.at(-1).text,/Fallbild gezeigt: Trainingsbild/);assert.equal(dialog.querySelector("img").src,"data:image/png;base64,BBBB");dialog.close();
- await tabs.children[2].onclick();await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();assert.equal(sent.at(-1).type,"note");assert.equal(byClass(panel,"extras-stop").hidden,false);
- snapshot={...snapshot,phase:"paused"};await tick();assert.equal(byClass(panel,"extras-stop").hidden,true);
- snapshot={...snapshot,phase:"stopped"};await tick();assert.equal(panel.hidden,true);
+ await dock.children[0].onclick();assert.equal(tabs.hidden,false);await tabs.children[1].onclick();await panel.querySelectorAll("button").find(b=>b.dataset.sound==="tone").onclick();assert.equal(sent.at(-1).type,"note");assert.equal(byClass(dock,"extras-stop").hidden,false);
+ await dock.children[0].onclick();assert.equal(panel.hidden,true);assert.equal(byClass(dock,"extras-stop").hidden,false);
+ snapshot={...snapshot,phase:"paused"};await tick();assert.equal(byClass(dock,"extras-stop").hidden,true);
+ snapshot={...snapshot,phase:"stopped"};await tick();assert.equal(panel.hidden,true);assert.equal(dock.hidden,true);
 });
 
 test("Übungsabend als Vorlage ablegen und neue unabhängige Kopie erstellen",async()=>{

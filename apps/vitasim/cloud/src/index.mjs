@@ -113,6 +113,7 @@ export class TrainingRoom {
           if(path==="/catalog/plan-save"&&req.method==="POST")return json(await catalog.savePlan(await parse(req,32768)));
           if(path==="/catalog/plan-delete"&&req.method==="POST")return json(await catalog.deletePlan(await parse(req)));
           if(path==="/catalog/training-catalog"&&req.method==="GET")return json({measures:await catalog.measureCatalog(),assessments,algorithms});
+          if(path==="/catalog/measure-add"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768),true));
           if(path==="/catalog/measure-save"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768)));
           if(path==="/catalog/history"&&req.method==="GET")return json(await catalog.history(new URL(req.url).searchParams.get("id")));
           if(path==="/catalog/trash"&&req.method==="GET")return json(await catalog.trash());

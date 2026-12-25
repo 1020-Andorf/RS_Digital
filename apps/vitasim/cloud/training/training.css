@@ -262,3 +262,23 @@ html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-previe
 .offline-shell .thumb .image-phase-row label:has(input:disabled){opacity:.55}
 .offline-shell .thumb .image-phase-row input[type=checkbox]{width:auto!important;min-height:0!important;accent-color:#167e68}
 @media(max-width:700px){.offline-shell .editor-media-uploads,.offline-shell .editor-sound-options{grid-template-columns:1fr}}
+
+/* Lightweight template selection and full-width case measure catalogue. */
+.offline-shell .cloud-template-tile{min-height:54px!important;justify-content:center;text-align:center!important;padding:10px!important}
+.offline-shell #offlineCaseUiCard .case-ui-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px}
+.offline-shell #offlineMeasureUi{min-width:0;width:100%;grid-column:1/-1}
+.offline-shell #caseMeasureVisibility{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important;gap:7px;max-width:none!important;width:100%}
+.offline-shell #caseMeasureVisibility label{min-width:0;box-sizing:border-box;overflow-wrap:anywhere;align-items:center}
+.offline-shell .cloud-measure-create{margin-top:13px;border:1px solid #d5e1e7;border-radius:10px;background:#f5f9fa;padding:10px 12px}
+.offline-shell .cloud-measure-create summary{cursor:pointer;color:#186578;font-size:13px;font-weight:750}
+.offline-shell .cloud-measure-create form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:start}
+.offline-shell .cloud-measure-create form label{display:grid;gap:5px;font-size:12px;font-weight:650;min-width:0}
+.offline-shell .cloud-measure-create :is(input,textarea,select){min-width:0;width:100%;box-sizing:border-box}
+.offline-shell .cloud-measure-fields,.offline-shell .cloud-measure-actions{grid-column:1/-1}
+.offline-shell .cloud-measure-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.offline-shell #cloudMeasureStatus{font-size:12px;color:#527080;margin:0;flex:1}
+.offline-shell #cloudMeasureSave{border:1px solid #167e68;border-radius:8px;background:#167e68;color:white;font:inherit;font-weight:700;font-size:13px;padding:9px 13px;cursor:pointer}
+.offline-shell #cloudMeasureSave:disabled{opacity:.5}
+#caseStartPreview .case-start-setup :is(input,select,option){font-weight:400!important}
+#caseStartPreview .case-start-setup input::placeholder{font-weight:400!important}
+@media(max-width:650px){.offline-shell .cloud-measure-create form{grid-template-columns:1fr}}

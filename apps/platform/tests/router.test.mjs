@@ -271,3 +271,16 @@ test("Übungsabendvorlagen: Redaktionsrecht und Ursprung auch beim Speichern und
  assert.equal((await request(root+"template-delete",{cookie:examiner,body:remove})).status,403);
  assert.equal((await request(root+"template-delete",{cookie:editor,body:remove})).status,200);
 });
+
+test("Falleditor: Redaktionsrecht darf Maßnahmen anlegen, aber nicht überschreiben",async()=>{
+ const root="/api/platform/workspace/",admin=session("admin@example.org"),editor=session("editor@example.org"),examiner=session("examiner@example.org");
+ const catalog=await (await request(root+"training-catalog",{cookie:admin})).json();
+ const measure={id:"test-editor-massnahme",label:"Test Editor Maßnahme",group:"A",level:"RS",fields:[{label:"Art",options:["Test"]}]};
+ const b={revision:catalog.measures.revision||0,measure};
+ assert.equal((await request(root+"measure-add",{body:b})).status,401);
+ assert.equal((await request(root+"measure-add",{cookie:examiner,body:b})).status,403);
+ assert.equal((await request(root+"measure-add",{cookie:editor,body:b,origin:"https://bad.example"})).status,403);
+ const r=await request(root+"measure-add",{cookie:editor,body:b});assert.equal(r.status,200);const next=await r.json();assert.ok(next.measures.some(m=>m.id===measure.id));
+ assert.equal((await request(root+"measure-add",{cookie:editor,body:{revision:next.revision,measure}})).status,409);
+ assert.equal((await request(root+"measure-save",{cookie:editor,body:{revision:next.revision,measure}})).status,403);
+});
