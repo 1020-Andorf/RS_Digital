@@ -1,10 +1,14 @@
-/* Pi preview lifecycle adapted to the Cloud room; preview never changes room state. */
-let caseStartCurrent=null,caseStartFull=null,caseStartRecord=null,caseStartImageIndex=0,caseStartViewedImages=new Set(),caseStartPageY=0,caseStartBusy=false,caseStartRequest=0,caseStartFocus,caseStartStep=0;
+/* Cloud-only preparation: internal information is never included in the shared briefing. */
+let caseStartCurrent=null,caseStartFull=null,caseStartRecord=null,caseStartImageIndex=-1,caseStartViewedImages=new Set(),caseStartPageY=0,caseStartBusy=false,caseStartRequest=0,caseStartFocus,caseStartStep=0,caseStartZoom=false;
 const caseStartPreview=document.getElementById("caseStartPreview"),caseStartBody=document.getElementById("caseStartBody"),caseStartTitle=document.getElementById("caseStartTitle");
 const startButton=document.getElementById("caseStartRemote"),startStatus=document.getElementById("caseStartStatus");
-function caseStartImages(){const available=(caseStartRecord?.images||[]).map(x=>x.name);return (caseStartFull?.introImages??caseStartFull?.images??available).filter(x=>available.includes(x));}
+const dispatchKeys=[["keyword","Einsatzstichwort"],["location","Einsatzort"],["patient","Patienteninformation"],["details","Meldung"],["unit","Einsatzmittel"]];
+function caseStartIntroImages(){const available=(caseStartRecord?.images||[]).map(x=>x.name);return (caseStartFull?.introImages??caseStartFull?.images??available).filter(x=>available.includes(x));}
+function caseStartDispatchImages(){return caseStartIntroImages().filter(n=>/einsatz[\s_-]*meldung|alarmierung|terminalmeldung/i.test([n,caseStartFull?.imageTitles?.[n]].join(" ")));}
+function caseStartDispatch(){const d=caseStartFull?.dispatch||{};return dispatchKeys.map(([k,label])=>[k,label,String(d[k]||"").trim()]).filter(([, ,v])=>v);}
+function caseStartImages(){const old=caseStartDispatchImages();return caseStartIntroImages().filter(n=>!old.includes(n));}
 function caseStartMedia(name){return caseStartRecord?.images?.find(x=>x.name===name)?.data||"";}
-function caseStartExtra(p){return (p.instructorText?'<div class="trainer-goal-box"><small>Ausbilderhinweis</small><span>'+esc(p.instructorText)+'</span></div>':'')+(caseStartRecord?.sounds||[]).map(x=>'<div class="case-start-sound"><b>'+esc(p.soundTitles?.[x.name]||x.name)+'</b><audio controls preload="none" src="'+esc(x.data)+'"></audio></div>').join("");}
+function caseStartExtra(p){return (p.instructorText?'<div class="brief-info-card"><h4>Ausbilderhinweis</h4><p>'+esc(p.instructorText)+'</p></div>':'')+(caseStartRecord?.sounds||[]).map(x=>'<div class="case-start-sound"><b>'+esc(p.soundTitles?.[x.name]||x.name)+'</b><audio controls preload="none" src="'+esc(x.data)+'"></audio></div>').join("");}
 async function openCaseStartPreview(id){
  if(caseStartBusy)return;
  const request=++caseStartRequest;
@@ -12,51 +16,72 @@ async function openCaseStartPreview(id){
   status("Fall wird geladen …");
   const rec=await cloud.api("case?id="+encodeURIComponent(id));
   if(request!==caseStartRequest)return;
-  caseStartStep=0;caseStartCurrent=id;caseStartRecord=rec;caseStartFull=rec.preset;caseStartImageIndex=0;caseStartViewedImages=new Set();
+  caseStartStep=0;caseStartCurrent=id;caseStartRecord=rec;caseStartFull=rec.preset;caseStartImageIndex=-1;caseStartZoom=false;caseStartViewedImages=new Set();
   caseStartFocus=document.activeElement;caseStartPageY=window.scrollY||0;
-  caseStartTitle.textContent=caseStartFull.name||id;startStatus.textContent="";
+  startStatus.textContent="";
   renderCaseStartPreview(typeof libraryMode!=="undefined"&&libraryMode==="exam"?{purpose:"RS-Prüfung"}:null);status("");
   document.documentElement.classList.add("case-start-locked");document.body.style.top=`-${caseStartPageY}px`;
   caseStartPreview.classList.add("open");caseStartPreview.setAttribute("aria-hidden","false");document.body.classList.add("case-start-lock");
   document.getElementById("caseStartX").focus();
  }catch(e){if(request===caseStartRequest)status(e.message);}
 }
-function caseStartPrev(){if(!caseStartBusy&&caseStartImageIndex>0){const f=captureCaseStartForm();caseStartImageIndex--;renderCaseStartPreview(f);}}
-function caseStartNext(){if(!caseStartBusy&&caseStartImageIndex<caseStartImages().length-1){const f=captureCaseStartForm();caseStartImageIndex++;renderCaseStartPreview(f);}}
+function caseStartSelectImage(index){
+ if(caseStartBusy||index< -1||index>=caseStartImages().length)return;
+ const f=captureCaseStartForm();caseStartImageIndex=index;caseStartZoom=false;renderCaseStartPreview(f);
+}
+function caseStartPrev(){if(caseStartImageIndex>=0)caseStartSelectImage(caseStartImageIndex-1);}
+function caseStartNext(){if(caseStartImageIndex<caseStartImages().length-1)caseStartSelectImage(caseStartImageIndex+1);}
+function caseStartToggleZoom(){const f=captureCaseStartForm();caseStartZoom=!caseStartZoom;renderCaseStartPreview(f);}
 function closeCaseStartPreview(){if(caseStartBusy)return;++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();}
-// Keep the Pi form and media renderer; divide it into three clear, separate screens.
+function caseStartSetup(p){
+ return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><label>Übungszweck<select id="caseStartPurpose"><option value="">Bitte auswählen</option><option>Übungsabend</option><option>RS-Prüfung</option><option>NFS-Prüfung</option><option>Freies Üben</option></select></label><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
+}
+function caseStartAnamTable(title,type,values){
+ return `<section class="brief-info-card"><h4>${title}</h4><dl class="brief-anam-list">${Object.entries(CASE_ANAM_LABELS[type]).map(([letter,label])=>`<div><dt><b>${letter}</b><span>${esc(label)}</span></dt><dd>${esc(values?.[letter]||"–")}</dd></div>`).join("")}</dl></section>`;
+}
+function caseStartInstructor(p){
+ const entries=[["Szene",p.scene],["Sicherheit",p.safety],["Situation",p.situation||p.caseText||p.description]].filter(([,v])=>String(v||"").trim());
+ const goal=String(p.trainingGoal||p.learningGoals||"").trim();
+ const tags=Array.isArray(p.keywords)?p.keywords:String(p.keywordsText||"").split(/[,;\n]/).filter(Boolean);
+ return `<div class="brief-private-note">Nur für Ausbilder${tags.length?" · "+esc(tags.join(" · ")):""}</div><section class="brief-info-card brief-situation"><h4>3S</h4><div class="brief-situation-grid">${(entries.length?entries:[["Szene / Sicherheit / Situation","–"]]).map(([title,value])=>`<div><b>${esc(title)}</b><p>${esc(value)}</p></div>`).join("")}</div></section><div class="brief-anam-grid">${caseStartAnamTable("SAMPLE(R)","sample",p.sample)}${caseStartAnamTable("OPQRST","opqrst",p.opqrst)}</div>${goal?`<section class="brief-info-card"><h4>Ausbildungsziel</h4><p>${esc(goal)}</p></section>`:""}${caseStartExtra(p)}`;
+}
+function caseStartTerminal(){
+ const fields=caseStartDispatch(),legacy=caseStartDispatchImages();
+ if(!fields.length&&legacy.length)return `<section class="brief-terminal brief-legacy"><div class="brief-terminal-head"><span>SIMULATION · EINSATZMELDUNG</span></div>${legacy.map(n=>`<img src="${esc(caseStartMedia(n))}" alt="Hinterlegte Einsatzmeldung" class="brief-legacy-image">`).join("")}</section>`;
+ const keyword=fields.find(([k])=>k==="keyword")?.[2];
+ return `<section class="brief-terminal"><div class="brief-terminal-head"><span>LEITSTELLE · SIMULATION</span><span class="brief-terminal-indicator">EINSATZAUFTRAG</span></div><div class="brief-terminal-content">${keyword?`<h3>${esc(keyword)}</h3>`:"<h3>Einsatzmeldung</h3>"}${fields.length?`<dl>${fields.filter(([k])=>k!=="keyword").map(([k,label,value])=>`<div class="brief-terminal-field-${k}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>`:"<p>Für diesen Fall ist keine digitale Einsatzmeldung hinterlegt.</p>"}</div><div class="brief-terminal-foot">Fiktive Einsatzdaten</div></section>`;
+}
+function caseStartGallery(p){
+ const imgs=caseStartImages(),img=imgs[caseStartImageIndex];
+ const title=n=>p.imageTitles?.[n]||n.replace(/\.[^.]+$/,"").replace(/[_-]/g," ");
+ return `<section class="brief-gallery"><div class="brief-gallery-top"><button type="button" class="brief-gallery-back" onclick="caseStartSelectImage(-1)">← Einsatzmeldung</button><span>Bild ${caseStartImageIndex+1} / ${imgs.length}</span><button type="button" onclick="caseStartToggleZoom()" aria-pressed="${caseStartZoom}">${caseStartZoom?"Verkleinern":"Vergrößern"}</button></div><div class="brief-gallery-image ${caseStartZoom?"zoom":""}" id="caseStartGalleryImage"><img src="${esc(caseStartMedia(img))}" alt="${esc(title(img))}"></div><div class="brief-gallery-nav"><button type="button" onclick="caseStartPrev()" aria-label="Vorheriges Bild">←</button><b>${esc(title(img))}</b><button type="button" onclick="caseStartNext()" aria-label="Nächstes Bild" ${caseStartImageIndex===imgs.length-1?"disabled":""}>→</button></div><div class="brief-thumbnails" aria-label="Szenenbilder">${imgs.map((n,i)=>`<button type="button" onclick="caseStartSelectImage(${i})" aria-label="${esc(title(n))}" aria-pressed="${i===caseStartImageIndex}"><img src="${esc(caseStartMedia(n))}" alt=""><span>${i+1}${caseStartViewedImages.has(i)?" ✓":""}</span></button>`).join("")}</div></section>`;
+}
 function renderCaseStartPreview(saved=null){
- const viewed=new Set(caseStartViewedImages);
- renderCaseStartPreviewOriginal(saved);
- if(caseStartStep!==2)caseStartViewedImages=viewed;
- const steps=[document.createElement("section"),document.createElement("section"),document.createElement("section")];
- const headings=["Teilnehmer und Übungszweck","Ausbilderinformationen","Einsatzbesprechung"];
- for(let i=0;i<3;i++){steps[i].className="case-start-stage";steps[i].hidden=i!==caseStartStep;const h=document.createElement("h3");h.textContent=headings[i];steps[i].append(h);}
- for(const node of [...caseStartBody.children]){
-  const i=node.classList.contains("case-start-setup")?0:node.id==="caseStartImageGuide"||node.classList.contains("case-start-image")?2:1;
-  steps[i].append(node);
- }
- const privateNote=document.createElement("p");privateNote.className="case-start-stage-note";privateNote.textContent="Nur für Ausbilder – Anamnese, Ausbildungsziel und Fallhinweise nicht den Teilnehmern zeigen.";steps[1].insertBefore(privateNote,steps[1].children[1]||null);
- const sharedNote=document.createElement("p");sharedNote.className="case-start-stage-note";sharedNote.textContent="Einsatzmeldung und Szenenbilder gemeinsam am Tablet besprechen. Der Timer startet erst im nächsten Schritt mit dem Startknopf.";steps[2].insertBefore(sharedNote,steps[2].children[1]||null);
- const progress=document.createElement("div");progress.className="case-start-steps";headings.forEach((name,i)=>{const label=document.createElement("span");label.textContent=(i+1)+" · "+name;if(i===caseStartStep)label.setAttribute("aria-current","step");progress.append(label);});
- caseStartBody.replaceChildren(progress,...steps);
- caseStartTitle.textContent=caseStartStep===2?"Einsatzbesprechung":caseStartFull?.name||"Fall";
- // The old renderer can mark an image even while hidden. Only count actual briefing images.
- if(caseStartStep===2&&caseStartImages().length)caseStartViewedImages.add(caseStartImageIndex);
+ const p=caseStartFull||{},headings=["Teilnehmer und Übungszweck","Ausbilderinformationen","Einsatzbesprechung"];
+ if(caseStartStep===2&&caseStartImageIndex>=0)caseStartViewedImages.add(caseStartImageIndex);
+ const progress=`<div class="case-start-steps">${headings.map((name,i)=>`<span ${i===caseStartStep?'aria-current="step"':""}>${i+1} · ${name}</span>`).join("")}</div>`;
+ caseStartBody.innerHTML=progress+caseStartSetup(p)+(caseStartStep===1?caseStartInstructor(p):caseStartStep===2?(caseStartImageIndex===-1?caseStartTerminal():caseStartGallery(p)):"");
+ restoreCaseStartForm(saved);
+ document.getElementById("caseStartVariant").onchange=()=>{caseStartImageIndex=-1;caseStartViewedImages=new Set();renderCaseStartPreview(captureCaseStartForm());};
+ // The case name may reveal a diagnosis; do not show it during the shared briefing.
+ caseStartTitle.textContent=caseStartStep===2?"Fallvorbereitung":p.name||"Fall";
  document.getElementById("caseStartBack").textContent=caseStartStep===0?"Abbrechen":"Zurück";
+ const gallery=document.getElementById("caseStartGalleryImage");
+ if(gallery){let x=null;gallery.ontouchstart=e=>{if(!caseStartZoom)x=e.changedTouches[0].clientX;};gallery.ontouchend=e=>{if(x===null||caseStartZoom)return;const delta=e.changedTouches[0].clientX-x;x=null;if(delta>50)caseStartPrev();if(delta< -50)caseStartNext();};}
  updateCaseStartGate();
 }
 function updateCaseStartGate(){
  const images=caseStartImages(),done=caseStartViewedImages.size>=images.length;
- startButton.textContent=caseStartStep===2?"▶ Szenario starten":"Weiter →";
- startButton.disabled=caseStartBusy||caseStartStep===2&&!done;
- const guide=document.getElementById("caseStartImageGuide");
- if(guide){guide.classList.toggle("done",done);guide.textContent=images.length?(done?"Alle Fallbilder angesehen.":"Fallbilder angesehen: "+caseStartViewedImages.size+"/"+images.length):"Keine Fallbilder hinterlegt.";}
+ startButton.textContent=caseStartStep<2?"Weiter →":caseStartImageIndex===-1&&images.length?"Szenenbilder →":done?"▶ Szenario starten":"Weiteres Bild →";
+ startButton.disabled=caseStartBusy;
 }
-function changeCaseStartStep(step){const f=captureCaseStartForm();caseStartStep=step;renderCaseStartPreview(f);caseStartBody.scrollTop=0;const dialog=caseStartBody.closest?.(".case-start-dialog");if(dialog)dialog.scrollTop=0;}
+function changeCaseStartStep(step){const f=captureCaseStartForm();caseStartStep=step;caseStartZoom=false;renderCaseStartPreview(f);caseStartBody.scrollTop=0;}
 async function launchCaseStart(){
+ if(!caseStartCurrent||caseStartBusy)return;
  if(caseStartStep<2){changeCaseStartStep(caseStartStep+1);return;}
- if(!caseStartCurrent||caseStartBusy||caseStartViewedImages.size<caseStartImages().length)return;
+ const imgs=caseStartImages();
+ if(caseStartImageIndex===-1&&imgs.length){caseStartSelectImage(0);return;}
+ if(caseStartViewedImages.size<imgs.length){caseStartSelectImage(imgs.findIndex((_,i)=>!caseStartViewedImages.has(i)));return;}
  const form=captureCaseStartForm(),id=caseStartCurrent;
  const issues=checkRemoteCaseBeforeStart(caseStartFull);
  if(issues.length&&!await window.RSDialog.choice("Fallprüfung: "+issues.join("\n")+"\n\nTrotzdem starten?"))return;
@@ -66,10 +91,10 @@ async function launchCaseStart(){
   if(["running","paused"].includes(s.phase))throw Error("Das laufende Training zuerst beenden.");
   await cloud.api("action",{type:"startCase",version:s.version,caseId:id,variantIndex:form.variant===""?null:Number(form.variant),purpose:form.purpose,participants:form.names.map((name,i)=>({name,role:form.roles[i]}))});
   started=true;cloud.go("remote.html",{preset:id,started:"1"});
- }catch(e){startStatus.textContent=e.message;}finally{if(!started){caseStartBusy=false;startButton.textContent="▶ Start";updateCaseStartGate();}}
+ }catch(e){startStatus.textContent=e.message;}finally{if(!started){caseStartBusy=false;updateCaseStartGate();}}
 }
-document.getElementById("caseStartBack").onclick=()=>{if(caseStartBusy)return;if(caseStartStep>0)changeCaseStartStep(caseStartStep-1);else closeCaseStartPreview();};
+document.getElementById("caseStartBack").onclick=()=>{if(caseStartBusy)return;if(caseStartStep===2&&caseStartImageIndex>=0)caseStartSelectImage(-1);else if(caseStartStep>0)changeCaseStartStep(caseStartStep-1);else closeCaseStartPreview();};
 document.getElementById("caseStartX").onclick=closeCaseStartPreview;
 startButton.onclick=launchCaseStart;
 caseStartPreview.addEventListener("click",e=>{if(e.target===caseStartPreview)closeCaseStartPreview();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&caseStartCurrent)closeCaseStartPreview();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&caseStartCurrent)closeCaseStartPreview();if(caseStartCurrent&&caseStartStep===2&&caseStartImageIndex>=0&&!caseStartZoom&&e.key==="ArrowLeft")caseStartPrev();if(caseStartCurrent&&caseStartStep===2&&caseStartImageIndex>=0&&!caseStartZoom&&e.key==="ArrowRight")caseStartNext();});

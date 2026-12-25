@@ -65,6 +65,7 @@ export function validatePackage(pack){
  if(!idOK(p.id)||typeof p.name!=="string"||!p.name.trim()||p.name.length>180)err("ID oder Titel ungültig");
  for(const key of ["variants","images","sounds","eventCards","customDevelopments","autoTriggers","keywords","introImages","monitorImages"])if(p[key]!==undefined&&!Array.isArray(p[key]))err("Ungültiges Feld: "+key);
  if(p.difficulty!==undefined&&(typeof p.difficulty!=="string"||!Object.hasOwn(DIFFICULTIES,p.difficulty)))err("Ungültige Schwierigkeitsstufe");
+ if(p.dispatch!==undefined){const limits={keyword:160,unit:120,location:240,patient:240,details:1500};if(!obj(p.dispatch)||Object.entries(p.dispatch).some(([k,v])=>!Object.hasOwn(limits,k)||typeof v!=="string"||v.length>limits[k]))err("Ungültige Einsatzmeldung");}
  if(p.rsExamExample!==undefined&&typeof p.rsExamExample!=="boolean")err("Ungültige Prüfungskennzeichnung");
  if(p.caseMode==="algorithm"&&!algorithms.paths.some(a=>a.id===p.algorithmId))err("CPR-Checkliste fehlt oder ist nicht im Cloud-Katalog vorhanden. Bitte im Falleditor zuordnen.");
  if(!validVitals(p.values))err("Ungültige Ausgangswerte – bitte Simulationswerte im Falleditor prüfen.");

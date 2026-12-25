@@ -53,3 +53,15 @@ test("Durable-Object-Alarm speichert einmalig, sendet Snapshot und stoppt am Zei
   time=1000+LIMIT_MS;alarm=null;await room.alarm();assert.equal(data.get("snapshot").phase,"stopped");assert.ok(data.has("archive:"+data.get("snapshot").runId));assert.equal(alarm,null);
  }finally{Date.now=realNow;}
 });
+
+test("Digitale Einsatzmeldung bleibt im Fallpaket und begrenzt die Eingaben",()=>{
+ const record=builtin("anaphylaxie");
+ record.preset.dispatch={keyword:"Fiktive Meldung",location:"Übungsort",patient:"Erwachsene Person",details:"Zusatzinformation",unit:"SEW"};
+ assert.deepEqual(validatePackage(record).preset.dispatch,record.preset.dispatch);
+ record.preset.dispatch.details="x".repeat(1501);
+ assert.throws(()=>validatePackage(record),/Einsatzmeldung/);
+ record.preset.dispatch={keyword:123};
+ assert.throws(()=>validatePackage(record),/Einsatzmeldung/);
+ delete record.preset.dispatch;
+ assert.doesNotThrow(()=>validatePackage(record));
+});

@@ -42,7 +42,7 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  const els=new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,{value:"",style:{},options:[],addEventListener(){},removeEventListener(){},replaceChildren(){},closest(){return null},querySelectorAll(){return[]},querySelector(){return null}}]));
  // VM smoke test: execute the real inline startup script with minimal DOM stubs.
  // This detects initialization errors; it does not replace a real browser test.
- const preset={id:"testfall",name:"Testfall",rsExamExample:true,difficulty:"medium",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
+ const preset={id:"testfall",name:"Testfall",dispatch:{keyword:"Teststichwort",location:"Fiktiver Einsatzort",details:"Testmeldung"},rsExamExample:true,difficulty:"medium",values:CASES.normal.values,developments:{},customDevelopments:[{name:"Testereignis",docOnly:true,values:CASES.normal.values}],eventCards:[{name:"Testereignis",action:"custom:0",hidden:true}],measureReactions:{EKG:{better:{enabled:true,event:"custom:0"}}},autoTriggers:[{id:"timer",name:"Testtrigger",enabled:true,once:true,conditions:[{type:"time",seconds:10}],action:{event:"custom:0"}}]};
  const context=createContext({location:{search:"?room=1&id=testfall"},URLSearchParams,Option:class{},CSS:{escape:x=>x},window:{VitaCloud:{editorAllowed:async()=>true,authorize:async()=>true,api:async endpoint=>endpoint==="training-catalog"?{measures:{measures:[]},algorithms:{paths:[]}}:{preset,images:[],sounds:[],revision:3}}},document:{getElementById:id=>els.get(id)||null,querySelector:()=>null,querySelectorAll:()=>[]},structuredClone,console});
  const inline=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
  assert.equal(inline.length,1);
@@ -60,6 +60,8 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.equal(collected.rsExamExample,true);
  assert.equal(els.get("cloudDifficulty").value,"medium");
  assert.equal(collected.difficulty,"medium");
+ assert.equal(els.get("cloudDispatchKeyword").value,"Teststichwort");assert.equal(collected.dispatch.details,"Testmeldung");
+ els.get("cloudDispatchLocation").value="Neuer Einsatzort";assert.equal(runInContext("collectPreset().dispatch.location",context),"Neuer Einsatzort");
  els.get("cloudDifficulty").value="hard";assert.equal(runInContext("collectPreset().difficulty",context),"hard");
  els.get("cloudExamExample").checked=false;assert.equal(runInContext("collectPreset().rsExamExample",context),false);
  runInContext('cloudAlgorithms=[{id:"reanimation-kind"}]',context);
@@ -82,25 +84,31 @@ test("Original-Remote wird aus VitaSim erzeugt und alle lokalen Skripte und Styl
 });
 
 
-test("Pi-Vorschau startet genau einmal mit gewählter Variante, Zweck und Rollen",async()=>{
+test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern, genau ein Start",async()=>{
  const root=new URL("../public/training/",import.meta.url);
  const calls=[],go=[],nodes=new Map();
- const node=()=>({value:"",textContent:"",innerHTML:"",children:[],classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},setAttribute(){},addEventListener(){},focus(){},append(...a){this.children.push(...a);},insertBefore(a){this.children.push(a);},replaceChildren(...a){this.children=a;}});
- const doc={createElement:node,getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
- const p={...CASES.normal,id:"normal",name:"Testfall",scene:"Test",introImages:["one.png","two.png"],variants:[{name:"Variante"}]};
- const ctx=createContext({document:doc,window:{confirm:()=>true,scrollTo(){}},esc:s=>String(s??""),status(){},cloud:{api:async(endpoint,cmd)=>{calls.push([endpoint,cmd]);if(endpoint.startsWith("case?"))return{preset:p,images:[{name:"one.png",data:"data:image/png;base64,aa"},{name:"two.png",data:"data:image/png;base64,bb"}]};if(endpoint==="state")return{phase:"idle",version:7};return{phase:"running"};},go:(...a)=>go.push(a)}});
+ const node=()=>({value:"",textContent:"",innerHTML:"",children:[],classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},setAttribute(){},addEventListener(){},focus(){}});
+ const doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
+ const p={...CASES.normal,id:"normal",name:"Geheime Diagnose",scene:"Test",sample:{S:"Interne Anamnese"},opqrst:{Q:"Interner Charakter"},instructorText:"Interne Lösung",dispatch:{keyword:"Fiktive Meldung",location:"Fiktive Adresse"},introImages:["alarm.png","one.png","two.png"],imageTitles:{"alarm.png":"Einsatzmeldung"},variants:[{name:"Variante"}]};
+ const imgs=["alarm.png","one.png","two.png"].map((name,i)=>({name,data:"data:image/png;base64,aa"+i}));
+ const ctx=createContext({document:doc,window:{RSDialog:{choice:async()=>true},scrollTo(){}},esc:s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"),status(){},cloud:{api:async(endpoint,cmd)=>{calls.push([endpoint,cmd]);if(endpoint.startsWith("case?"))return{preset:p,images:imgs};if(endpoint==="state")return{phase:"idle",version:7};return{phase:"running"};},go:(...a)=>go.push(a)}});
  for(const f of ["case-start-ui.js","case-start.js"])runInContext(readFileSync(new URL(f,root),"utf8"),ctx);
  await runInContext('openCaseStartPreview("normal")',ctx);
- assert.equal(calls.length,1);assert.match(doc.getElementById("caseStartBody").innerHTML,/Ausbilder-Cockpit/);
- assert.equal(doc.getElementById("caseStartRemote").disabled,false);
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.equal(runInContext("caseStartStep",ctx),1);
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.equal(runInContext("caseStartStep",ctx),2);
- assert.equal(doc.getElementById("caseStartRemote").disabled,true);
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);
- runInContext("caseStartNext()",ctx);
+ const panel=()=>doc.getElementById("caseStartBody").innerHTML;
+ assert.equal(calls.length,1);assert.match(panel(),/Fallvariante/);assert.doesNotMatch(panel(),/Interne Lösung/);
  doc.getElementById("caseStartVariant").value="0";doc.getElementById("caseStartPurpose").value="RS-Prüfung";doc.getElementById("caseStartName1").value="Test PO";doc.getElementById("caseStartRole1").value="PO";doc.getElementById("caseStartRole2").value="GO";
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit/);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Fiktive Meldung/);assert.match(panel(),/Fiktive Adresse/);assert.doesNotMatch(panel(),/Interne Lösung|Interne Anamnese|Geheime Diagnose/);
+ assert.equal(doc.getElementById("caseStartRemote").textContent,"Szenenbilder →");
+ assert.equal(runInContext("caseStartImages().length",ctx),2);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);
+ runInContext("caseStartToggleZoom()",ctx);assert.match(panel(),/brief-gallery-image zoom/);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 2 \/ 2/);
  await runInContext("launchCaseStart()",ctx);
  assert.equal(calls.length,3);assert.equal(calls[2][1].type,"startCase");assert.equal(calls[2][1].variantIndex,0);assert.equal(calls[2][1].purpose,"RS-Prüfung");assert.equal(calls[2][1].participants[0].name,"Test PO");assert.equal(go[0][0],"remote.html");
+ // Legacy terminal screenshots still display when no structured message exists.
+ p.dispatch={};runInContext("caseStartBusy=false;caseStartStep=2;caseStartImageIndex=-1;renderCaseStartPreview()",ctx);assert.match(panel(),/brief-legacy-image/);assert.match(panel(),/data:image\/png;base64,aa0/);
+ p.dispatch={details:"<script>private</script>"};runInContext("renderCaseStartPreview()",ctx);assert.match(panel(),/&lt;script&gt;/);assert.doesNotMatch(panel(),/<script>private/);
 });
 
 

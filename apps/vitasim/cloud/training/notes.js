@@ -44,12 +44,12 @@
   if(s.audience!=="control")throw Error("Ausbilder-Zugang erforderlich");
   if(state&&(s.version<state.version||s.version===state.version&&s.at<state.at))return;
   const previous=state;state=s;receivedAt=Date.now();
-  // Preserve the previous run's unfinished summary even if the controller starts another case.
+  // A new active run always wins over a finished or unconfirmed summary.
   if(!draft&&saved&&!saved.done)draft=saved;
-  if(draft&&!draft.done&&!draft.ended&&(draft.runId!==s.runId||s.phase==="stopped")){
+  if(active(s)&&(!draft||draft.runId!==s.runId))begin(s);
+  else if(draft&&!draft.done&&!draft.ended&&(draft.runId!==s.runId||s.phase==="stopped")){
    draft.ended=true;draft.duration=previous?.runId===draft.runId?previous.elapsedMs:s.runId===draft.runId?s.elapsedMs:draft.duration||0;if(s.runId===draft.runId)draft.duration=s.elapsedMs;save();summary();
   }
-  if(active(s)&&(!draft||draft.done&&draft.runId!==s.runId)&&!(saved?.runId===s.runId&&saved.done))begin(s);
   else if(active(s)&&draft?.runId===s.runId&&!draft.ended&&!$("notesChecklist").children.length)buildChecklist();
   if(active(s)&&draft?.runId===s.runId&&!draft.ended&&!draft.done)save();
   if(draft?.ended&&!draft.done)summary();

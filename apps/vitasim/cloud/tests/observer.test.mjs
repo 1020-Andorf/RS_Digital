@@ -4,7 +4,7 @@ import {createContext,runInContext} from "node:vm";
 import {readFileSync} from "node:fs";
 import {initial,apply,view} from "../src/state.mjs";
 const code=readFileSync(new URL("../training/notes.js",import.meta.url),"utf8");
-test("Beobachter wartet, dokumentiert getrennt, bestätigt Zusammenfassung und wartet auf Folgefall",async()=>{
+test("Beobachter wartet, dokumentiert getrennt, öffnet Folgefall automatisch und wartet nach Fertig",async()=>{
  const nodes=new Map(),storage=new Map(),handlers={},nav=[];
  class Node{
   constructor(tag="div"){this.tag=tag;this.children=[];this.dataset={};this.attributes={};this.textContent="";this.value="";this.hidden=false;}
@@ -32,8 +32,8 @@ test("Beobachter wartet, dokumentiert getrennt, bestätigt Zusammenfassung und w
  s=step(s,"stop");push();assert.equal($("notesSummary").hidden,false);assert.equal($("notesLive").hidden,true);
  assert.match(JSON.stringify($("notesSummaryRows")),/Beobachtung A/);
  const first=s.runId;
- s=step(s,"load",{caseId:"normal"});s=step(s,"start");push();assert.equal($("notesSummary").hidden,false);
- $("notesDone").onclick();assert.equal($("notesLive").hidden,false);assert.equal($("notesText").value,"");
+ s=step(s,"load",{caseId:"normal"});s=step(s,"start");push();assert.equal($("notesSummary").hidden,true);
+ assert.equal($("notesLive").hidden,false);assert.equal($("notesText").value,"");
  assert.notEqual(s.runId,first);assert.equal(JSON.parse(storage.values().next().value).runId,s.runId);
  s=step(s,"stop");push();$("notesDone").onclick();assert.equal($("notesWaiting").hidden,false);
  role={controller:true,count:1};handlers["vitasim-presence"]({detail:role});assert.equal($("notesControl").hidden,false);

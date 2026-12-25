@@ -53,15 +53,10 @@ cards=cards.replace(/function catOf\(p\)\{[^\n]*\}/,'function catOf(p){return p.
 cards=cards.replace('<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>', '${canEditCases?`<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>`:""}');
 cards=cards.replace('<div class="case-tile-utilities">','${canEditCases?`<div class="case-tile-utilities">').replace('Löschen</button></div>\n  </article>', 'Löschen</button></div>`:""}\n  </article>');
 writeFileSync(join(out,"library-cards.js"),cards);
-// Reuse the Pi preview renderer and preflight; replace only monitor-specific behavior.
+// Keep the Pi form helpers and preflight; the cloud wizard has its own responsive layout.
 function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
-let previewUI=originalPart(original,"function caseStartVariantOptions","async function applyCaseStartPreset")+originalPart(original,"const CASE_ANAM_LABELS","async function syncCaseStartImage");
-previewUI=previewUI.replace('src="/case-images/${encodeURIComponent(img)}"','src="${esc(caseStartMedia(img))}"')
- .replace("caseStartPrepared=false;try{await applyCaseStartPreset()}catch(e){vitaLibraryNotice(e.message)}","")
- .replace('${caseStartAnam(p)}','${caseStartAnam(p)}${caseStartExtra(p)}')
- .replace('<option>freies Üben</option>','<option>Freies Üben</option>');
+const previewUI=originalPart(original,"function caseStartVariantOptions","async function applyCaseStartPreset")+originalPart(original,"const CASE_ANAM_LABELS","function caseStartIcon");
 const preflight=originalPart(readFileSync(join(source,"js/pages/remote.js"),"utf8"),"function checkRemoteCaseBeforeStart","async function startSelectedCase");
-previewUI=previewUI.replace("function renderCaseStartPreview(","function renderCaseStartPreviewOriginal(");
 writeFileSync(join(out,"case-start-ui.js"),previewUI+preflight);
 
 let editor=readFileSync(join(source,"offline-falleditor.html"),"utf8").replace(/<title>[^<]*<\/title>/,"<title>Falleditor | RS-Ausbildung</title>");
@@ -83,6 +78,14 @@ editor=editor.replace('<div id="status" class="offline-status" aria-live="polite
 <div class="field full"><label>Szene</label><textarea id="cloudScene"></textarea></div><div class="field full"><label>Sicherheit</label><textarea id="cloudSafety"></textarea></div>
 <div class="field full"><label>Situation</label><textarea id="cloudSituation"></textarea></div><div class="field full"><label>Ausbildungsziel</label><textarea id="cloudGoal"></textarea></div>
 <div class="field full"><label>Ausbilderhinweis</label><textarea id="cloudInstructor"></textarea></div>
+</div></section>
+<section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">Einsatzmeldung für Teilnehmende</div><div class="editor-grid editor-window">
+<div class="field full"><p class="dispatch-editor-hint">Nur die hier eingetragenen fiktiven Einsatzdaten werden vor dem Start am Tablet gezeigt. Keine Lösungen oder internen Ausbilderhinweise eintragen. Leere Felder bleiben unangezeigt.</p></div>
+<div class="field"><label for="cloudDispatchKeyword">Einsatzstichwort</label><input id="cloudDispatchKeyword" maxlength="160" placeholder="z. B. Bauchschmerzen"></div>
+<div class="field"><label for="cloudDispatchUnit">Einsatzmittel</label><input id="cloudDispatchUnit" maxlength="120" placeholder="z. B. SEW"></div>
+<div class="field"><label for="cloudDispatchLocation">Einsatzort</label><input id="cloudDispatchLocation" maxlength="240" placeholder="Fiktiver Einsatzort"></div>
+<div class="field"><label for="cloudDispatchPatient">Patienteninformation</label><input id="cloudDispatchPatient" maxlength="240" placeholder="z. B. weiblich, 29 Jahre"></div>
+<div class="field full"><label for="cloudDispatchDetails">Meldung / Zusatzinformationen</label><textarea id="cloudDispatchDetails" maxlength="1500" rows="3" placeholder="Informationen der Leitstelle"></textarea></div>
 </div></section>`);
 editor=editor.replace(/<div class="offline-toolbar">[\s\S]*?(?=<div id="status")/, `<div class="offline-toolbar cloud-editor-toolbar">
 <div class="editor-tool-group"><button type="button" onclick="newCase()">+ Neuer Fall</button><details class="editor-file-menu"><summary>Öffnen</summary><div class="editor-menu-items"><button type="button" onclick="document.getElementById('packageOpen').click()">Fallpaket öffnen</button><button type="button" onclick="document.getElementById('jsonOpen').click()">JSON öffnen</button></div></details><input id="packageOpen" type="file" hidden><input id="jsonOpen" type="file" accept="application/json,.json" hidden>
