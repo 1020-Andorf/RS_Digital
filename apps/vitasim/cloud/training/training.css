@@ -166,3 +166,20 @@
 @media(max-width:650px){.case-start-preview .case-start-dialog{max-height:calc(100dvh - 12px)!important}.case-start-preview.open{padding:6px!important}.case-start-preview .case-start-head,.case-start-preview .case-start-foot{padding:9px 11px}.case-start-preview .case-start-body{padding:9px 11px 12px}.brief-anam-grid,.brief-situation-grid{grid-template-columns:1fr}.brief-anam-list>div{grid-template-columns:minmax(116px,40%) minmax(0,1fr);padding:4px 0}.brief-info-card{padding:9px}.brief-terminal-content{padding:12px}.brief-terminal-content h3{font-size:21px}.brief-terminal-content dl{grid-template-columns:1fr}.brief-gallery-top{font-size:11px;gap:4px}.brief-gallery-top button{padding:6px}.case-start-steps span{font-size:10px;padding:6px 2px}}
 html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-preview .case-start-body{touch-action:auto!important}
 .brief-terminal-content .brief-terminal-field-details{grid-column:1/-1}
+/* Scenario context and anamnesis: use the whole row for the full situation. */
+.case-start-steps[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
+.brief-situation-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+.brief-situation-grid.two-short{grid-template-columns:repeat(2,minmax(0,1fr))}
+.brief-situation-grid>div[data-kind="situation"]{grid-column:1/-1}
+.brief-situation-grid>div{min-width:0}
+.brief-situation-grid>div+div{padding-top:8px;border-top:1px solid #e0e7ec}
+.brief-situation-grid.two-short>div[data-kind="safety"]{border:0;padding:0 0 0 12px;border-left:1px solid #e0e7ec}
+.brief-situation-grid p{font-size:14px;line-height:1.55}
+.brief-anam-grid{align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr))}
+.brief-anam-grid .brief-info-card{display:flex;flex-direction:column}
+.brief-anam-list>div{grid-template-columns:minmax(100px,32%) minmax(0,1fr);padding:7px 0}
+.brief-anam-list dt{font-size:12px}.brief-anam-list dd{font-size:13px;line-height:1.45}
+.brief-info-card h4{padding-bottom:6px;border-bottom:1px solid #d5e0e7;margin-bottom:6px}
+.brief-anam-list>div:first-child{border-top:0}
+.brief-gallery-top{justify-content:space-between}
+@media(max-width:650px){.case-start-steps[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}.brief-anam-grid,.brief-situation-grid.two-short{grid-template-columns:minmax(0,1fr)}.brief-situation-grid.two-short>div[data-kind="safety"]{border-left:0;border-top:1px solid #e0e7ec;padding:8px 0 0}.brief-anam-list>div{grid-template-columns:minmax(112px,39%) minmax(0,1fr);padding:5px 0}}

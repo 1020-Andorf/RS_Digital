@@ -97,11 +97,13 @@ test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern,
  const panel=()=>doc.getElementById("caseStartBody").innerHTML;
  assert.equal(calls.length,1);assert.match(panel(),/Fallvariante/);assert.doesNotMatch(panel(),/Interne Lösung/);
  doc.getElementById("caseStartVariant").value="0";doc.getElementById("caseStartPurpose").value="RS-Prüfung";doc.getElementById("caseStartName1").value="Test PO";doc.getElementById("caseStartRole1").value="PO";doc.getElementById("caseStartRole2").value="GO";
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit/);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.match(panel(),/data-kind="situation"/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit/);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Fiktive Meldung/);assert.match(panel(),/Fiktive Adresse/);assert.doesNotMatch(panel(),/Interne Lösung|Interne Anamnese|Geheime Diagnose/);
- assert.equal(doc.getElementById("caseStartRemote").textContent,"Szenenbilder →");
+ assert.equal(doc.getElementById("caseStartRemote").textContent,"Fallbilder →");
+ assert.match(panel(),/data-count="4"/);assert.match(panel(),/aria-current="step">3 · Einsatzmeldung/);
  assert.equal(runInContext("caseStartImages().length",ctx),2);
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);assert.match(panel(),/aria-current="step">4 · Fallbilder/);assert.doesNotMatch(panel(),/Fiktive Meldung|Interne Anamnese/);
+ doc.getElementById("caseStartBack").onclick();assert.match(panel(),/aria-current="step">3 · Einsatzmeldung/);assert.match(panel(),/Fiktive Meldung/);await runInContext("launchCaseStart()",ctx);assert.match(panel(),/aria-current="step">4 · Fallbilder/);assert.equal(calls.length,1);
  runInContext("caseStartToggleZoom()",ctx);assert.match(panel(),/brief-gallery-image zoom/);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 2 \/ 2/);
  await runInContext("launchCaseStart()",ctx);
@@ -109,6 +111,8 @@ test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern,
  // Legacy terminal screenshots still display when no structured message exists.
  p.dispatch={};runInContext("caseStartBusy=false;caseStartStep=2;caseStartImageIndex=-1;renderCaseStartPreview()",ctx);assert.match(panel(),/brief-legacy-image/);assert.match(panel(),/data:image\/png;base64,aa0/);
  p.dispatch={details:"<script>private</script>"};runInContext("renderCaseStartPreview()",ctx);assert.match(panel(),/&lt;script&gt;/);assert.doesNotMatch(panel(),/<script>private/);
+ // A case without separate scene photos proceeds directly from dispatch to start.
+ p.introImages=["alarm.png"];runInContext("caseStartStep=2;caseStartViewedImages=new Set();renderCaseStartPreview()",ctx);assert.match(panel(),/data-count="3"/);assert.equal(doc.getElementById("caseStartRemote").textContent,"▶ Szenario starten");
 });
 
 
