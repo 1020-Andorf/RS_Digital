@@ -7,7 +7,7 @@ const difficultyOptions=Object.entries(DIFFICULTIES).map(([v,l])=>`<option value
 const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/public"),out=join(root,"public/training");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
-for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js"])copyFileSync(join(root,"training",f),join(out,f));
+for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css"])copyFileSync(join(root,"training",f),join(out,f));
 let lib=readFileSync(join(source,"library.html"),"utf8");
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
@@ -16,7 +16,7 @@ lib=lib.slice(0,lim)+`
 <div class="library-bottom-actions"><button id="importCase" hidden class="library-bottom-link">Fallpaket importieren</button></div>
 <section class="workspace-archive"><button type="button" id="archiveToggle" aria-expanded="false" aria-controls="archivePanel">Trainingsarchiv <span aria-hidden="true">⌄</span></button><div id="archivePanel" hidden><div class="archive-panel-tools"><button type="button" id="archiveClear" hidden disabled>Fallarchiv leeren</button></div><p id="archiveClearStatus" role="status"></p><ul id="archiveList"></ul></div></section>
 ${preview.replace('<div class="case-start-launch">','<p id="caseStartStatus" role="alert"></p><div class="case-start-launch">')}
-</main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script></body></html>`;
+</main><script src="/training/js/core/utils.js"></script><script src="/training/shared.js"></script><script src="/training/library-cards.js"></script><script src="/training/library.js"></script><script src="/training/case-start-ui.js"></script><script src="/training/case-start.js"></script><script src="/training/evening.js"></script></body></html>`;
 lib=lib.replace(/<nav class="page-quicknav"[\s\S]*?<\/nav>/,'');
 lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">/, `<header class="workspace-head"><h1>Szenarientrainings</h1><div class="workspace-room"><span id="cloudRoom"></span><button id="cloudLogout" type="button">Raum verlassen</button></div></header>
 <nav class="workspace-tiles" aria-label="Trainingsbereiche">
@@ -25,7 +25,7 @@ lib=lib.replace(/<div class="title-row">[\s\S]*?<div class="case-library-tools">
 <button type="button" id="freeSimulation" class="workspace-tile free" aria-pressed="false"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h5l3-7 4 14 3-7h5"/></svg></span><span>Freies Training</span></button>
 <button type="button" id="newCase" hidden class="workspace-tile editor"><span class="workspace-icon"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4H5v16h14v-7m-9 3 2-5 7-7 3 3-7 7-5 2z"/></svg></span><span>Falleditor</span></button>
 </nav><div id="activeTraining" class="workspace-active" hidden><span id="activeTrainingLabel"></span><div class="workspace-active-actions"><button id="openNotes" type="button">Notizansicht</button><button id="resumeTraining" type="button">Fortsetzen →</button></div></div>
-<p id="cloudLibraryStatus" role="status"></p><h2 id="libraryHeading" class="workspace-heading">Fallbibliothek</h2><div class="case-library-tools">`);
+<section id="eveningPanel" class="evening-panel" hidden></section><p id="cloudLibraryStatus" role="status"></p><h2 id="libraryHeading" class="workspace-heading">Fallbibliothek</h2><div class="case-library-tools">`);
 lib=lib.replace(/(href|src)="\/(academy\.css|smart-training\.css|pin-unified\.css|typography-unified\.css|trainer-preview\.css|js\/vitasim-notice\.js)/g,'$1="/training/$2');
 // Free training is configured in the library, before entering the live control page.
 const freeFields=[["hr","Herzfrequenz","/min",80,0,300,1],["spo2","SpO₂","%",98,0,100,1],["rr","Atemfrequenz","/min",16,0,100,1],["systolic","RR systolisch","mmHg",120,0,300,1],["diastolic","RR diastolisch","mmHg",80,0,200,1],["temp","Temperatur","°C",36.8,20,45,.1],["etco2","EtCO₂","mmHg",35,0,150,1],["glucose","Blutzucker","mg/dl",100,0,800,1]];
@@ -69,6 +69,7 @@ editor=editor.replace(/function unlockOfflineEditor\(\)\{[^\n]+\}/,'function unl
 editor=editor.replace(/if\(sessionStorage\.getItem\('vitasimOfflineEditorUnlocked'\)[^\n]+\n/,'');
 editor=editor.replace(/if\('serviceWorker' in navigator[^\n]+\n/,'');
 editor=editor.replace('<script src="/js/core/device-client.js"></script>','<script src="/training/shared.js"></script><script src="/training/editor.js"></script>');
+editor=editor.replace('<div class="fall-editor-subtitle fall-band fall-band-sounds">Sounds</div>','<div class="fall-editor-subtitle fall-band fall-band-images">Interaktive Untersuchungsbefunde</div><section class="fall-images-window"><p class="helper">Befunde einzeln bei der Untersuchung anzeigen. Bilder bei Bedarf aus der Fallvorschau abwählen.</p><div id="cloudFindings"></div><button id="cloudFindingAdd" type="button">＋ Befund hinzufügen</button></section><div class="fall-editor-subtitle fall-band fall-band-sounds">Sounds</div>');
 editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><button type="button" id="backToLibrary" aria-label="Zurück zur Fallbibliothek" title="Fallbibliothek">←</button><h1>Falleditor</h1></div></header>');
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
@@ -267,7 +268,7 @@ copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
 copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
 remote=remote.replace('<div id="remoteAnamSheetBody"></div>','<div id="remoteAnamSheetBody" tabindex="0" aria-label="Patienteninformationen"></div>');
 remote=remote.replace('<div id="guidedRsRoleSwitch"></div>','<h3 id="guidedPanelTitle" class="rs-review-heading"></h3><div id="guidedRsRoleSwitch"></div>');
-remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script></body>');
+remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"><link rel="stylesheet" href="/training/simulation-extras.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script><script src="/training/simulation-extras.js"></script></body>');
 // Keep the original guided overlay accessible when a stopped run is reopened.
 let openScript=`<script>
 (()=>{const b=document.getElementById('cloudReopenReview'),id=new URLSearchParams(location.search).get('review');async function open(archiveId){try{await VitaRemoteCloud.beginReview(archiveId);await openDebriefOverlay()}catch(e){vitaNotice(e.message,true)}}b.onclick=()=>open();VitaRemoteCloud.ready.then(s=>{b.hidden=s.phase!=='stopped'||s.freeMode;if(id&&id===s.runId&&s.phase==='stopped')open(id);});setInterval(()=>{try{b.hidden=VitaRemoteCloud.phase()!=="stopped"||VitaRemoteCloud.legacy().freeMode||!!VitaRemoteCloud.review()}catch{}},500)})();

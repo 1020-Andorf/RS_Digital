@@ -18,7 +18,7 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation)$/);
+    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
@@ -34,7 +34,7 @@ export default {
     if(!p)return err("Anmeldung erforderlich",401);
     // Also reject already issued ordinary control cookies for reserved exam rooms.
     if(room!=="3"&&p.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
-    const catalogActions=["cases","case","case-save","case-delete","training-catalog"];
+    const catalogActions=["cases","case","case-save","case-delete","training-catalog","plans"];
     if(catalogActions.includes(action)){
       if(p.role!=="control")return err("Keine Berechtigung",403);
       const isWrite=["case-save","case-delete"].includes(action);
@@ -55,12 +55,19 @@ export default {
     let body; if(req.method==="POST"){try{
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
-      delete data.preset;delete data.measureCatalog;delete data.caseRevision;
+      delete data.preset;delete data.measureCatalog;delete data.caseRevision;delete data.planContext;
       if(["load","startCase"].includes(data.type)){
         const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
         const result=await c.fetch(new Request("https://room.internal/catalog/case?id="+encodeURIComponent(data.caseId),{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));
         if(!result.ok)return result;
         const rec=await result.json();data.preset=rec.preset;data.caseRevision=rec.revision;
+        if(data.type==="startCase"&&data.planId){
+          const plans=await c.fetch(new Request("https://room.internal/catalog/plans",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));if(!plans.ok)return plans;
+          const plan=(await plans.json()).find(x=>x.id===data.planId&&x.revision===data.planRevision);
+          const step=Number.isInteger(data.planStep)&&plan?.steps[data.planStep];
+          if(!step||step.kind!=="case"||step.caseId!==rec.id||rec.preset.rsExamExample||data.purpose!=="Übungsabend")return err("Übungsabend geändert – bitte aktualisieren",409);
+          data.planContext={id:plan.id,revision:plan.revision,title:plan.title,course:plan.course,step:data.planStep};
+        }
       }
       if(action==="action"&&["load","startCase","freeStart"].includes(data.type)){
         const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
@@ -99,6 +106,9 @@ export class TrainingRoom {
         if(role!=="control")return err("Keine Berechtigung",403);
         const catalog=new Catalogue(this.ctx.storage);
         try{
+          if(path==="/catalog/plans"&&req.method==="GET")return json(await catalog.plans());
+          if(path==="/catalog/plan-save"&&req.method==="POST")return json(await catalog.savePlan(await parse(req,32768)));
+          if(path==="/catalog/plan-delete"&&req.method==="POST")return json(await catalog.deletePlan(await parse(req)));
           if(path==="/catalog/training-catalog"&&req.method==="GET")return json({measures:await catalog.measureCatalog(),assessments,algorithms});
           if(path==="/catalog/measure-save"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768)));
           if(path==="/catalog/history"&&req.method==="GET")return json(await catalog.history(new URL(req.url).searchParams.get("id")));
@@ -124,7 +134,10 @@ export class TrainingRoom {
             const person=people.get("person:"+b.person),title=str(b.title,150),note=str(b.note,1000),date=str(b.date,10);
             if(!person||!title||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!["skill","scenario","goal"].includes(b.kind)||entries.size>=3000)return err("Eintrag oder Limit prüfen",400);
             const runId=str(b.runId,36);if(runId&&[...entries.values()].some(e=>e.person===person.id&&e.runId===runId))return err("Training bereits zugeordnet",409);
-            const id=crypto.randomUUID();await this.ctx.storage.put("entry:"+id,{id,person:person.id,title,note,date,kind:b.kind,runId});
+            const id=crypto.randomUUID();await this.ctx.storage.put("entry:"+id,{id,person:person.id,title,note,date,kind:b.kind,runId,...(b.kind==="goal"?{goalStatus:"open"}:{})});
+          }else if(b.type==="goal-status"){
+            const e=entries.get("entry:"+b.id);if(!e||e.kind!=="goal"||!["open","working","done"].includes(b.status))return err("Ungültiges Lernziel",400);
+            await this.ctx.storage.put("entry:"+e.id,{...e,goalStatus:b.status});
           }else if(b.type==="remove"){
             if(b.confirm!=="LÖSCHEN")return err("Löschbestätigung fehlt",400);
             await this.ctx.storage.delete(["person:"+b.person]);
@@ -258,7 +271,7 @@ export class TrainingRoom {
             const existing=await this.ctx.storage.get(key);
             if(!existing){
               const archive={...completed,archivedAt:Date.now()};
-              const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt,purpose:completed.trainingMeta?.purpose||""};
+              const meta={id:completed.runId,caseName:completed.caseName,elapsedMs:completed.elapsedMs,archivedAt:archive.archivedAt,purpose:completed.trainingMeta?.purpose||"",plan:completed.trainingMeta?.plan||null};
               await this.ctx.storage.put(completed.examId?{"snapshot":state,[key]:archive}:{"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
             }else await this.ctx.storage.put("snapshot",state);
           }else await this.ctx.storage.put("snapshot",state);
@@ -287,7 +300,7 @@ export class TrainingRoom {
     if(!changed)return old;
     if(state.phase==="stopped"&&old.phase!=="stopped"&&state.startedAt!==null){
       const archive={...state,archivedAt:Date.now()};
-      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt,purpose:state.trainingMeta?.purpose||""};
+      const meta={id:state.runId,caseName:state.caseName,elapsedMs:state.elapsedMs,archivedAt:archive.archivedAt,purpose:state.trainingMeta?.purpose||"",plan:state.trainingMeta?.plan||null};
       await this.ctx.storage.put(state.examId?{snapshot:state,["exam-archive:"+state.examId]:archive}:{snapshot:state,["archive:"+state.runId]:archive,["archive-meta:"+state.runId]:meta});
     }else await this.ctx.storage.put("snapshot",state);
     await this.schedule(state);this.broadcast(state);return state;

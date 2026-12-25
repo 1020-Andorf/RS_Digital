@@ -42,6 +42,14 @@ export function advance(s,now=Date.now()){
   out.at=now;
   return out;
 }
+const dispatchLabels={notarzt:"Notarzt",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Rückmeldung Leitstelle",zusatz:"Zusatzinformation"};
+function addDoc(s,now,label,comment=""){if(s.documentation.length>=500)fail("Dokumentationslimit erreicht");s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"event",label,comment});}
+function dispatchDue(s){
+ let changed=false;
+ if(s.phase==="running")for(const d of s.dispatchRequests||[])if(d.status==="pending"&&d.dueMs!=null&&s.elapsedMs>=d.dueMs){d.status="arrived";if(s.documentation.length<500)addDoc(s,s.at,"Leitstelle · Eingetroffen: "+dispatchLabels[d.kind]);changed=true;}
+ return changed;
+}
+function nextBoundary(s){const a=nextAutomationAt(s,LIMIT_MS);if(s.phase!=="running")return a;const due=(s.dispatchRequests||[]).filter(d=>d.status==="pending"&&d.dueMs!=null).map(d=>s.at+Math.max(1,d.dueMs-s.elapsedMs));return due.length?Math.min(a??Infinity,...due):a;}
 export function apply(old,cmd,now=Date.now(),preset){
   if(!cmd||typeof cmd!=="object"||typeof cmd.type!=="string")fail("Befehl fehlt");
   if(!Number.isInteger(cmd.version)||cmd.version!==old.version)conflicts("Veralteter Stand – bitte erneut laden");
@@ -77,7 +85,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       if(live)conflicts("Training bereits aktiv");
       const purpose=String(cmd.purpose||"").slice(0,100);
       const participants=Array.isArray(cmd.participants)?cmd.participants.slice(0,3).map(x=>({name:String(x.name||"").trim().slice(0,80),role:x.role==="GO"?"GO":"PO"})):[];
-      s.trainingMeta={purpose,participants};break;
+      s.trainingMeta={purpose,participants,...(cmd.planContext?{plan:cmd.planContext}:{})};break;
     }
     case "start":if(s.phase!=="idle")conflicts("Fall neu laden, um ein Training zu starten");s.phase="running";s.startedAt=now;break;
     case "pause":if(s.phase!=="running")conflicts("Training läuft nicht");s.phase="paused";break;
@@ -122,6 +130,21 @@ export function apply(old,cmd,now=Date.now(),preset){
       let action=card.action;
       if(action==="none"){const matches=(s.caseDefinition.customDevelopments||[]).map((d,i)=>d.docOnly&&d.name===card.name?i:-1).filter(i=>i>=0);if(matches.length===1)action="custom:"+matches[0];}
       event(s,action,card.name,now);break;
+    }
+    case "dispatchRequest":{
+      needLive();if(s.examId)fail("Nur im Übungsbetrieb");if(!Object.hasOwn(dispatchLabels,cmd.kind)||!Number.isInteger(cmd.minutes)||cmd.minutes<0||cmd.minutes>60||typeof cmd.message!=="string"||cmd.message.length>400)fail("Ungültige Leitstellenmeldung");
+      s.dispatchRequests??=[];if(s.dispatchRequests.length>=30)fail("Leitstellenlimit erreicht");
+      const canArrive=["notarzt","rettungsmittel","polizei","feuerwehr"].includes(cmd.kind),dueMs=canArrive&&cmd.minutes>0?s.elapsedMs+cmd.minutes*60000:null;
+      const d={id:crypto.randomUUID(),kind:cmd.kind,status:canArrive?"pending":"done",dueMs,message:cmd.message,elapsedMs:s.elapsedMs};
+      s.dispatchRequests.push(d);addDoc(s,now,"Leitstelle · "+dispatchLabels[cmd.kind],cmd.message+(dueMs?" · Ankunft in "+cmd.minutes+" Min.":""));break;
+    }
+    case "dispatchResolve":{
+      needLive();if(s.examId)fail("Nur im Übungsbetrieb");const d=(s.dispatchRequests||[]).find(x=>x.id===cmd.id);if(!d||d.status!=="pending"||!["arrived","cancelled"].includes(cmd.status))fail("Anforderung nicht offen");
+      d.status=cmd.status;addDoc(s,now,"Leitstelle · "+(d.status==="arrived"?"Eingetroffen: ":"Storniert: ")+dispatchLabels[d.kind]);break;
+    }
+    case "revealFinding":{
+      needLive();if(s.examId)fail("Nur im Übungsbetrieb");const f=s.caseDefinition.findings?.[cmd.index];if(!Number.isInteger(cmd.index)||!f)fail("Befund nicht vorhanden");
+      s.revealedFindings??=[];if(!s.revealedFindings.includes(cmd.index)){s.revealedFindings.push(cmd.index);addDoc(s,now,"Befund freigegeben: "+f.title);}break;
     }
     case "measure":{
       needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");const m=(s.measureCatalog||measures).measures.find(x=>x.id===cmd.id);if(!m)fail("Unbekannte Maßnahme");
@@ -168,7 +191,7 @@ export function apply(old,cmd,now=Date.now(),preset){
     }
     default:fail("Unbekannter Befehl");
   }
-  const automatic=evaluate(s,event);if(trajectory||automatic)recordHistory(s);s.version++;return s;
+  const automatic=evaluate(s,event);dispatchDue(s);if(trajectory||automatic)recordHistory(s);s.version++;return s;
 }
 function event(s,action,label,now){
   recordHistory(s);
@@ -192,7 +215,7 @@ function event(s,action,label,now){
 export function view(s,role,now=Date.now()){
   const v=advance(s,now);v.audience=role;delete v.vitalHistory;delete v.historyTruncated;
   if(role==="monitor"||role==="ble"){
-    delete v.measureCatalog;delete v.caseRevision;delete v.examId;delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
+    delete v.dispatchRequests;delete v.revealedFindings;delete v.measureCatalog;delete v.caseRevision;delete v.examId;delete v.caseId;delete v.caseName;delete v.notes;delete v.caseDefinition;delete v.variantIndex;delete v.documentation;delete v.assessments;delete v.algorithmScores;delete v.trainingMeta;delete v.firedTriggers;delete v.automation;delete v.activeDevelopment;delete v.trainerHint;delete v.criticalAssessments;delete v.roleAssessments;delete v.algorithmAssessments;delete v.algorithmQcpr;delete v.cprRoscActive;delete v.cprRoscAt;delete v.freeMode;delete v.freeDocumentationEnabled;
     for(const k of keys)if(!v.visible[k]||!["running","paused"].includes(v.phase)){v.values[k]=null;delete v.transitions[k];}
     if(!v.visible.hr||!["running","paused"].includes(v.phase))v.rhythm=null;
   }
@@ -201,16 +224,16 @@ export function view(s,role,now=Date.now()){
 
 // The Durable Object owns the clock. Replay only scheduled boundary points, not every second.
 export function settleAutomation(old,now=Date.now()){
- let s=advance(old,old.at),changed=evaluate(s,event);if(changed)recordHistory(s);
+ let s=advance(old,old.at),changed=evaluate(s,event);changed=dispatchDue(s)||changed;if(changed)recordHistory(s);
  for(let i=0;i<512&&s.at<now;i++){
-  const next=nextAutomationAt(s,LIMIT_MS);
+  const next=nextBoundary(s);
   if(next===null||next>now)break;
   const phase=s.phase;s=advance(s,Math.max(s.at+1,next));
-  {const fired=evaluate(s,event);if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
+  {const auto=evaluate(s,event),arrived=dispatchDue(s),fired=auto||arrived;if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
  }
  const phase=s.phase;s=advance(s,now);
- {const fired=evaluate(s,event);if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
+ {const auto=evaluate(s,event),arrived=dispatchDue(s),fired=auto||arrived;if(fired||phase!==s.phase)recordHistory(s);changed=fired||changed||phase!==s.phase;}
  if(changed)s.version=old.version+1;
  return {state:s,changed};
 }
-export function alarmAt(s){return nextAutomationAt(s,LIMIT_MS);}
+export function alarmAt(s){return nextBoundary(s);}

@@ -69,6 +69,8 @@ export function validatePackage(pack,measureCatalog=measures){
  if(p.rsExamExample!==undefined&&typeof p.rsExamExample!=="boolean")err("Ungültige Prüfungskennzeichnung");
  if(p.caseMode==="algorithm"&&!algorithms.paths.some(a=>a.id===p.algorithmId))err("CPR-Checkliste fehlt oder ist nicht im Cloud-Katalog vorhanden. Bitte im Falleditor zuordnen.");
  if(!validVitals(p.values))err("Ungültige Ausgangswerte – bitte Simulationswerte im Falleditor prüfen.");
+ if(p.findings!==undefined&&(!Array.isArray(p.findings)||p.findings.length>20||p.findings.some(f=>!obj(f)||typeof f.title!=="string"||!f.title.trim()||f.title.length>100||typeof f.text!=="string"||f.text.length>1000||typeof f.image!=="string"||f.image&&!p.images?.includes(f.image))))err("Ungültige Untersuchungsbefunde");
+ if(p.soundCues!==undefined&&(!obj(p.soundCues)||Object.entries(p.soundCues).some(([name,ref])=>!p.sounds?.includes(name)||typeof ref!=="string"||!["worse","better","critical","stabilize"].some(k=>k===ref&&p.developments?.[k])&&!((/^custom:\d+$/.test(ref))&&p.customDevelopments?.[Number(ref.split(":")[1])]))))err("Ungültige Sound-Ereignis-Verknüpfung");
  validateRules(p,measureCatalog);
  for(const v of p.variants||[])if(!obj(v)||!validVitals({...p.values,...v.values}))err("Ungültige Variante");
  const images=media(pack.images||[],"image"),sounds=media(pack.sounds||[],"audio");
@@ -92,6 +94,29 @@ export class Catalogue{
   const m=await this.storage.list({prefix:"meta:"});
   const ids=new Set([...Object.keys(CASES),...Array.from(m.keys(),k=>k.slice(5))]);
   return [...ids].map(id=>m.has("meta:"+id)?m.get("meta:"+id):summary(builtin(id))).filter(x=>x&&!x.deleted).map(x=>({...x,rsExamExample:isExamExample(x),difficulty:caseDifficulty(x),category:caseCategory(x)})).sort((a,b)=>a.name.localeCompare(b.name,"de"));
+ }
+ async plans(){const rows=await this.storage.list({prefix:"plan:"});return [...rows.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.title.localeCompare(b.title,"de"));}
+ async savePlan(b){
+  if(!obj(b)||typeof b.title!=="string"||!b.title.trim()||b.title.length>150||typeof b.course!=="string"||b.course.length>150||typeof b.date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(b.date)||!Array.isArray(b.steps)||!b.steps.length||b.steps.length>24)err("Übungsabend: Titel, Datum und bis zu 24 Programmpunkte erforderlich");
+  const parsed=new Date(b.date+"T00:00:00Z");if(!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==b.date)err("Ungültiges Datum");
+  const id=b.id||crypto.randomUUID();if(!idOK(id))err("Ungültige Plan-ID");
+  const old=await this.storage.get("plan:"+id);if((old?.revision??null)!==b.expectedRevision)err("Plan wurde geändert – neu laden",409);
+  if(!old&&(await this.plans()).length>=100)err("Maximal 100 Übungsabendpläne");
+  const steps=[];for(const x of b.steps){
+   if(!obj(x)||!["case","task"].includes(x.kind)||typeof x.title!=="string"||!x.title.trim()||x.title.length>150||!Number.isInteger(x.minutes)||x.minutes<1||x.minutes>180)err("Ungültiger Programmpunkt");
+   let caseId="";if(x.kind==="case"){
+    const rec=await this.record(x.caseId);if(!rec||isExamExample(rec.preset))err("Nur reguläre Trainingsfälle auswählen");caseId=rec.id;
+   }
+   steps.push({kind:x.kind,title:x.title.trim(),minutes:x.minutes,caseId});
+  }
+  const plan={id,revision:(old?.revision??0)+1,title:b.title.trim(),course:b.course.trim(),date:b.date,steps};
+  await this.storage.put("plan:"+id,plan);return plan;
+ }
+ async deletePlan(b){
+  if(!idOK(b.id))err("Ungültige Plan-ID");
+  const p=await this.storage.get("plan:"+b.id);if(!p)err("Plan nicht vorhanden",404);
+  if(p.revision!==b.expectedRevision)err("Plan wurde geändert – neu laden",409);
+  await this.storage.delete(["plan:"+b.id]);return {ok:true};
  }
  async measureCatalog(){return (await this.storage.get("measure-catalog"))||measures;}
  async saveMeasure(b){

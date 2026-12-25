@@ -289,3 +289,32 @@ test("Beobachter synchronisiert unabhängig vom Steuergerät und kann keine ande
  const a=await (await req("3","archive?id="+id,{token:owner})).json();
  assert.equal(a.observers.length,2);assert.equal(a.observers[0].text,"Nachtrag");assert.equal(a.observers[0].device,undefined);
 });
+
+test("Übungsabend: Plan-Revision, reguläre Fallwahl und serverseitiger Startbezug",async()=>{
+ const room=env.ROOMS.get("shared-catalog-v1"),call=(path,body)=>room.fetch(new Request("https://room.internal/catalog/"+path,{method:body?"POST":"GET",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:body?JSON.stringify(body):undefined}));
+ const b={title:"Testabend",course:"Kurs",date:"2026-12-25",expectedRevision:null,steps:[{kind:"task",title:"Einführung",minutes:15},{kind:"case",title:"Fall",minutes:30,caseId:"normal"}]};
+ const saved=await call("plan-save",b);assert.equal(saved.status,200);const plan=await saved.json();
+ assert.equal((await call("plan-save",{...b,id:plan.id})).status,409);
+ assert.equal((await call("plan-save",{...b,date:"2026-02-31"})).status,400);
+ const token=await issue(env,"3","control");let s=await (await req("3","state",{token})).json();
+ if(["running","paused"].includes(s.phase)){await req("3","action",{token,method:"POST",body:{type:"stop",version:s.version}});s=await (await req("3","state",{token})).json();}
+ const cmd={type:"startCase",version:s.version,caseId:"normal",purpose:"Übungsabend",participants:[],planId:plan.id,planRevision:plan.revision,planStep:1};
+ assert.equal((await req("3","action",{token,method:"POST",body:{...cmd,planStep:0}})).status,409);
+ const started=await req("3","action",{token,method:"POST",body:cmd});assert.equal(started.status,200);s=await started.json();assert.equal(s.trainingMeta.plan.id,plan.id);
+ const stopped=await req("3","action",{token,method:"POST",body:{type:"stop",version:s.version}});assert.equal(stopped.status,200);
+ const archives=await (await req("3","archives",{token})).json();assert.ok(archives.some(x=>x.id===s.runId&&x.plan.id===plan.id));
+ assert.equal((await call("plan-delete",{id:plan.id,expectedRevision:plan.revision})).status,200);
+});
+test("Leitstellenanforderung: Ankunft an Simulationszeit gebunden, Pause und Archiv; Befundfreigabe bleibt privat",async()=>{
+ const {settleAutomation,alarmAt}=await import("../src/state.mjs");
+ const p={...CASES.normal,findings:[{title:"Testbefund",text:"Simulationsbefund",image:""}]};
+ let s=step(initial(100,"normal",p),"start");
+ s=step(s,"dispatchRequest",{kind:"notarzt",minutes:2,message:"Testantwort"});
+ assert.equal(alarmAt(s),120100);
+ s=step(s,"revealFinding",{index:0});
+ assert.deepEqual(s.revealedFindings,[0]);assert.equal(view(s,"monitor").revealedFindings,undefined);assert.equal(view(s,"ble").dispatchRequests,undefined);
+ s=step(s,"pause",{},60100);assert.equal(settleAutomation(s,180100).state.dispatchRequests[0].status,"pending");
+ s=step(s,"resume",{},180100);assert.equal(alarmAt(s),240100);
+ const settled=settleAutomation(s,240100);assert.equal(settled.changed,true);assert.equal(settled.state.dispatchRequests[0].status,"arrived");assert.ok(settled.state.documentation.some(x=>x.label.includes("Eingetroffen")));
+ const exam={...s,examId:"test"};assert.throws(()=>step(exam,"dispatchRequest",{kind:"notarzt",minutes:2,message:""}),/Übungsbetrieb/);
+});

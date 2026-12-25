@@ -32,7 +32,7 @@ function caseStartSelectImage(index){
 function caseStartPrev(){if(caseStartImageIndex>0)caseStartSelectImage(caseStartImageIndex-1);}
 function caseStartNext(){if(caseStartImageIndex<caseStartImages().length-1)caseStartSelectImage(caseStartImageIndex+1);}
 function caseStartToggleZoom(){const f=captureCaseStartForm();caseStartZoom=!caseStartZoom;renderCaseStartPreview(f);}
-function closeCaseStartPreview(){if(caseStartBusy)return;++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();}
+function closeCaseStartPreview(){if(caseStartBusy)return;window.VitaEvening?.cancel();++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();}
 function caseStartSetup(p){
  return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><label>Übungszweck<select id="caseStartPurpose"><option value="">Bitte auswählen</option><option>Übungsabend</option><option>RS-Prüfung</option><option>NFS-Prüfung</option><option>Freies Üben</option></select></label><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
 }
@@ -91,8 +91,8 @@ async function launchCaseStart(){
  try{
   const s=await cloud.api("state");
   if(["running","paused"].includes(s.phase))throw Error("Das laufende Training zuerst beenden.");
-  await cloud.api("action",{type:"startCase",version:s.version,caseId:id,variantIndex:form.variant===""?null:Number(form.variant),purpose:form.purpose,participants:form.names.map((name,i)=>({name,role:form.roles[i]}))});
-  started=true;cloud.go("remote.html",{preset:id,started:"1"});
+  const run=await cloud.api("action",{...window.VitaEvening?.context(id,form.purpose),type:"startCase",version:s.version,caseId:id,variantIndex:form.variant===""?null:Number(form.variant),purpose:form.purpose,participants:form.names.map((name,i)=>({name,role:form.roles[i]}))});
+  window.VitaEvening?.started(id,run);started=true;cloud.go("remote.html",{preset:id,started:"1"});
  }catch(e){startStatus.textContent=e.message;}finally{if(!started){caseStartBusy=false;updateCaseStartGate();}}
 }
 document.getElementById("caseStartBack").onclick=()=>{if(caseStartBusy)return;if(caseStartStep>0)changeCaseStartStep(caseStartStep-1);else closeCaseStartPreview();};

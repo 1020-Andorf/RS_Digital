@@ -5,10 +5,12 @@ const dispatchFields={cloudDispatchKeyword:"keyword",cloudDispatchUnit:"unit",cl
 function fillMeta(p){for(const [id,key] of Object.entries(dispatchFields))document.getElementById(id).value=p.dispatch?.[key]||"";for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):key==="category"?(p.category==="Trauma"||!p.category&&/fraktur|trauma|sturz|schnitt|vu |verätzung|wunde/i.test([p.name,p.description,p.instructorText].join(" "))?"Trauma":"Internistisch"):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;document.getElementById("cloudDifficulty").value=["easy","medium","hard"].includes(p.difficulty)?p.difficulty:"unrated";}
 function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.dispatch=Object.fromEntries(Object.entries(dispatchFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);meta.rsExamExample=document.getElementById("cloudExamExample").checked===true;meta.difficulty=document.getElementById("cloudDifficulty").value||"unrated";return meta;}
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
+let soundCues={},findings=[];
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
 function readMediaMeta(){return {
  imageTitles:Object.fromEntries(images.map(x=>[x.name,mediaMeta.imageTitles[x.name]||''])),
  soundTitles:Object.fromEntries(sounds.map(x=>[x.name,mediaMeta.soundTitles[x.name]||''])),
+ soundCues:Object.fromEntries(sounds.filter(x=>soundCues[x.name]).map(x=>[x.name,soundCues[x.name]])),findings:findings.map(f=>({...f,image:images.some(x=>x.name===f.image)?f.image:""})),
  introImages:images.filter(x=>mediaMeta.introImages.includes(x.name)).map(x=>x.name),
  monitorImages:images.filter(x=>mediaMeta.monitorImages.includes(x.name)).map(x=>x.name)
 };}
@@ -21,9 +23,15 @@ const baseRenderImages=renderImages;renderImages=function(){
  // New uploads default to visible in preview; explicit deselection is retained.
  for(const x of images)if(!Object.hasOwn(mediaMeta.imageTitles,x.name)){mediaMeta.imageTitles[x.name]='';mediaMeta.introImages.push(x.name);mediaMeta.monitorImages.push(x.name);}
  baseRenderImages();
- const rows=$('images').querySelectorAll('.thumb');rows.forEach((row,i)=>{const x=images[i],box=document.createElement('div');box.className='image-phase-row';box.append(mediaTitle(x.name,'imageTitles'),phaseCheck(x.name,'introImages','Fallvorschau'),phaseCheck(x.name,'monitorImages','Original-Monitor (Export)'));row.append(box);});
+ const rows=$('images').querySelectorAll('.thumb');rows.forEach((row,i)=>{const x=images[i],box=document.createElement('div');box.className='image-phase-row';box.append(mediaTitle(x.name,'imageTitles'),phaseCheck(x.name,'introImages','Fallvorschau'),phaseCheck(x.name,'monitorImages','Original-Monitor (Export)'));row.append(box);});renderFindings();
 };
-const baseRenderSounds=renderSounds;renderSounds=function(){baseRenderSounds();$('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>row.append(mediaTitle(sounds[i].name,'soundTitles')));};
+const baseRenderSounds=renderSounds;renderSounds=function(){baseRenderSounds();$('sounds').querySelectorAll('.sound-offline-row').forEach((row,i)=>{const name=sounds[i].name,select=document.createElement("select"),label=document.createElement("label");select.setAttribute("aria-label","Sound bei Ereignis "+name);select.innerHTML='<option value="">Nur manuell</option>'+cloudEventOptions(soundCues[name]||"");select.value=soundCues[name]||"";select.onchange=()=>soundCues[name]=select.value;label.append("Automatisches Ereignis ",select);row.append(mediaTitle(name,'soundTitles'),label);});};
+function renderFindings(){
+ const host=$("cloudFindings");if(!host)return;host.replaceChildren();
+ findings.forEach((f,i)=>{const row=document.createElement("div");row.className="image-phase-row";const title=document.createElement("input"),text=document.createElement("textarea"),image=document.createElement("select"),remove=document.createElement("button");title.placeholder="Befundtitel";title.maxLength=100;title.value=f.title;title.oninput=()=>f.title=title.value;text.placeholder="Untersuchungsergebnis";text.maxLength=1000;text.value=f.text;text.oninput=()=>f.text=text.value;image.append(new Option("Kein Bild",""),...images.map(x=>new Option(mediaMeta.imageTitles[x.name]||x.name,x.name)));image.value=f.image||"";image.onchange=()=>f.image=image.value;remove.type="button";remove.textContent="Entfernen";remove.onclick=()=>{findings.splice(i,1);renderFindings();};row.append(title,text,image,remove);host.append(row);});
+}
+if($("cloudFindingAdd"))$("cloudFindingAdd").onclick=()=>{if(findings.length<20){findings.push({title:"",text:"",image:""});renderFindings();}};
+
 function cloudEventOptions(selected=''){
  const list=[...coreOrder.filter(k=>developments[k]).map(k=>[k,eventCards.find(c=>c.action===k)?.name||coreLabels[k]]),...customDevelopments.map((d,i)=>['custom:'+i,d.name||'Ereignis '+(i+1)])];
  if(selected&&!list.some(([k])=>k===selected))list.push([selected,selected+' (Verknüpfung prüfen)']);
@@ -31,7 +39,7 @@ function cloudEventOptions(selected=''){
 }
 function normalizedRule(r,i){const cs=structuredClone(r.conditions?.length?r.conditions:r.condition?[r.condition]:[defaultAutoCondition()]);for(const c of cs)if(c?.type==='measure'){const m=caseMeasureCatalog.measures.find(m=>m.id===c.measure);if(m)c.measure=m.label;}return {...r,id:r.id||'trigger-'+(i+1),name:r.name||'Trigger '+(i+1),logic:r.logic==='or'?'or':'and',conditions:cs,action:{event:r.action?.event||'',note:r.action?.note||''}};}
 function refreshRules(){if(typeof editorAutoTriggers!=='undefined')renderAutoTriggers();}
-const originalSelect=selectEventOptions;selectEventOptions=function(...args){const result=originalSelect(...args);refreshRules();return result;};
+const originalSelect=selectEventOptions;selectEventOptions=function(...args){const result=originalSelect(...args);renderSounds();refreshRules();return result;};
 // The current Pi version no longer executes old better/same/worse reaction rows.
 renderMeasureReactionsEditor=function(cfg={}){legacyReactions=structuredClone(cfg);};
 readMeasureReactionsEditor=()=>structuredClone(legacyReactions);
@@ -43,7 +51,7 @@ async function applyFallTemplate(){
  setStatus('Template angewendet. Titel und ID ergänzen.');
 }
 // Prevent deletion from silently redirecting a trigger to another numbered event.
-function linked(ref){return editorAutoTriggers.some(t=>t.action?.event===ref||triggerConditions(t).some(c=>c.type==='event'&&c.event===ref))||Object.values(legacyReactions).some(row=>Object.values(row||{}).some(x=>x===ref||x?.event===ref||x?.action===ref));}
+function linked(ref){return Object.values(soundCues).includes(ref)||editorAutoTriggers.some(t=>t.action?.event===ref||triggerConditions(t).some(c=>c.type==='event'&&c.event===ref))||Object.values(legacyReactions).some(row=>Object.values(row||{}).some(x=>x===ref||x?.event===ref||x?.action===ref));}
 function shiftRef(ref,i){const m=/^custom:(\d+)$/.exec(ref||'');return m&&Number(m[1])>i?'custom:'+(Number(m[1])-1):ref;}
 const originalDelete=deleteEvent;
 $('deleteEventBtn').removeEventListener('click',originalDelete);
@@ -54,7 +62,7 @@ deleteEvent=async function(){
  const length=customDevelopments.length;await originalDelete();if(customDevelopments.length===length)return;
  for(const t of editorAutoTriggers){t.action.event=shiftRef(t.action.event,index);for(const c of triggerConditions(t))if(c.type==='event')c.event=shiftRef(c.event,index);}
  for(const row of Object.values(legacyReactions))for(const [k,v] of Object.entries(row||{})){if(typeof v==='string')row[k]=shiftRef(v,index);else if(v&&typeof v==='object'){if(v.event)v.event=shiftRef(v.event,index);if(v.action)v.action=shiftRef(v.action,index);}}
- refreshRules();
+ for(const k of Object.keys(soundCues))soundCues[k]=shiftRef(soundCues[k],index);renderSounds();refreshRules();
 };
 $('deleteEventBtn').addEventListener('click',deleteEvent);
 
@@ -72,7 +80,7 @@ function prepareCprPreset(p){
  return {preset,notice};
 }
 const originalFill=fillPreset;
-fillPreset=function(p,img,snd){const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
+fillPreset=function(p,img,snd){const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=(p.findings||[]).map(f=>({...f}));if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
 function mergeRows(oldRows,newRows){return (newRows||[]).map((v,i)=>({...((oldRows||[]).find(x=>v.name&&x.name===v.name)||{}),...v}));}
 function mergeOriginal(old,p){
  if(!old)return p;

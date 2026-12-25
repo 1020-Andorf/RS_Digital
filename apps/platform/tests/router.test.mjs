@@ -249,3 +249,13 @@ test("Trainingsverwaltung Admin-only; Ausbildungsnachweise nur Redaktion und Adm
  assert.equal((await request("/praxisanleiter/nachweis.html",{cookie:editor})).status,200);
  assert.equal((await request("/praxisanleiter/nachweis.html",{cookie:examiner})).status,403);
 });
+
+test("Übungsabend: Änderungen nur persönlich angemeldete Redaktion, kein Prüfer ohne Redaktionsrecht",async()=>{
+ const root="/api/platform/workspace/",editor=session("editor@example.org"),examiner=session("examiner@example.org");
+ const rows=await (await request(root+"cases",{cookie:session("admin@example.org")})).json();const chosen=rows.find(c=>!c.rsExamExample).id;
+ const b={title:"Testplan",course:"Kurs",date:"2026-12-25",expectedRevision:null,steps:[{kind:"case",title:"Fall",minutes:25,caseId:chosen}]};
+ assert.equal((await request(root+"plan-save",{body:b})).status,401);
+ assert.equal((await request(root+"plan-save",{cookie:examiner,body:b})).status,403);
+ assert.equal((await request(root+"plan-save",{cookie:editor,body:b,origin:"https://bad.example"})).status,403);
+ const r=await request(root+"plan-save",{cookie:editor,body:b});assert.equal(r.status,200);assert.equal((await r.json()).steps[0].caseId,chosen);
+});
