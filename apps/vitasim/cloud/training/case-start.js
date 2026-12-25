@@ -8,7 +8,7 @@ function caseStartDispatchImages(){return caseStartIntroImages().filter(n=>/eins
 function caseStartDispatch(){const d=caseStartFull?.dispatch||{};return dispatchKeys.map(([k,label])=>[k,label,String(d[k]||"").trim()]).filter(([, ,v])=>v);}
 function caseStartImages(){const old=caseStartDispatchImages();return caseStartIntroImages().filter(n=>!old.includes(n));}
 function caseStartMedia(name){return caseStartRecord?.images?.find(x=>x.name===name)?.data||"";}
-function caseStartExtra(p){return (p.instructorText?'<div class="brief-info-card"><h4>Ausbilderhinweis</h4><p>'+esc(p.instructorText)+'</p></div>':'')+(caseStartRecord?.sounds||[]).map(x=>'<div class="case-start-sound"><b>'+esc(p.soundTitles?.[x.name]||x.name)+'</b><audio controls preload="none" src="'+esc(x.data)+'"></audio></div>').join("");}
+function caseStartExtra(p){return (p.instructorText?'<div class="brief-info-card brief-trainer-note"><h4>Ausbilderhinweis</h4><p>'+esc(p.instructorText)+'</p></div>':'')+(caseStartRecord?.sounds||[]).map(x=>'<div class="case-start-sound"><b>'+esc(p.soundTitles?.[x.name]||x.name)+'</b><audio controls preload="none" src="'+esc(x.data)+'"></audio></div>').join("");}
 async function openCaseStartPreview(id){
  if(caseStartBusy)return;
  const request=++caseStartRequest;
@@ -32,19 +32,19 @@ function caseStartSelectImage(index){
 function caseStartPrev(){if(caseStartImageIndex>0)caseStartSelectImage(caseStartImageIndex-1);}
 function caseStartNext(){if(caseStartImageIndex<caseStartImages().length-1)caseStartSelectImage(caseStartImageIndex+1);}
 function caseStartToggleZoom(){const f=captureCaseStartForm();caseStartZoom=!caseStartZoom;renderCaseStartPreview(f);}
-function closeCaseStartPreview(){if(caseStartBusy)return;window.VitaEvening?.cancel();++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();}
+function closeCaseStartPreview(){if(caseStartBusy)return;++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();window.VitaEvening?.cancel();}
 function caseStartSetup(p){
  return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><label>Übungszweck<select id="caseStartPurpose"><option value="">Bitte auswählen</option><option>Übungsabend</option><option>RS-Prüfung</option><option>NFS-Prüfung</option><option>Freies Üben</option></select></label><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
 }
 function caseStartAnamTable(title,type,values){
- return `<section class="brief-info-card"><h4>${title}</h4><dl class="brief-anam-list">${Object.entries(CASE_ANAM_LABELS[type]).map(([letter,label])=>`<div><dt><b>${letter}</b><span>${esc(label)}</span></dt><dd>${esc(values?.[letter]||"–")}</dd></div>`).join("")}</dl></section>`;
+ return `<section class="brief-info-card brief-anam-card"><h4>${title}</h4><dl class="brief-anam-list">${Object.entries(CASE_ANAM_LABELS[type]).map(([letter,label])=>`<div><dt><b>${letter}</b><span>${esc(label)}</span></dt><dd>${esc(values?.[letter]||"–")}</dd></div>`).join("")}</dl></section>`;
 }
 function caseStartInstructor(p){
  const entries=[["Szene",p.scene,"scene"],["Sicherheit",p.safety,"safety"],["Situation",p.situation||p.caseText||p.description,"situation"]].filter(([,v])=>String(v||"").trim());
  const twoShort=entries.filter(([, ,kind])=>kind!=="situation").length===2;
  const goal=String(p.trainingGoal||p.learningGoals||"").trim();
  const tags=Array.isArray(p.keywords)?p.keywords:String(p.keywordsText||"").split(/[,;\n]/).filter(Boolean);
- return `<div class="brief-private-note">Nur für Ausbilder${tags.length?" · "+esc(tags.join(" · ")):""}</div><section class="brief-info-card brief-situation"><h4>3S</h4><div class="brief-situation-grid ${twoShort?"two-short":""}">${(entries.length?entries:[["Szene / Sicherheit / Situation","–","situation"]]).map(([title,value,kind])=>`<div data-kind="${kind}"><b>${esc(title)}</b><p>${esc(value)}</p></div>`).join("")}</div></section><div class="brief-anam-grid">${caseStartAnamTable("SAMPLE(R)","sample",p.sample)}${caseStartAnamTable("OPQRST","opqrst",p.opqrst)}</div>${goal?`<section class="brief-info-card"><h4>Ausbildungsziel</h4><p>${esc(goal)}</p></section>`:""}${caseStartExtra(p)}`;
+ return `<div class="brief-private-note"><span class="brief-private-label">Nur für Ausbilder</span>${tags.map(tag=>`<span class="brief-keyword">${esc(tag)}</span>`).join("")}</div><section class="brief-info-card brief-situation"><h4>3S</h4><div class="brief-situation-grid ${twoShort?"two-short":""}">${(entries.length?entries:[["Szene / Sicherheit / Situation","–","situation"]]).map(([title,value,kind])=>`<div data-kind="${kind}"><b>${esc(title)}</b><p>${esc(value)}</p></div>`).join("")}</div></section><div class="brief-anam-grid">${caseStartAnamTable("SAMPLE(R)","sample",p.sample)}${caseStartAnamTable("OPQRST","opqrst",p.opqrst)}</div>${goal?`<section class="brief-info-card brief-learning-goal"><h4>Ausbildungsziel</h4><p>${esc(goal)}</p></section>`:""}${caseStartExtra(p)}`;
 }
 function caseStartTerminal(){
  const fields=caseStartDispatch(),legacy=caseStartDispatchImages();

@@ -1,58 +1,114 @@
-/* Optional controls for regular training. The official exam interface is unchanged. */
+/* Quick controls for regular training. The official exam interface is unchanged. */
 (()=>{
 "use strict";
 const remote=window.VitaRemoteCloud;if(!remote||remote.examLinked||remote.room!=="3")return;
 const strip=document.getElementById("remoteSoundStrip");if(!strip)return;
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-const panel=node("details",undefined,"simulation-extras");panel.hidden=true;panel.append(node("summary","Leitstelle · Befunde · Sounds"));
-const tabs=node("div",undefined,"extras-tabs"),body=node("div",undefined,"extras-body"),message=node("p","","extras-status");message.setAttribute("role","status");panel.append(tabs,body,message);strip.after(panel);
-let mode="dispatch",runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,playing="",s=null;
+const panel=node("section",undefined,"simulation-extras");panel.hidden=true;
+const tabs=node("div",undefined,"extras-tabs"),body=node("div",undefined,"extras-body"),message=node("p","","extras-status");message.setAttribute("role","status");body.hidden=true;panel.append(tabs,body,message);strip.after(panel);
+let mode="",runId=null,seen=0,caseMedia=null,mediaError="",lastSignature="",lastConnected=false,armed=false,revealed=null,playing="",s=null,busy=false,playEpoch=0;
 const player=node("audio");player.preload="none";panel.append(player);
-const volume=node("input");volume.type="range";volume.min=0;volume.max=100;volume.value=70;volume.setAttribute("aria-label","Lautstärke");player.volume=.7;volume.oninput=()=>player.volume=Number(volume.value)/100;
+const volume=node("input");volume.type="range";volume.min=0;volume.max=100;volume.value=70;volume.setAttribute("aria-label","Lautstärke");player.volume=.7;volume.oninput=()=>{player.volume=Number(volume.value)/100;if(volumeValue)volumeValue.textContent=volume.value+" %";};
 const loop=node("input");loop.type="checkbox";loop.onchange=()=>player.loop=loop.checked;
 const status=t=>message.textContent=t;
 const button=(text,action,cls)=>{const b=node("button",text,cls);b.type="button";b.onclick=()=>Promise.resolve(action()).catch(e=>status(e.message));return b;};
 const label=(t,e)=>{const l=node("label",t);l.append(e);return l;};
 const fmt=ms=>{const sec=Math.max(0,Math.ceil(ms/1000));return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");};
 const names={notarzt:"Notarzt nachfordern",rettungsmittel:"Weiteres Rettungsmittel",polizei:"Polizei",feuerwehr:"Feuerwehr",klinik:"Krankenhaus anmelden",leitstelle:"Rückmeldung Leitstelle",zusatz:"Zusatzinformation"};
-for(const [k,t] of [["dispatch","Leitstelle"],["findings","Befunde"],["sound","Sounds"]]){const b=button(t,()=>{mode=k;render();});b.dataset.mode=k;tabs.append(b);}
-function stop(){player.pause();player.removeAttribute("src");playing="";}
+const incoming=new Set(["notarzt","rettungsmittel","polizei","feuerwehr"]);
+const tabButtons={};for(const [k,t] of [["dispatch","Leitstelle"],["findings","Befunde"],["sound","Sounds"]]){
+ const b=button("",()=>{mode=mode===k?"":k;render();},"extras-tab");b.dataset.mode=k;b.append(node("b",t),node("small",""));b.setAttribute("aria-controls","simulationExtrasBody");tabs.append(b);tabButtons[k]=b;
+}
+body.id="simulationExtrasBody";const quickStop=button("■ Stop",()=>{stop();status("Sound gestoppt.");},"extras-stop");quickStop.hidden=true;tabs.append(quickStop);
+const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");const resultFoot=node("footer");resultFoot.append(button("Befund schließen",()=>resultDialog.close(),"extras-primary"));resultDialog.append(resultHead,resultContent,resultFoot);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;});
+let volumeValue=null,dispatchList=null,dispatchChoice=null;
+const freshDraft=()=>({kind:"notarzt",minutes:8,message:""});let draft=freshDraft();
+function syncState(){const next=remote.snapshot();if(next&&next.runId===runId)s=next;}
+function stop(){playEpoch++;player.pause();player.removeAttribute("src");playing="";updateToolbar();if(mode==="sound")updateSoundTiles();}
 async function play(name,automatic=false){
  if(!caseMedia||mediaError)throw Error(mediaError||"Sounddateien werden geladen.");
+ if(!remote.connected()||s?.phase!=="running")throw Error("Sound nur bei laufendem, verbundenem Szenario.");
  const media=caseMedia.sounds.find(x=>x.name===name);if(!media)throw Error("Sound nicht verfügbar.");
- stop();player.src=media.data;player.loop=loop.checked;await player.play();playing=name;status((automatic?"Automatik: ":"Wiedergabe: ")+(s.caseDefinition.soundTitles?.[name]||name));if(!automatic)await remote.command({type:"note",text:"Sound gestartet: "+(s.caseDefinition.soundTitles?.[name]||name)});render();
+ stop();const epoch=playEpoch,expected=runId;player.src=media.data;player.loop=loop.checked;await player.play();
+ if(epoch!==playEpoch||expected!==runId)return;
+ playing=name;status((automatic?"Automatik: ":"Wiedergabe: ")+(s.caseDefinition.soundTitles?.[name]||name));updateToolbar();updateSoundTiles();
+ if(!automatic)await remote.command({type:"note",text:"Sound gestartet: "+(s.caseDefinition.soundTitles?.[name]||name)});
 }
-player.onended=()=>{playing="";if(mode==="sound")render();};
-function render(){
- tabs.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));body.replaceChildren();
+player.onended=()=>{playing="";updateToolbar();updateSoundTiles();};
+function updateToolbar(){
  if(!s)return;
- if(mode==="dispatch"){
-  const form=node("form",undefined,"extras-form"),kind=node("select");for(const [v,t] of Object.entries(names))kind.append(new Option(t,v));const minutes=node("input");minutes.type="number";minutes.min=0;minutes.max=60;minutes.value=8;minutes.required=true;const text=node("textarea");text.maxLength=400;text.placeholder="Simulierte Rückmeldung / Zusatzinformation";text.rows=2;
-  const ml=label("Ankunft in Minuten (0 = manuell)",minutes);kind.onchange=()=>{ml.hidden=!["notarzt","rettungsmittel","polizei","feuerwehr"].includes(kind.value);};
-  const go=node("button","Simulierte Meldung dokumentieren","extras-primary");go.type="submit";form.append(label("Anforderung",kind),ml,label("Nachricht",text),go);form.onsubmit=async e=>{e.preventDefault();go.disabled=true;try{await remote.command({type:"dispatchRequest",kind:kind.value,minutes:ml.hidden?0:Number(minutes.value),message:text.value});status("Meldung dokumentiert.");}catch(e){status(e.message);}finally{go.disabled=false;}};body.append(form);
-  const rows=node("div",undefined,"extras-list");for(const d of s.dispatchRequests||[]){const row=node("div",undefined,"extras-row"),desc=node("div");desc.append(node("b",names[d.kind]),node("small",[d.status==="pending"?"Offen":d.status==="arrived"?"Eingetroffen":d.status==="cancelled"?"Storniert":"Dokumentiert",d.message].filter(Boolean).join(" · ")));if(d.status==="pending"&&d.dueMs!=null){const timer=node("small",fmt(d.dueMs-s.elapsedMs));timer.dataset.due=d.dueMs;desc.append(timer);}row.append(desc);if(d.status==="pending"){row.append(button("Eingetroffen",()=>remote.command({type:"dispatchResolve",id:d.id,status:"arrived"})),button("Stornieren",()=>remote.command({type:"dispatchResolve",id:d.id,status:"cancelled"})));}rows.append(row);}body.append(rows);
- }else if(mode==="findings"){
-  const list=s.caseDefinition.findings||[];if(!list.length){body.append(node("p","Keine interaktiven Befunde im Falleditor hinterlegt."));return;}
-  for(const [i,f] of list.entries()){const row=node("div",undefined,"extras-row");row.append(node("b",f.title),button("Befund zeigen",async()=>{await remote.command({type:"revealFinding",index:i});revealed=i;render();},"extras-primary"));body.append(row);}
-  if(revealed!=null&&list[revealed]){const f=list[revealed],card=node("div",undefined,"extras-result");card.append(node("h3",f.title),node("p",f.text));const image=caseMedia?.images.find(x=>x.name===f.image);if(image&&!mediaError){const img=node("img");img.src=image.data;img.alt=f.title;card.append(img);}card.append(button("Schließen",()=>{revealed=null;render();}));body.append(card);}
- }else{
-  body.append(node("p","Ausgabe über dieses Steuergerät oder seinen verbundenen Lautsprecher. Automatische Sounds erst nach Freigabe und während einer Live-Verbindung."));
-  const controls=node("div",undefined,"extras-row");controls.append(label("Lautstärke",volume),label("Wiederholen",loop),button("■ Stop",()=>{stop();render();}),button(armed?"Automatik aktiv ✓":"Automatik freigeben",()=>{armed=!armed;if(!armed)stop();status(armed?"Automatik aktiviert. Falls der Browser Audio blockiert, zunächst einen Sound manuell abspielen.":"Automatik deaktiviert.");render();}));body.append(controls);
-  if(mediaError)body.append(node("p",mediaError));
-  for(const name of s.caseDefinition.sounds||[]){const row=node("div",undefined,"extras-row");row.append(node("b",s.caseDefinition.soundTitles?.[name]||name),button(playing===name?"▶ Erneut spielen":"▶ Abspielen",()=>play(name),"extras-primary"));body.append(row);}if(!(s.caseDefinition.sounds||[]).length)body.append(node("p","Keine Sounds hinterlegt."));
+ const counts={dispatch:(s.dispatchRequests||[]).filter(d=>d.status==="pending").length+" offen",findings:(s.caseDefinition.findings||[]).length+" Befunde",sound:playing?"Wiedergabe aktiv":(s.caseDefinition.sounds||[]).length+" Sounds"};
+ for(const [k,b] of Object.entries(tabButtons)){b.setAttribute("aria-expanded",String(k===mode));b.setAttribute("aria-pressed",String(k===mode));if(b.lastChild.textContent!==counts[k])b.lastChild.textContent=counts[k];}
+ quickStop.hidden=!playing;panel.classList.toggle("extras-expanded",!!mode);
+}
+async function send(payload){if(busy)return;busy=true;try{await remote.command(payload);syncState();}finally{busy=false;}}
+function renderDispatch(){
+ const grid=node("div",undefined,"extras-quick-grid");dispatchChoice={};
+ for(const [kind,text] of Object.entries(names)){const b=button(text,()=>{draft.kind=kind;updateDispatchChoice();},"extras-choice");b.setAttribute("aria-pressed",String(draft.kind===kind));dispatchChoice[kind]=b;grid.append(b);}
+ body.append(grid);
+ const form=node("form",undefined,"extras-form"),minutes=node("input");minutes.type="number";minutes.min=0;minutes.max=60;minutes.value=draft.minutes;minutes.required=true;minutes.setAttribute("aria-label","Ankunft in Minuten");
+ const text=node("textarea");text.maxLength=400;text.placeholder="Rückmeldung (optional)";text.rows=2;text.value=draft.message;text.oninput=()=>draft.message=text.value;
+ const chips=node("div",undefined,"extras-eta-options"),etaButtons=[];for(const m of [0,5,8,10,15]){const b=button(m===0?"Manuell":m+" Min.",()=>{draft.minutes=m;minutes.value=m;updateEta();},"extras-chip");b.dataset.minutes=m;etaButtons.push(b);chips.append(b);}
+ const ml=node("div",undefined,"extras-eta");ml.append(node("b","Simulierte Ankunft"),chips,label("Eigene Minuten",minutes));
+ const updateEta=()=>{for(const b of etaButtons)b.setAttribute("aria-pressed",String(Number(b.dataset.minutes)===draft.minutes));};minutes.oninput=()=>{draft.minutes=Number(minutes.value);updateEta();};
+ const go=node("button",undefined,"extras-primary extras-send");go.type="submit";
+ function updateDispatchChoice(){for(const [kind,b] of Object.entries(dispatchChoice))b.setAttribute("aria-pressed",String(kind===draft.kind));ml.hidden=!incoming.has(draft.kind);go.textContent=incoming.has(draft.kind)?"Anforderung dokumentieren":"Meldung dokumentieren";form.classList.toggle("extras-no-eta",ml.hidden);}
+ form.append(ml,label("Nachricht",text),go);form.onsubmit=async e=>{e.preventDefault();if(busy)return;go.disabled=true;const expected=runId;try{await send({type:"dispatchRequest",kind:draft.kind,minutes:ml.hidden?0:Number(minutes.value),message:text.value});if(expected!==runId)return;draft.message="";text.value="";status("Meldung dokumentiert.");updateToolbar();renderDispatchRows();}catch(e){status(e.message);}finally{go.disabled=false;}};
+ body.append(form);updateDispatchChoice();updateEta();dispatchList=node("div",undefined,"extras-list");body.append(dispatchList);renderDispatchRows();
+}
+function renderDispatchRows(){
+ if(!dispatchList||mode!=="dispatch")return;dispatchList.replaceChildren();
+ const requests=s.dispatchRequests||[];if(!requests.length)return;
+ const heading=node("h3","Meldungen","extras-list-title");dispatchList.append(heading);
+ for(const d of [...requests].reverse()){
+  const row=node("div",undefined,"extras-row"),desc=node("div");desc.append(node("b",names[d.kind]),node("small",d.message||""));
+  const state=node("div",undefined,"extras-dispatch-meta");state.append(node("span",d.status==="pending"?"Offen":d.status==="arrived"?"Eingetroffen":d.status==="cancelled"?"Storniert":"Dokumentiert","extras-state "+d.status));
+  if(d.status==="pending"&&d.dueMs!=null){const timer=node("b",fmt(d.dueMs-s.elapsedMs),"extras-countdown");timer.dataset.due=d.dueMs;state.append(timer);}
+  row.append(desc,state);if(d.status==="pending"){
+   const actions=node("div",undefined,"extras-row-actions");
+   for(const [t,value] of [["Eingetroffen","arrived"],["Stornieren","cancelled"]])actions.append(button(t,async()=>{if(busy)return;await send({type:"dispatchResolve",id:d.id,status:value});updateToolbar();renderDispatchRows();},value==="arrived"?"extras-primary":"extras-danger"));row.append(actions);
+  }
+  dispatchList.append(row);
  }
+}
+function showFinding(i){
+ if(!s?.caseDefinition?.findings?.[i])return;revealed=i;const f=s.caseDefinition.findings[i];resultTitle.textContent=f.title;resultContent.replaceChildren(node("p",f.text));const image=caseMedia?.images.find(x=>x.name===f.image);if(image&&!mediaError){const img=node("img");img.src=image.data;img.alt=f.title;resultContent.append(img);}else if(f.image)resultContent.append(node("small",mediaError||"Bild wird geladen."));if(!resultDialog.open)resultDialog.showModal();
+}
+function renderFindings(){
+ const list=s.caseDefinition.findings||[];if(!list.length){body.append(node("p","Keine interaktiven Befunde im Falleditor hinterlegt.","extras-empty"));return;}
+ const grid=node("div",undefined,"extras-tile-grid");for(const [i,f] of list.entries()){const known=(s.revealedFindings||[]).includes(i);const b=button("",async()=>{if(busy)return;const expected=runId;b.disabled=true;try{await send({type:"revealFinding",index:i});if(expected!==runId||!["running","paused"].includes(s.phase))return;render();showFinding(i);}finally{b.disabled=false;}},"extras-finding-tile");b.append(node("b",f.title),node("small",known?"✓ Bereits gezeigt":f.image?"Bild / Text anzeigen →":"Befund anzeigen →"));grid.append(b);}body.append(grid);
+}
+function updateSoundTiles(){
+ if(mode!=="sound"||!s)return;
+ for(const b of body.querySelectorAll("[data-sound]")){const running=playing===b.dataset.sound;b.setAttribute("aria-pressed",String(running));b.firstChild.textContent=running?"■":"▶";b.lastChild.textContent=running?"Wiedergabe aktiv":s.caseDefinition.soundCues?.[b.dataset.sound]?"Mit Ereignis verknüpft":"Abspielen";}
+}
+function renderSound(){
+ const controls=node("div",undefined,"extras-sound-controls"),volumeLabel=node("div",undefined,"extras-volume");const vtitle=node("div",undefined,"extras-volume-title");volumeValue=node("b",volume.value+" %");vtitle.append(node("span","Lautstärke"),volumeValue);volumeLabel.append(vtitle,volume);
+ const loopLabel=label("Wiederholen",loop);loopLabel.className="extras-check";
+ const auto=button(armed?"✓ Automatik aktiv":"Automatik freigeben",()=>{armed=!armed;if(!armed)stop();status(armed?"Automatik freigegeben. Bei Browser-Blockierung zuerst einen Sound manuell abspielen.":"Automatik deaktiviert.");render();},"extras-auto");auto.setAttribute("aria-pressed",String(armed));controls.append(volumeLabel,loopLabel,auto);body.append(controls);
+ if(mediaError)body.append(node("p",mediaError,"extras-empty"));
+ const files=s.caseDefinition.sounds||[];if(!files.length){body.append(node("p","Keine Sounds hinterlegt.","extras-empty"));return;}
+ const grid=node("div",undefined,"extras-tile-grid");for(const name of files){const b=button("",()=>{if(playing===name){stop();status("Sound gestoppt.");}else return play(name);},"extras-sound-tile");b.dataset.sound=name;b.append(node("span","▶","extras-sound-symbol"),node("b",s.caseDefinition.soundTitles?.[name]||name),node("small","Abspielen"));grid.append(b);}body.append(grid);updateSoundTiles();
+ body.append(node("small","Wiedergabe über dieses Steuergerät.","extras-hint"));
+}
+function render(){
+ dispatchList=null;body.replaceChildren();updateToolbar();body.hidden=!mode;if(!s||!mode)return;
+ if(mode==="dispatch")renderDispatch();else if(mode==="findings")renderFindings();else renderSound();
 }
 async function tick(){
  const next=remote.snapshot();if(!next)return;
  s=next;const live=["running","paused"].includes(s.phase)&&!s.freeMode&&s.caseDefinition?.caseMode!=="algorithm",connected=remote.connected();
- panel.hidden=!live;document.body.classList.toggle("extended-sounds",live);if(!live){if(playing)stop();return;}
- if(runId!==s.runId){stop();runId=s.runId;seen=s.documentation.length;revealed=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;const expected=runId;remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode!=="dispatch")render();}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});}
- if(!connected){if(playing)stop();lastConnected=false;seen=s.documentation.length;status("Keine Live-Verbindung");}
- else if(!lastConnected){lastConnected=true;seen=s.documentation.length;}
+ panel.hidden=!live;document.body.classList.toggle("extended-sounds",live);if(!live){if(playing||player.src)stop();if(resultDialog.open)resultDialog.close();return;}
+ if(runId!==s.runId){
+  stop();runId=s.runId;seen=s.documentation.length;revealed=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;draft=freshDraft();mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
+  remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode==="sound")render();if(resultDialog.open&&revealed!=null)showFinding(revealed);}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});
+ }
+ if(!connected){if(playing||player.src)stop();lastConnected=false;seen=s.documentation.length;status("Keine Live-Verbindung");}
+ else if(!lastConnected){lastConnected=true;seen=s.documentation.length;status("");}
  else if(s.documentation.length>seen){const fresh=s.documentation.slice(seen);seen=s.documentation.length;if(armed&&s.phase==="running"){const cue=fresh.flatMap(d=>Object.entries(s.caseDefinition.soundCues||{}).filter(([,ref])=>d.type==="event"&&d.action===ref).map(([name])=>name)).at(-1);if(cue)play(cue,true).catch(e=>status("Automatischer Sound: "+e.message));}}
- if(s.phase==="paused"&&playing)stop();
- const sig=JSON.stringify([runId,s.dispatchRequests,s.revealedFindings]);if(sig!==lastSignature){if(!(mode==="dispatch"&&body.querySelector("form")?.contains(document.activeElement))){lastSignature=sig;if(mode==="dispatch"||!body.children.length)render();}}
- for(const t of body.querySelectorAll("[data-due]"))t.textContent=fmt(Number(t.dataset.due)-s.elapsedMs);
+ if(s.phase==="paused"&&(playing||player.src))stop();
+ const sig=JSON.stringify([runId,s.dispatchRequests,s.revealedFindings]);if(sig!==lastSignature){lastSignature=sig;if(mode==="dispatch")renderDispatchRows();if(mode==="findings")render();}
+ updateToolbar();for(const t of body.querySelectorAll("[data-due]"))t.textContent=fmt(Number(t.dataset.due)-s.elapsedMs);
 }
 addEventListener("pagehide",stop);setInterval(()=>tick().catch(e=>status(e.message)),500);remote.ready.then(tick).catch(()=>{});
 })();
