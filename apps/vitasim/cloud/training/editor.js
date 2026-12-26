@@ -142,7 +142,7 @@ function prepareCprPreset(p){
  return {preset,notice};
 }
 const originalFill=fillPreset;
-fillPreset=function(p,img,snd){const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=structuredClone(p.findings||[]);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
+fillPreset=function(p,img,snd){if(!loadingCloud&&editorDraftReady){persistEditorDraft();const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(null,"",url);editorSaved="";}const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=structuredClone(p.findings||[]);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
 function mergeRows(oldRows,newRows){return (newRows||[]).map((v,i)=>({...((oldRows||[]).find(x=>v.name&&x.name===v.name)||{}),...v}));}
 function mergeOriginal(old,p){
  if(!old)return p;
@@ -162,13 +162,58 @@ const originalCollect=collectPreset;collectPreset=()=>{
  // Keep genuine old reaction data, but do not execute it as the original Pi no longer does.
  return p;
 };
-document.getElementById("backToLibrary").onclick=()=>vc.go("library.html",(cloudSource?.rsExamExample===true||(!cloudSource&&params.get("view")==="exam"))?{view:"exam"}:{});
+/* Store only the local case authoring draft, with the original revision for conflict checks. */
+let editorDraftReady=false,editorSaved="",editorDraftWarning=false,editorLeaving=false;
+const draftKey=()=> "editor-draft:"+vc.room+":"+(new URLSearchParams(location.search).get("id")||"new");
+function draftSnapshot(){
+ const raw={};for(const e of document.querySelectorAll(".offline-shell input[id],.offline-shell textarea[id],.offline-shell select[id]"))if(!["file","button","submit"].includes(e.type)&&!e.id.startsWith("cloudMeasure"))raw[e.id]=e.type==="checkbox"?e.checked:e.value;
+ const variantRows=[...$("variantsEditor").querySelectorAll(".variant-editor-row")].map(row=>({name:row.querySelector(".var-name").value,description:row.querySelector(".var-desc").value,values:Object.fromEntries(vitalKeys.map(k=>[k,row.querySelector('[data-v="'+k+'"]').value])),rhythm:row.querySelector(".var-rhythm").value}));
+ const preset={...cloudSource,...currentMeta(),id:$("presetId").value,name:$("presetName").value,values:baseValues(),rhythm:$("presetRhythm").value,caseMode:$("presetCaseMode").value,algorithmId:$("presetAlgorithmId").value,developments,customDevelopments,eventCards,variants:variantRows,findings,soundCues,...readMediaMeta(),autoTriggers:readAutoTriggers(),measureVisibility:readOfflineMeasureVisibility(),measureReactions:structuredClone(legacyReactions)};
+ return JSON.stringify({originalId:cloudId,revision:cloudRevision,preset,images,sounds,raw,variantRows,currentEventKey});
+}
+function dirtyEditor(){if(!editorDraftReady)return false;try{return draftSnapshot()!==editorSaved;}catch{return true;}}
+function persistEditorDraft(){if(!editorDraftReady)return;try{
+ const snap=draftSnapshot(),key="rs-ux:"+draftKey();
+ if(snap===editorSaved)return;
+ localStorage.setItem(key,snap);editorDraftWarning=false;
+ }catch{if(!editorDraftWarning){editorDraftWarning=true;setStatus("Lokaler Entwurf konnte nicht gespeichert werden. Bitte Fall speichern oder exportieren.");}}
+}
+function restoreDraft(d){
+ loadingCloud=true;try{fillPreset(d.preset,d.images,d.sounds);selectEventOptions(d.currentEventKey);
+ for(const [id,value] of Object.entries(d.raw||{})){const x=$(id);if(!x||x.type==="file")continue;if(x.type==="checkbox")x.checked=!!value;else x.value=value;}
+ const rows=$("variantsEditor").querySelectorAll(".variant-editor-row");(d.variantRows||[]).forEach((v,i)=>{const row=rows[i];if(!row)return;row.querySelector(".var-name").value=v.name;row.querySelector(".var-desc").value=v.description;for(const k of vitalKeys)row.querySelector('[data-v="'+k+'"]').value=v.values[k];});
+ }finally{loadingCloud=false;}
+}
+async function initializeEditorUX(){
+ const shell=document.querySelector(".offline-shell");shell.classList.add("ux-editor-shell");
+ const nav=document.createElement("nav");nav.className="ux-editor-nav";nav.setAttribute("aria-label","Abschnitte im Falleditor");
+ const list=document.createElement("div");list.className="ux-editor-nav-list";
+ const mobile=document.createElement("select");mobile.setAttribute("aria-label","Zum Abschnitt springen");mobile.append(new Option("Abschnitt wählen",""));
+ const targets=[document.querySelector(".cloud-template-panel"),...shell.querySelectorAll(".fall-editor-subtitle")].filter(Boolean);
+ targets.forEach((h,i)=>{const id=h.id||"ux-editor-section-"+i;h.id=id;const title=h.matches(".cloud-template-panel")?"Fallvorlage":h.textContent.trim();const b=document.createElement("button");b.type="button";b.textContent=title;b.onclick=()=>h.scrollIntoView({block:"start",behavior:"smooth"});b.dataset.section=id;list.append(b);mobile.append(new Option(title,id));});
+ mobile.onchange=()=>{const h=$(mobile.value);h?.scrollIntoView({block:"start",behavior:"smooth"});};
+ nav.append(list,mobile);shell.prepend(nav);
+ const refreshNav=()=>{for(const b of list.children)b.hidden=!!$(b.dataset.section)?.closest("[hidden]");for(const o of mobile.options)if(o.value)o.disabled=!!$(o.value)?.closest("[hidden]");};
+ refreshNav();new MutationObserver(refreshNav).observe(shell,{subtree:true,attributes:true,attributeFilter:["hidden"]});
+ editorSaved=draftSnapshot();
+ const d=window.VitaUX.read(draftKey(),null);
+ if(d&&d.originalId===cloudId&&d.revision===cloudRevision&&d.preset&&d.raw){
+  if(await window.RSDialog.choice("Es gibt einen lokal gespeicherten Entwurf. Wiederherstellen?")){restoreDraft(d);setStatus("Lokaler Entwurf wiederhergestellt – bitte prüfen und speichern.");}
+  else try{localStorage.removeItem("rs-ux:"+draftKey());}catch{}
+ }else if(d){setStatus("Lokaler Entwurf gehört zu einer anderen Fallrevision und wurde nicht automatisch übernommen.");}
+ editorDraftReady=true;
+ setInterval(persistEditorDraft,2500);window.addEventListener("pagehide",persistEditorDraft);
+ window.addEventListener("beforeunload",e=>{if(!editorLeaving&&dirtyEditor()){persistEditorDraft();e.preventDefault();e.returnValue="";}});
+}
+document.getElementById("backToLibrary").onclick=async()=>{if(dirtyEditor()&&!await window.RSDialog.choice("Ungespeicherte Änderungen. Zur Fallbibliothek zurück? Ein lokaler Entwurf wird nach Möglichkeit gespeichert."))return;persistEditorDraft();editorLeaving=true;vc.go("library.html",(cloudSource?.rsExamExample===true||(!cloudSource&&params.get("view")==="exam"))?{view:"exam"}:{});};
 document.getElementById("saveCloudCase").onclick=async()=>{
  const b=document.getElementById("saveCloudCase");b.disabled=true;
  try{
-  const p=collectPreset();const current=p.id===cloudId?cloudRevision:null;
+  const p=collectPreset(),draftBefore=draftSnapshot(),oldDraftKey=draftKey();const current=p.id===cloudId?cloudRevision:null;
   const result=await vc.api("case-save",{preset:p,images,sounds,expectedRevision:current});
-  cloudId=result.id;cloudRevision=result.revision;cloudSource=result.preset;
+  const unchanged=draftSnapshot()===draftBefore;cloudId=result.id;cloudRevision=result.revision;cloudSource=result.preset;
+  const url=new URL(location.href);url.searchParams.set("id",cloudId);history.replaceState(null,"",url);try{localStorage.removeItem("rs-ux:"+oldDraftKey);}catch{}
+  editorSaved=unchanged?draftSnapshot():"";if(!unchanged)persistEditorDraft();
   setStatus("Fall in Cloud gespeichert · "+(p.rsExamExample?"RS-Prüfungsbeispiele":"Szenarientrainings")+" · Revision "+result.revision);
  }catch(e){setStatus("Cloud-Speichern fehlgeschlagen: "+e.message);}finally{b.disabled=false;}
 };
@@ -229,7 +274,7 @@ if(measureForm)measureForm.onsubmit=async e=>{
  const id=params.get("id");
  if(!id){renderOfflineMeasureVisibility([]);renderMeasureReactionsEditor({});refreshRules();}
  if(id){const rec=await vc.api("case?id="+encodeURIComponent(id));loadingCloud=true;fillPreset(rec.preset,rec.images,rec.sounds);loadingCloud=false;cloudId=id;cloudRevision=rec.revision;}
- document.getElementById("offlinePinGate").style.display="none";
+ document.getElementById("offlinePinGate").style.display="none";await initializeEditorUX();
  if(params.get("variant")==="1")document.getElementById("offlineVariantsCard")?.scrollIntoView();
  if(params.get("import")==="1")setStatus("Wähle oben unter „Fallimport“ die Option „Fallpaket öffnen“ und speichere das importierte Paket anschließend in der Cloud.");
  }catch(e){document.getElementById("offlinePinStatus").textContent=e.message;}})();

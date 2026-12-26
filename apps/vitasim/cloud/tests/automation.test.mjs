@@ -65,3 +65,17 @@ test("Digitale Einsatzmeldung bleibt im Fallpaket und begrenzt die Eingaben",()=
  delete record.preset.dispatch;
  assert.doesNotThrow(()=>validatePackage(record));
 });
+
+test("Schnelle Maßnahme ist eindeutig und nur zeitnah ohne Fallautomatik rückgängig",()=>{
+ let s=step(fresh([]),"start");
+ const entryId="01234567-89ab-cdef-0123-456789abcdef";
+ s=step(s,"measure",{id:"blutstillung",entryId});
+ assert.equal(s.documentation.at(-1).entryId,entryId);
+ assert.throws(()=>step(s,"measure",{id:"blutstillung",entryId}),/bereits gespeichert/);
+ assert.throws(()=>step(s,"undoMeasure",{entryId:"different"}),/nicht mehr/);
+ assert.throws(()=>step(s,"undoMeasure",{entryId},s.at+31000),/nicht mehr/);
+ const exam={...s,trainingMeta:{purpose:"RS-Prüfung"}};assert.throws(()=>step(exam,"undoMeasure",{entryId}),/nur beim Üben/);
+ s=step(s,"undoMeasure",{entryId},s.at+1000);assert.equal(s.documentation.length,0);
+ let auto=step(fresh([rule("trigger",[{type:"measure",measure:"blutstillung"}],{delaySec:10})]),"start");
+ auto=step(auto,"measure",{id:"blutstillung",entryId});assert.throws(()=>step(auto,"undoMeasure",{entryId}),/Fallautomatik/);assert.equal(auto.documentation.length,1);
+});

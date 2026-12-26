@@ -6,11 +6,34 @@ const el=id=>document.getElementById(id);
 let libraryMode=["exam","free","evening"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
 let canEditCases=false,deleting=false;
 let roomState,lastRoomUpdate=0,roomCheck=false,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
+// Preferences stay in this browser, never in the shared case catalogue.
+const ux=window.VitaUX, pref=ux.read("library-"+cloud.room,{});
+let favoriteIds=new Set(Array.isArray(pref.favorites)?pref.favorites:[]),recentIds=Array.isArray(pref.recent)?pref.recent:[],libraryScope="all";
+const tools=document.querySelector(".case-library-tools"),filterDialog=document.createElement("dialog");filterDialog.className="ux-dialog ux-filter-dialog";filterDialog.setAttribute("aria-label","Fallfilter");
+const filterTitle=document.createElement("h2");filterTitle.textContent="Fallfilter";filterDialog.append(filterTitle);
+const filterButton=document.createElement("button");filterButton.type="button";filterButton.className="ux-filter-button";filterButton.innerHTML=ux.icon("filter")+'<span>Filter</span>';filterButton.onclick=()=>filterDialog.showModal();tools.append(filterButton);
+for(const [field,title] of [[cat,"Kategorie"],[difficultyFilter,"Schwierigkeit"],[diff,"Fallmerkmale"]]){const l=document.createElement("label");l.textContent=title;l.append(field);filterDialog.append(l);if([...field.options].some(o=>o.value===pref.filters?.[field.id]))field.value=pref.filters[field.id];}
+const filterActions=document.createElement("div");filterActions.className="ux-filter-actions";const reset=document.createElement("button"),apply=document.createElement("button");reset.textContent="Zurücksetzen";apply.textContent="Anwenden";reset.onclick=()=>{for(const f of [cat,difficultyFilter,diff])f.value="";render();};apply.onclick=()=>filterDialog.close();filterActions.append(reset,apply);filterDialog.append(filterActions);document.body.append(filterDialog);
+const scopes=document.createElement("div");scopes.className="ux-library-scopes";
+for(const [key,title] of [["all","Alle Fälle"],["favorites","Favoriten"],["recent","Zuletzt verwendet"]]){const b=document.createElement("button");b.type="button";b.dataset.scope=key;b.textContent=title;b.setAttribute("aria-pressed",String(key===libraryScope));b.onclick=()=>{libraryScope=key;for(const x of scopes.children)x.setAttribute("aria-pressed",String(x===b));render();};scopes.append(b);}
+tools.after(scopes);
+function saveLibraryPreferences(){ux.write("library-"+cloud.room,{favorites:[...favoriteIds],recent:recentIds,filters:Object.fromEntries([cat,difficultyFilter,diff].map(f=>[f.id,f.value]))});}
+function libraryVisibleCases(rows){saveLibraryPreferences();filterButton.querySelector("span").textContent="Filter"+([cat,difficultyFilter,diff].some(f=>f.value)?" · aktiv":"");return libraryScope==="favorites"?rows.filter(p=>favoriteIds.has(p.id)):libraryScope==="recent"?rows.filter(p=>recentIds.includes(p.id)).sort((a,b)=>recentIds.indexOf(a.id)-recentIds.indexOf(b.id)):rows;}
+function rememberCaseStart(id){recentIds=[id,...recentIds.filter(x=>x!==id)].slice(0,20);saveLibraryPreferences();}
+function enhanceLibraryCards(){
+ for(const card of grid.querySelectorAll("[data-case-id]")){
+  const id=card.dataset.caseId,head=card.querySelector(".case-tile-head"),fav=document.createElement("button");fav.type="button";fav.className="ux-favorite";fav.innerHTML=ux.icon("star");fav.setAttribute("aria-pressed",String(favoriteIds.has(id)));fav.setAttribute("aria-label",favoriteIds.has(id)?"Favorit entfernen":"Zu Favoriten hinzufügen");fav.onclick=()=>{if(favoriteIds.has(id))favoriteIds.delete(id);else favoriteIds.add(id);render();};head.append(fav);
+  const actions=card.querySelector(".case-tile-actions"),utilities=card.querySelector(".case-tile-utilities"),edit=actions.querySelector("[data-edit]");
+  if(utilities&&edit){const menu=document.createElement("details");menu.className="ux-case-menu";const summary=document.createElement("summary");summary.setAttribute("aria-label","Weitere Fallaktionen");summary.title="Weitere Fallaktionen";summary.innerHTML=ux.icon("more");const content=document.createElement("div");content.className="ux-case-menu-content";content.append(edit,...utilities.children);menu.append(summary,content);head.append(menu);utilities.remove();}
+ }
+}
+window.addEventListener("click",e=>{for(const menu of grid.querySelectorAll(".ux-case-menu[open]"))if(!menu.contains(e.target))menu.open=false;});
+window.addEventListener("keydown",e=>{if(e.key==="Escape")for(const menu of grid.querySelectorAll(".ux-case-menu[open]")){menu.open=false;menu.querySelector("summary")?.focus();}});
 function status(t){statusEl.textContent=t;}
 function setLibraryMode(mode){
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
  el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));el("eveningTab").setAttribute("aria-pressed",String(mode==="evening"));
- const free=mode==="free",evening=mode==="evening";el("freeSetup").hidden=!free;el("eveningPanel").hidden=!evening;el("libraryHeading").hidden=evening;for(const node of [document.querySelector(".case-library-tools"),count,grid])node.hidden=free||evening;
+ const free=mode==="free",evening=mode==="evening";el("freeSetup").hidden=!free;el("eveningPanel").hidden=!evening;el("libraryHeading").hidden=evening;for(const node of [document.querySelector(".case-library-tools"),scopes,count,grid])node.hidden=free||evening;
  el("libraryHeading").classList.toggle("free-setup-heading",free);
  el("libraryHeading").textContent=free?"Startparameter · Freies Training":mode==="exam"?"RS-Prüfungsbeispiele":"Fallbibliothek";
  const url=new URL(location.href);if(mode!=="scenario")url.searchParams.set("view",mode);else url.searchParams.delete("view");history.replaceState(null,"",url);

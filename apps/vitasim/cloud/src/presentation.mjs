@@ -66,7 +66,7 @@ export async function makeDisplay(s,b,record,now=Date.now()){
    let i=0;for(let t=0;h.length&&t<end;t+=step){while(i+1<h.length&&h[i+1].t<=t)i++;rows.push(at(h[i],t));}
    if(h.length){while(i+1<h.length&&h[i+1].t<=end)i++;rows.push(at(h[i],end));}
    if(!s.historyTruncated)rows.push({t:s.elapsedMs,values:values(s.values)});
-   p.content={duration:s.elapsedMs,rows,truncated:!!s.historyTruncated};
+   p.content={duration:s.elapsedMs,rows,truncated:!!s.historyTruncated,markers:(s.documentation||[]).filter(d=>d.type==="measure").slice(0,500).map(d=>({t:d.elapsedMs}))};
   }
  }
  return p;

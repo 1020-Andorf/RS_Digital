@@ -7,7 +7,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
 class Element{
  constructor(tag="div"){this.tag=tag;this.children=[];this.dataset={};this.attributes={};this.value="";this.hidden=false;this.open=false;this.src="";this.checked=false;this.listeners={};this.className="";this.classList={toggle:(n,on)=>{let c=new Set(this.className.split(" "));if(on)c.add(n);else c.delete(n);this.className=[...c].join(" ");}};}
  set textContent(v){this.text=String(v);this.children=[];}get textContent(){return (this.text||"")+this.children.map(n=>n.textContent).join("");}
- append(...nodes){this.children.push(...nodes);}replaceChildren(...nodes){this.text="";this.children=nodes;}get lastChild(){return this.children.at(-1);}get firstChild(){return this.children[0];}
+ append(...nodes){this.children.push(...nodes);}after(){}get options(){return this.children;}replaceChildren(...nodes){this.text="";this.children=nodes;}get lastChild(){return this.children.at(-1);}get firstChild(){return this.children[0];}
  setAttribute(k,v){this.attributes[k]=String(v);}removeAttribute(k){delete this.attributes[k];if(k==="src")this.src="";}
  addEventListener(k,f){this.listeners[k]=f;}showModal(){this.open=true;}close(){this.open=false;this.listeners.close?.();}
  pause(){}async play(){}
@@ -21,7 +21,7 @@ test("Übungsabend-Dialog: Programmpunkt, Fallvorbereitung, Abbrechen und Rückk
  const root=new Element("body"),host=new Element(),purpose=new Element("select"),storage=new Map();root.append(host);
  const plan={id:"p",revision:1,title:"Abend",date:"2026-12-25",course:"Kurs",steps:[{kind:"task",title:"Einführung",minutes:5},{kind:"case",caseId:"normal",title:"Fall",minutes:15}]};
  const cloud={room:"3",api:async endpoint=>endpoint==="plans"?[plan]:endpoint==="templates"?[]:endpoint==="cases"?[{id:"normal",name:"Fall"}]:{phase:"idle"},editorAllowed:async()=>true};
- const ctx=createContext({cloud,window:{RSDialog:{choice:async()=>true}},document:{body:root,getElementById:id=>id==="eveningPanel"?host:purpose,createElement:t=>new Element(t)},Option,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({json:async()=>({items:[]})}),caseStartCurrent:null,caseStartSetPurpose:v=>{purpose.value=v;},openCaseStartPreview:async id=>{ctx.caseStartCurrent=id;}});
+ const ctx=createContext({cloud,window:{RSDialog:{choice:async()=>true}},document:{body:root,getElementById:id=>id==="eveningPanel"?host:purpose,createElement:t=>new Element(t)},Option,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({json:async()=>({items:[]})}),caseStartCurrent:null,renderCaseStartPreview(){},captureCaseStartForm(){return {};},caseStartSetPurpose:v=>{purpose.value=v;},openCaseStartPreview:async id=>{ctx.caseStartCurrent=id;}});
  runInContext(source("evening.js"),ctx);await flush();
  const dialog=root.querySelector("dialog");assert.equal(dialog.open,false);
  await byText(host,"button","Ablauf öffnen →").onclick();assert.equal(dialog.open,true);
@@ -81,9 +81,15 @@ test("Übungsabend als Vorlage ablegen und neue unabhängige Kopie erstellen",as
 test("Übungsabend-Kachel ist eine eigene Ansicht; Archiv bleibt Kopfaktion",async()=>{
  const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};node("archivePanel").open=false;
  const state={phase:"idle",version:1,at:1};let archives=[];const cloud={room:"3",presence:async()=>({controller:true}),api:async endpoint=>endpoint==="state"?state:endpoint==="archives"?archives:[],editorAllowed:async()=>true,go(){}};
- const ctx=createContext({window:{VitaCloud:cloud,addEventListener(){}},document:{getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout,setInterval(){}});
+ const ctx=createContext({window:{VitaCloud:cloud,VitaUX:{read:(_k,f)=>f,write(){},icon:()=>""},addEventListener(){}},document:{body:new Element("body"),getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout,setInterval(){}});
  runInContext(source("library.js"),ctx);await flush();
  assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
+ runInContext('favoriteIds.add("a");libraryScope="favorites";',ctx);
+ // The filter button is created by the UX layer; use its generated span in the mock.
+ runInContext('filterButton.querySelector=()=>({textContent:""});',ctx);
+ assert.equal(runInContext('libraryVisibleCases([{id:"a"},{id:"b"}]).length',ctx),1);
+ runInContext('rememberCaseStart("a");rememberCaseStart("b");libraryScope="recent";',ctx);
+ assert.equal(runInContext('libraryVisibleCases([{id:"a"},{id:"b"}])[0].id',ctx),"b");
  node("eveningTab").onclick();assert.equal(node("eveningPanel").hidden,false);assert.equal(node("grid").hidden,true);assert.equal(node("libraryHeading").hidden,true);
  await node("archiveToggle").onclick();assert.equal(node("archivePanel").open,true);assert.match(node("archiveList").textContent,/Keine abgeschlossenen/);
  node("scenarioTab").onclick();assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
@@ -110,4 +116,19 @@ test("Raummonitor: Kopplung ohne Moduswahl und automatisches Debriefing",async()
  overlay.hidden=false;changed();await flush();assert.equal(sent.at(-1)[1].mode,"history");
  overlay.hidden=true;changed();await flush();assert.equal(sent.at(-1)[1].mode,"question");
  review.hidden=true;changed();await flush();assert.equal(sent.at(-1)[1].mode,"auto");
+});
+
+test("Lokaler Übungsabend behält Original-Planindizes und erkennt archivierten Abschluss",async()=>{
+ const root=new Element("body"),host=new Element(),purpose=new Element("select"),storage=new Map();root.append(host);
+ const plan={id:"p",revision:2,title:"Abend",date:"2026-12-25",steps:[{kind:"task",title:"A",minutes:5},{kind:"case",caseId:"normal",title:"B",minutes:15},{kind:"task",title:"C",minutes:10}]};
+ const active={plan,index:1,order:[1,0,2],done:[],runId:"run",stepStartedAt:1,actual:{}};
+ storage.set("rs-evening-room-3",JSON.stringify(active));
+ const context={id:"p",revision:2,step:1};
+ const cloud={room:"3",api:async endpoint=>endpoint==="plans"?[plan]:endpoint==="templates"||endpoint==="cases"?[]:endpoint==="archives"?[{id:"run",elapsedMs:120000,plan:context}]:endpoint.startsWith("archive?")?{trainingMeta:{participants:[{name:"Test",role:"PO"}]}}:{phase:"stopped"},editorAllowed:async()=>true};
+ const ctx=createContext({cloud,window:{RSDialog:{choice:async()=>true}},document:{body:root,getElementById:id=>id==="eveningPanel"?host:purpose,createElement:t=>new Element(t)},Option,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({json:async()=>({items:[]})}),caseStartCurrent:null,caseStartSetPurpose(){},openCaseStartPreview:async()=>{}});
+ runInContext(source("evening.js"),ctx);await flush();
+ const saved=JSON.parse(storage.get("rs-evening-room-3"));assert.deepEqual(saved.done,[1]);assert.equal(saved.index,0);assert.equal(saved.actual[1],120000);assert.equal(saved.participants[0].name,"Test");assert.equal(saved.runId,null);
+ const dialog=root.querySelector("dialog");assert.equal(dialog.open,true);assert.match(dialog.textContent,/1 von 3 abgeschlossen/);
+ const arrows=dialog.querySelectorAll("button").filter(x=>x.textContent==="↓"&&!x.disabled);assert.ok(arrows.length);await arrows[0].onclick();
+ const moved=JSON.parse(storage.get("rs-evening-room-3"));assert.deepEqual(moved.order,[1,2,0]);assert.equal(moved.index,2);
 });

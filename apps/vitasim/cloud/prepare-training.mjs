@@ -10,7 +10,7 @@ const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/publ
 const readText=path=>readFileSync(path,"utf8").replace(/\r\n/g,"\n");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
-for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css","presentation-controls.js","presentation-controls.css"])copyFileSync(join(root,"training",f),join(out,f));
+for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css","presentation-controls.js","presentation-controls.css","ux-common.js","ux.css","ux-remote.js"])copyFileSync(join(root,"training",f),join(out,f));
 let lib=readText(join(source,"library.html"));
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
@@ -39,6 +39,7 @@ const monitorControls='<link rel="stylesheet" href="/training/presentation-contr
 const monitorScript='<script src="/training/presentation-controls.js"></script>';
 const monitorButton='<button id="presentationOpen" type="button">Raummonitor</button>';
 lib=lib.replace('</head>',monitorControls+'</head>').replace('</body>',monitorScript+'</body>').replace('<button id="archiveToggle"',monitorButton+'<button id="archiveToggle"');
+lib=lib.replace("</head>",'<link rel="stylesheet" href="/training/ux.css"></head>').replace('<script src="/training/shared.js">','<script src="/training/ux-common.js"></script><script src="/training/shared.js">');
 writeFileSync(join(out,"library.html"),lib);
 const original=readText(join(source,"js/pages/library.js"));
 const start=original.indexOf("let cases=[];"),end=original.indexOf("async function reloadCases()");
@@ -58,6 +59,7 @@ cards=cards.replace('<h3>${esc(p.name)}</h3><div class="case-tags">','<h3>${esc(
 cards=cards.replace(/function catOf\(p\)\{[^\n]*\}/,'function catOf(p){return p.category==="Trauma"||!p.category&&inferredCat(p)==="Trauma"?"Trauma":"Internistisch"}');
 cards=cards.replace('<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>', '${canEditCases?`<button type="button" class="edit" data-edit="${esc(p.id)}">Bearbeiten</button>`:""}');
 cards=cards.replace('<div class="case-tile-utilities">','${canEditCases?`<div class="case-tile-utilities">').replace('Löschen</button></div>\n  </article>', 'Löschen</button></div>`:""}\n  </article>');
+cards=cards.replace("const list=available.filter","let list=available.filter").replace("  count.textContent=list.length", "  list=libraryVisibleCases(list);\n  count.textContent=list.length").replace('<article class="case-tile">','<article class="case-tile" data-case-id="${esc(p.id)}">').replace("  grid.querySelectorAll('[data-duplicate]')","  enhanceLibraryCards();\n  grid.querySelectorAll('[data-duplicate]')");
 writeFileSync(join(out,"library-cards.js"),cards);
 // Keep the Pi form helpers and preflight; the cloud wizard has its own responsive layout.
 function originalPart(src,a,b){const i=src.indexOf(a),j=src.indexOf(b,i);if(i<0||j<=i)throw Error("Original-Vorschau geändert: "+a);return src.slice(i,j);}
@@ -159,6 +161,7 @@ editor=editor.replace("customDevelopments[i]={name:d.name","customDevelopments[i
 editor=editor.replace("storeEventDraft(previous);currentEventKey=next;","if(previous&&$('ueName').value.trim())persistEvent(previous);else storeEventDraft(previous);currentEventKey=next;");
 editor=editor.replace('src="/training/editor.js"></script>','src="/training/editor.js"></script>');
 editor=editor.replace(/8\*1024\*1024|12\*1024\*1024/g,'2*1024*1024').replace(/größer als (?:8|12) MB/g,'größer als 2 MiB').replace(/bis (?:8|12) MB/g,'bis 2 MiB je Datei, insgesamt 3 MiB pro Fallpaket');
+editor=editor.replace("</head>",'<link rel="stylesheet" href="/training/ux.css"></head>').replace('<script src="/training/shared.js">','<script src="/training/ux-common.js"></script><script src="/training/shared.js">');
 writeFileSync(join(out,"editor.html"),editor);
 console.log("Original-Fallbibliothek und Falleditor erzeugt.");
 
@@ -318,6 +321,7 @@ overlayJs=overlayJs.replace("const rowMax=(i,r)=>isV8?algorithmRoleMax(i,r):algo
 overlayJs=overlayJs.replaceAll("state.cprRoscActive","s.cprRoscActive").replaceAll("state.cprRoscAt","s.cprRoscAt");
 overlayJs="let cloudReviewAlgorithm=null;\n"+overlayJs;
 overlayJs=overlayJs.replace("debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};","debriefData={analysis:a,session:se,catalog:cat,preset,assessmentCatalog};cloudReviewAlgorithm=(await fetch('/api/algorithms').then(r=>r.json())).paths.find(x=>x.id===preset.algorithmId)||null;");
+overlayJs=overlayJs.replace("const xx=x(e.t);svg+=`<line","const xx=x(e.t),measure=String(e.label||\"\").startsWith(\"DOKUMENTIERT: \");if(measure)svg+=`<circle cx=\"${xx}\" cy=\"${T+3}\" r=\"3\" fill=\"#edb34d\"><title>${esc(fmt(e.t)+\" \u00b7 \"+e.label)}</title></circle>`;svg+=`<line").replace("?'#62b6ff':'#6d8799'","?'#62b6ff':measure?'#edb34d':'#6d8799'").replace("'.95':'.14'","'.95':measure?'.65':'.14'");
 writeFileSync(join(out,"js/remote/debriefing.js"),overlayJs);
 copyFileSync(join(root,"training/rs-review.js"),join(out,"rs-review.js"));
 copyFileSync(join(root,"training/rs-review.css"),join(out,"rs-review.css"));
@@ -331,7 +335,7 @@ remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-revie
 let openScript=`<script>
 (()=>{const b=document.getElementById('cloudReopenReview'),id=new URLSearchParams(location.search).get('review');async function open(archiveId){try{await VitaRemoteCloud.beginReview(archiveId);await openDebriefOverlay()}catch(e){vitaNotice(e.message,true)}}b.onclick=()=>open();VitaRemoteCloud.ready.then(s=>{b.hidden=s.phase!=='stopped'||s.freeMode;if(id&&id===s.runId&&s.phase==='stopped')open(id);});setInterval(()=>{try{b.hidden=VitaRemoteCloud.phase()!=="stopped"||VitaRemoteCloud.legacy().freeMode||!!VitaRemoteCloud.review()}catch{}},500)})();
 </script>`;
-remote=remote.replace('</body>',openScript+monitorScript+'</body>').replace('</head>',monitorControls+'</head>').replace('</span><div class="remote-top-status">',monitorButton+'</span><div class="remote-top-status">');writeFileSync(join(out,"remote.html"),remote);
+remote=remote.replace('</body>',openScript+monitorScript+'</body>').replace('</head>',monitorControls+'</head>').replace('</span><div class="remote-top-status">',monitorButton+'</span><div class="remote-top-status">');remote=remote.replace('</head>','<link rel="stylesheet" href="/training/ux.css"></head>').replace('<script src="/training/review-model.js">','<script src="/training/ux-common.js"></script><script src="/training/review-model.js">').replace('</body>','<script src="/training/ux-remote.js"></script></body>');writeFileSync(join(out,"remote.html"),remote);
 
 // Phase 6: original standalone printable debrief report, scoped to a saved run.
 copyFileSync(join(root,"training/debrief-cloud.js"),join(out,"debrief-cloud.js"));

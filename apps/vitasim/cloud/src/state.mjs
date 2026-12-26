@@ -155,8 +155,18 @@ export function apply(old,cmd,now=Date.now(),preset){
       const roles=Array.isArray(cmd.roles)?[...new Set(cmd.roles.filter(r=>["PO","GO"].includes(r)))]:[];
       const prior=cmd.editLatest===true?s.documentation.findLastIndex(d=>d.type==="measure"&&d.id===m.id):-1;
       if(prior>=0){s.documentation[prior]={...s.documentation[prior],details,roles,comment:String(cmd.comment||"").slice(0,500)};break;}
-      s.documentation.push({at:now,elapsedMs:s.elapsedMs,type:"measure",id:m.id,label:m.label,details,roles,comment:String(cmd.comment||"").slice(0,500)});
+      const entryId=typeof cmd.entryId==="string"&&/^[a-f0-9-]{36}$/i.test(cmd.entryId)?cmd.entryId:crypto.randomUUID();
+      if(s.documentation.some(d=>d.entryId===entryId))conflicts("Maßnahme wurde bereits gespeichert");
+      s.documentation.push({entryId,at:now,elapsedMs:s.elapsedMs,type:"measure",id:m.id,label:m.label,details,roles,comment:String(cmd.comment||"").slice(0,500)});
       break;
+    }
+    case "undoMeasure":{
+      needLive();if(s.examId||/Prüfung/i.test(s.trainingMeta?.purpose||""))fail("Rückgängig nur beim Üben");
+      const d=s.documentation.at(-1);
+      if(!d||d.type!=="measure"||!d.entryId||d.entryId!==cmd.entryId||now-d.at>30000)conflicts("Maßnahme nicht mehr rückgängig zu machen");
+      const rules=s.caseDefinition.autoTriggers||[];
+      if(rules.some(t=>t.enabled!==false&&(t.conditions?.length?t.conditions:[t.condition]).some(c=>c?.type==="measure"&&(c.measure===d.id||c.measure===d.label))))conflicts("Maßnahme kann eine Fallautomatik ausgelöst haben und bleibt dokumentiert");
+      s.documentation.pop();break;
     }
     case "criticalPatch":needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");criticalPatch(s,cmd,now);break;
     case "algorithmPatch":needLive();algorithmPatch(s,cmd,now);break;

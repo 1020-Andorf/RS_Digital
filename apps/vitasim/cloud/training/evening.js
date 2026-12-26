@@ -14,6 +14,11 @@ const store=()=>{try{sessionStorage.setItem(key,JSON.stringify(active));}catch{}
 const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Vienna"}).format(new Date());
 const displayDate=p=>p.date.split("-").reverse().join(".");
 const duration=p=>p.steps.reduce((n,x)=>n+x.minutes,0);
+function ensureProgress(){if(!active)return;active.order??=active.plan.steps.map((_,i)=>i);active.actual??={};active.stepStartedAt??=Date.now();active.index=active.order.find(i=>!active.done.includes(i))??active.plan.steps.length;}
+function moveStep(i,delta){ensureProgress();if(active.runId)return;const pos=active.order.indexOf(i),other=active.order[pos+delta];if(other===undefined||active.done.includes(i)||active.done.includes(other))return;const old=active.index;[active.order[pos],active.order[pos+delta]]=[other,i];ensureProgress();if(old!==active.index)active.stepStartedAt=Date.now();store();renderDialog();}
+function elapsedLabel(ms){return Math.floor(ms/60000)+":"+String(Math.floor(ms/1000)%60).padStart(2,"0")+" Min.";}
+async function completeArchived(){if(!active?.runId)return false;const rows=await cloud.api("archives"),a=rows.find(x=>x.id===active.runId&&x.plan?.id===active.plan.id&&x.plan.revision===active.plan.revision&&x.plan.step===active.index);if(!a)return false;const run=await cloud.api("archive?id="+encodeURIComponent(a.id));active.participants=(run.trainingMeta?.participants||[]).map(x=>({name:x.name,role:x.role}));next(a.elapsedMs);return true;}
+ensureProgress();
 const dialog=node("dialog",undefined,"evening-dialog");dialog.setAttribute("aria-labelledby","eveningDialogTitle");
 const dialogHead=node("header",undefined,"evening-dialog-head"),dialogTitle=node("h2");dialogTitle.id="eveningDialogTitle";
 const dialogSub=node("p",undefined,"evening-dialog-sub"),heading=node("div");heading.append(dialogTitle,dialogSub);
@@ -37,7 +42,7 @@ function editPlan(p,{template=false,copy=false}={}){
 }
 async function startPlan(p){
  if(active&&active.plan.id!==p.id&&!await window.RSDialog.choice("Aktuellen lokalen Ablauf durch diesen Übungsabend ersetzen?"))return;
- if(!active||active.plan.id!==p.id){active={plan:p,index:0,done:[],runId:null};store();}
+ if(!active||active.plan.id!==p.id){active={plan:p,index:0,done:[],runId:null};ensureProgress();store();}
  renderList();openDialog("active");
 }
 function renderList(){
@@ -90,26 +95,26 @@ function renderEditor(){
  const submit=node("button",editTemplate?"Vorlage speichern":"Übungsabend speichern","evening-primary");submit.type="submit";submit.setAttribute("form",form.id);dialogFoot.append(btn("Abbrechen",closeDialog),submit);form.onsubmit=async e=>{e.preventDefault();capture();submit.disabled=true;try{await write(editTemplate?"template-save":"plan-save",{...edit,steps});listing=editTemplate?"templates":"plans";closeDialog();await load(false);}catch(e){status(e.message);}finally{submit.disabled=false;}};
 }
 function renderActive(){
- const {plan:p,index,done}=active,s=p.steps[index];dialogTitle.textContent=p.title;dialogSub.textContent=[displayDate(p),p.course,duration(p)+" Min. geplant"].filter(Boolean).join(" · ");
+ ensureProgress();const {plan:p,index,done}=active,s=p.steps[index];dialogTitle.textContent=p.title;dialogSub.textContent=[displayDate(p),p.course,duration(p)+" Min. geplant · "+elapsedLabel(Object.values(active.actual).reduce((a,b)=>a+b,0))+" abgeschlossen"].filter(Boolean).join(" · ");
  const summary=node("div",undefined,"evening-progress"),summaryTop=node("div",undefined,"evening-progress-top");summaryTop.append(node("b",done.length+" von "+p.steps.length+" abgeschlossen"),node("span",Math.round(100*done.length/Math.max(1,p.steps.length))+" %"));const progress=node("progress");progress.max=Math.max(1,p.steps.length);progress.value=done.length;progress.setAttribute("aria-label","Fortschritt Übungsabend");summary.append(summaryTop,progress);dialogBody.append(summary);
- const list=node("ol",undefined,"evening-agenda");for(let i=0;i<p.steps.length;i++){const x=p.steps[i],finished=done.includes(i),li=node("li",undefined,finished?"done":i===index?"current":"");if(i===index)li.setAttribute("aria-current","step");
-  const marker=node("span",finished?"✓":String(i+1),"evening-marker"),desc=node("div",undefined,"evening-agenda-desc");desc.append(node("b",x.title),node("small",x.kind==="case"?"Szenario":"Programmpunkt"));const meta=node("div",undefined,"evening-agenda-meta");meta.append(node("span",x.minutes+" Min."),node("span",finished?"Erledigt":i===index?"Aktuell":"Geplant","evening-step-status"));li.append(marker,desc,meta);list.append(li);}
+ const list=node("ol",undefined,"evening-agenda");for(const i of active.order){const x=p.steps[i],finished=done.includes(i),li=node("li",undefined,finished?"done":i===index?"current":"");if(i===index)li.setAttribute("aria-current","step");
+  const marker=node("span",finished?"✓":String(i+1),"evening-marker"),desc=node("div",undefined,"evening-agenda-desc");desc.append(node("b",x.title),node("small",x.kind==="case"?"Szenario":"Programmpunkt"));const meta=node("div",undefined,"evening-agenda-meta");meta.append(node("span",x.minutes+" Min."+(finished&&Number.isFinite(active.actual[i])?" · Ist "+elapsedLabel(active.actual[i]):"")),node("span",finished?"Erledigt":i===index?"Aktuell":"Geplant","evening-step-status"));li.append(marker,desc,meta);if(!finished&&!active.runId){const arrows=node("div",undefined,"evening-actions ux-evening-move");for(const [d,t] of [[-1,"↑"],[1,"↓"]]){const b=btn(t,()=>moveStep(i,d),"evening-icon");b.setAttribute("aria-label",d<0?"Nach oben":"Nach unten");const other=active.order[active.order.indexOf(i)+d];b.disabled=other===undefined||done.includes(other);arrows.append(b);}li.append(arrows);}list.append(li);}
  dialogBody.append(list);
  if(!s){dialogBody.append(node("p","✓ Übungsabend abgeschlossen","evening-finished"));dialogFoot.append(btn("Zur Übersicht",()=>{active=null;store();closeDialog();},"evening-primary"));return;}
  dialogFoot.append(btn("Ablauf beenden",async()=>{if(await window.RSDialog.choice("Diesen lokalen Ablauf beenden? Der Plan bleibt gespeichert.")){active=null;store();closeDialog();}},"evening-danger"));
  if(s.kind==="task")dialogFoot.append(btn("Programmpunkt erledigt →",()=>next(),"evening-primary"));
- else if(active.runId)dialogFoot.append(btn("Abschluss überprüfen und weiter →",async()=>{const r=await cloud.api("archives");if(!r.some(a=>a.id===active.runId))throw Error("Szenario zuerst vollständig beenden.");next();},"evening-primary"));
+ else if(active.runId)dialogFoot.append(btn("Abschluss überprüfen und weiter →",async()=>{if(!await completeArchived())throw Error("Szenario zuerst vollständig beenden.");},"evening-primary"));
  else dialogFoot.append(btn("Szenario vorbereiten →",async()=>{
   const fresh=(await cloud.api("plans")).find(x=>x.id===p.id&&x.revision===p.revision);if(!fresh)throw Error("Plan wurde geändert. Bitte Ablauf beenden und neu öffnen.");
   preparedCase=null;dialog.close();agendaView=null;await openCaseStartPreview(s.caseId);
-  if(caseStartCurrent===s.caseId){preparedCase=s.caseId;caseStartSetPurpose("Übungsabend");}else openDialog("active");
+  if(caseStartCurrent===s.caseId){preparedCase=s.caseId;caseStartSetPurpose("Übungsabend");renderCaseStartPreview(captureCaseStartForm());}else openDialog("active");
  },"evening-primary"));
 }
-function next(){active.done.push(active.index);active.index++;active.runId=null;store();renderList();renderDialog();}
-window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&["Übungsabend","RS-Prüfung"].includes(purpose)?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
+function next(ms=Date.now()-active.stepStartedAt){active.actual[active.index]=Math.max(0,Number(ms)||0);if(!active.done.includes(active.index))active.done.push(active.index);active.runId=null;ensureProgress();active.stepStartedAt=Date.now();store();renderList();renderDialog();}
+window.VitaEvening={participants(){return preparedCase&&active?.participants?.length?active.participants:[];},cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&["Übungsabend","RS-Prüfung"].includes(purpose)?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
 async function load(autoOpen=false){try{
  [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases"),cloud.editorAllowed()]);
- let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();}
+ let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();if(!live&&active.runId)await completeArchived();}
  renderList();if(autoOpen&&active&&!live){if(typeof setLibraryMode==="function")setLibraryMode("evening");openDialog("active");}else if(dialog.open)renderDialog();
  }catch(e){host.hidden=typeof libraryMode!=="undefined"&&libraryMode!=="evening";host.textContent=e.message;}}
 fetch("/api/wissen/progress").then(r=>r.json()).then(b=>courses=b.items||[]).catch(()=>{});

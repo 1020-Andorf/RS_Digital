@@ -35,6 +35,7 @@ document.getElementById("remoteAnamFab")?.addEventListener("click",()=>{if(mode)
 document.addEventListener?.("keydown",e=>{if(e.key==="Escape"&&mode&&!resultDialog.open)openMode("");});
 const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");resultDialog.append(resultHead,resultContent);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;shownImage=null;window.VitaPresentation?.reset();});
 let volumeValue=null,dispatchList=null,etaOpen=false;
+let seenEvents=new Set();const eventKey=d=>JSON.stringify([d.at,d.elapsedMs,d.action,d.label]);
 function syncState(){const next=remote.snapshot();if(next&&next.runId===runId)s=next;}
 function stop(){playEpoch++;player.pause();player.removeAttribute("src");playing="";updateToolbar();if(mode==="dispatch")updateSoundTiles();}
 async function play(name,automatic=false){
@@ -162,12 +163,12 @@ async function tick(){
  s=next;live=["running","paused"].includes(s.phase)&&!s.freeMode&&s.caseDefinition?.caseMode!=="algorithm";const connected=remote.connected();
  panel.hidden=!live||!mode;dock.hidden=!live;document.body.classList.toggle("extended-sounds",live);if(!live){if(playing||player.src)stop();if(resultDialog.open)resultDialog.close();if(mode){mode="";render();}return;}
  if(runId!==s.runId){
-  stop();runId=s.runId;seen=s.documentation.length;revealed=null;shownImage=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;etaOpen=false;mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
+  stop();runId=s.runId;seen=s.documentation.length;seenEvents=new Set(s.documentation.filter(d=>d.type==="event").map(eventKey));revealed=null;shownImage=null;armed=false;caseMedia=null;mediaError="";lastSignature="";lastConnected=connected;etaOpen=false;mode="";status("");if(resultDialog.open)resultDialog.close();render();const expected=runId;
   remote.record(s.caseId).then(r=>{if(expected!==runId)return;if(s.caseRevision!=null&&r.revision!==s.caseRevision)mediaError="Fall wurde seit dem Start geändert; Medien aus dieser Version sind nicht verfügbar.";else caseMedia=r;if(mode==="dispatch")render();if(resultDialog.open&&revealed!=null)showFinding(revealed);else if(resultDialog.open&&shownImage)showTrainingImage(shownImage);}).catch(e=>{if(expected===runId){mediaError=e.message;status(mediaError);}});
  }
- if(!connected){if(playing||player.src)stop();lastConnected=false;seen=s.documentation.length;status("Keine Live-Verbindung");}
- else if(!lastConnected){lastConnected=true;seen=s.documentation.length;status("");}
- else if(s.documentation.length>seen){const fresh=s.documentation.slice(seen);seen=s.documentation.length;if(armed&&s.phase==="running"){const cue=fresh.flatMap(d=>Object.entries(s.caseDefinition.soundCues||{}).filter(([,ref])=>d.type==="event"&&d.action===ref).map(([name])=>name)).at(-1);if(cue)play(cue,true).catch(e=>status("Automatischer Sound: "+e.message));}}
+ if(!connected){if(playing||player.src)stop();lastConnected=false;seen=s.documentation.length;seenEvents=new Set(s.documentation.filter(d=>d.type==="event").map(eventKey));status("Keine Live-Verbindung");}
+ else if(!lastConnected){lastConnected=true;seen=s.documentation.length;seenEvents=new Set(s.documentation.filter(d=>d.type==="event").map(eventKey));status("");}
+ else {const events=s.documentation.filter(d=>d.type==="event"),fresh=events.filter(d=>!seenEvents.has(eventKey(d)));seenEvents=new Set(events.map(eventKey));seen=s.documentation.length;if(armed&&s.phase==="running"){const cue=fresh.flatMap(d=>Object.entries(s.caseDefinition.soundCues||{}).filter(([,ref])=>d.type==="event"&&d.action===ref).map(([name])=>name)).at(-1);if(cue)play(cue,true).catch(e=>status("Automatischer Sound: "+e.message));}}
  if(s.phase==="paused"&&(playing||player.src))stop();
  const sig=JSON.stringify([runId,s.dispatchRequests,s.revealedFindings]);if(sig!==lastSignature){lastSignature=sig;if(mode==="dispatch")renderDispatchRows();if(mode==="findings")render();}
  updateToolbar();for(const t of body.querySelectorAll("[data-due]"))t.textContent=fmt(Number(t.dataset.due)-s.elapsedMs);

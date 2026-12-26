@@ -128,21 +128,21 @@ test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern,
  const calls=[],go=[],nodes=new Map();
  const node=()=>({value:"",textContent:"",innerHTML:"",children:[],classList:{add(){},remove(){},toggle(){},contains(){return false;}},style:{},setAttribute(){},addEventListener(){},focus(){}});
  const doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);},documentElement:node(),body:node(),activeElement:node(),addEventListener(){}};
- const p={...CASES.normal,id:"normal",name:"Geheime Diagnose",scene:"Test",sample:{S:"Interne Anamnese"},opqrst:{Q:"Interner Charakter"},instructorText:"Interne Lösung",dispatch:{keyword:"Fiktive Meldung",location:"Fiktive Adresse"},introImages:["alarm.png","one.png","two.png"],imageTitles:{"alarm.png":"Einsatzmeldung"},variants:[{name:"Variante"}]};
+ const p={...CASES.normal,id:"normal",name:"Geheime Diagnose",scene:"Test",sample:{S:"Interne Anamnese"},opqrst:{Q:"Interner Charakter"},instructorText:"Interne Lösung",trainingGoal:"Unsichtbares Ausbildungsziel",keywords:["Schlagwort-Privat"],dispatch:{keyword:"Fiktive Meldung",location:"Fiktive Adresse"},introImages:["alarm.png","one.png","two.png"],imageTitles:{"alarm.png":"Einsatzmeldung"},variants:[{name:"Variante"}]};
  const imgs=["alarm.png","one.png","two.png"].map((name,i)=>({name,data:"data:image/png;base64,aa"+i}));
  const ctx=createContext({document:doc,window:{RSDialog:{choice:async()=>true},scrollTo(){}},esc:s=>String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;"),status(){},cloud:{api:async(endpoint,cmd)=>{calls.push([endpoint,cmd]);if(endpoint.startsWith("case?"))return{preset:p,images:imgs,sounds:[{name:"test.wav",data:"data:audio/wav;base64,AAAA"}]};if(endpoint==="state")return{phase:"idle",version:7};return{phase:"running"};},go:(...a)=>go.push(a)}});
  for(const f of ["case-start-ui.js","case-start.js"])runInContext(readFileSync(new URL(f,root),"utf8"),ctx);
  await runInContext('openCaseStartPreview("normal")',ctx);
  const panel=()=>doc.getElementById("caseStartBody").innerHTML;
- assert.equal(calls.length,1);assert.match(panel(),/Fallvariante/);assert.match(panel(),/type="radio" name="caseStartPurposeChoice"/);assert.equal(doc.getElementById("caseStartPurpose").value,"Freies Üben");assert.doesNotMatch(panel(),/Interne Lösung/);
+ assert.equal(calls.length,1);assert.match(panel(),/Fallvariante/);assert.match(panel(),/type="radio" name="caseStartPurposeChoice"/);assert.equal(doc.getElementById("caseStartPurpose").value,"Freies Üben");assert.doesNotMatch(panel(),/Interne Lösung/);runInContext("changeCaseStartStep(2,true)",ctx);assert.match(panel(),/aria-current="step"[^>]*><span class="ux-step-number">1/);
  doc.getElementById("caseStartVariant").value="0";doc.getElementById("caseStartExam").onchange();assert.equal(doc.getElementById("caseStartPurpose").value,"RS-Prüfung");doc.getElementById("caseStartName1").value="Test PO";doc.getElementById("caseStartRole1").value="PO";doc.getElementById("caseStartRole2").value="GO";
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.match(panel(),/data-kind="situation"/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit|<audio|test.wav/);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Interne Anamnese/);assert.match(panel(),/Interner Charakter/);assert.match(panel(),/data-kind="situation"/);assert.doesNotMatch(panel(),/<details|Ausbilder-Cockpit|<audio|test.wav|Unsichtbares Ausbildungsziel|Schlagwort-Privat|brief-private-note/);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Fiktive Meldung/);assert.match(panel(),/Fiktive Adresse/);assert.doesNotMatch(panel(),/Interne Lösung|Interne Anamnese|Geheime Diagnose/);
  assert.equal(doc.getElementById("caseStartRemote").textContent,"Fallbilder");
- assert.match(panel(),/data-count="4"/);assert.match(panel(),/aria-current="step">3 · Einsatzmeldung/);
+ assert.match(panel(),/data-count="4"/);assert.match(panel(),/aria-current="step"[^>]*><span class="ux-step-number">3<\/span><span>Einsatzmeldung/);
  assert.equal(runInContext("caseStartImages().length",ctx),2);
- await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);assert.match(panel(),/aria-current="step">4 · Fallbilder/);assert.doesNotMatch(panel(),/Fiktive Meldung|Interne Anamnese/);
- doc.getElementById("caseStartBack").onclick();assert.match(panel(),/aria-current="step">3 · Einsatzmeldung/);assert.match(panel(),/Fiktive Meldung/);await runInContext("launchCaseStart()",ctx);assert.match(panel(),/aria-current="step">4 · Fallbilder/);assert.equal(calls.length,1);
+ await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 1 \/ 2/);assert.match(panel(),/brief-thumbnails/);assert.match(panel(),/aria-current="step"[^>]*><span class="ux-step-number">4<\/span><span>Fallbilder/);assert.doesNotMatch(panel(),/Fiktive Meldung|Interne Anamnese/);
+ doc.getElementById("caseStartBack").onclick();assert.match(panel(),/aria-current="step"[^>]*><span class="ux-step-number">3<\/span><span>Einsatzmeldung/);assert.match(panel(),/Fiktive Meldung/);await runInContext("launchCaseStart()",ctx);assert.match(panel(),/aria-current="step"[^>]*><span class="ux-step-number">4<\/span><span>Fallbilder/);assert.equal(calls.length,1);
  runInContext("caseStartToggleZoom()",ctx);assert.match(panel(),/brief-gallery-image zoom/);
  await runInContext("launchCaseStart()",ctx);assert.equal(calls.length,1);assert.match(panel(),/Bild 2 \/ 2/);
  await runInContext("launchCaseStart()",ctx);
@@ -158,7 +158,7 @@ test("Kompakte Startsequenz: interne Daten getrennt, Terminal vor Szenenbildern,
 test("Fallbibliothek trennt Prüfungsbeispiele und Szenarien exklusiv",()=>{
  const cards=readFileSync(new URL("../public/training/library-cards.js",import.meta.url),"utf8");
  const grid={innerHTML:"",querySelectorAll:()=>[]},count={textContent:""};
- const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},difficultyFilter:{value:""},grid,count,canEditCases:false,libraryMode:"exam"});
+ const ctx=createContext({window:{VitaSimCore:{escapeHtml:String}},q:{value:""},cat:{value:""},diff:{value:""},difficultyFilter:{value:""},grid,count,libraryVisibleCases:rows=>rows,enhanceLibraryCards(){},canEditCases:false,libraryMode:"exam"});
  runInContext(cards,ctx);runInContext('cases=[{id:"exam",name:"Freigegebener Fall",rsExamExample:true,difficulty:"hard"},{id:"test",name:"Übungsfall",rsExamExample:false,difficulty:"easy"},{id:"old",name:"Altfall",rsExamExample:false}];render()',ctx);
  assert.match(grid.innerHTML,/Freigegebener Fall/);assert.doesNotMatch(grid.innerHTML,/Übungsfall/);
  assert.match(grid.innerHTML,/Starten/);assert.doesNotMatch(grid.innerHTML,/Bearbeiten|Duplizieren|Löschen|data-variant/);

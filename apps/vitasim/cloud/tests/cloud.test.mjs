@@ -424,13 +424,14 @@ test("Smart-TV: sichere Projektionsdaten, Bilder, Debriefing und Neustart",async
  let live=step(s,"start",{},now);live=step(live,"visibility",{values:{hr:true}},now);
  assert.equal(publicDisplay(live,picture,now).mode,"vitals");
  const vitals=publicDisplay(live,null,now);assert.equal(vitals.values.hr,82);assert.equal(vitals.values.spo2,null);
+ live=step(live,"measure",{id:"blutstillung"},now+1000);
  const stopped=step(live,"stop",{},now+2000);
  assert.equal(publicDisplay(stopped,null,now).mode,"standby");
  const review=await makeDisplay(stopped,{mode:"question",index:3},null,now);
  assert.equal(publicDisplay(stopped,review,now).content.text,QUESTIONS[3]);
  assert.equal(publicDisplay(initial(now),review,now).mode,"standby");
  const history=await makeDisplay(stopped,{mode:"history"},null,now);
- assert.ok(publicDisplay(stopped,history,now).content.rows.length>0);
+ assert.ok(publicDisplay(stopped,history,now).content.rows.length>0);assert.deepEqual(history.content.markers,[{t:1000}]);
  assert.doesNotMatch(JSON.stringify(publicDisplay(stopped,history,now)),/notes|trainingMeta|caseName|documentation/);
  await assert.rejects(makeDisplay({...stopped,examId:"secret"},{mode:"question",index:0},null,now),/Prüfungsinhalte/);
 });

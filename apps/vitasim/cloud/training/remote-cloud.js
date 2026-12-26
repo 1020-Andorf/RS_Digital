@@ -162,9 +162,9 @@ let statusBusy=false;
 async function refreshDevices(){
  const host=document.getElementById("cloudDeviceStatus");if(!host||statusBusy||suspended||!authorized)return;statusBusy=true;
  try{const d=await api("room-status");const compact=[!examId&&d.observers?"Beob. "+d.observers:"",d.monitors?"TV "+d.monitors:"",d.ble?"BLE "+d.ble:""].filter(Boolean).join(" · ")||"Keine Zusatzgeräte";
-  host.textContent=compact;host.title=(examId?"":"Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · ")+"Monitor "+d.monitors+" · BLE-Connector "+d.ble+" · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");if(host.dataset){host.dataset.connection="ok";host.dataset.compact=compact;host.dataset.empty=String(!d.observers&&!d.monitors&&!d.ble);}
+  if(window.VitaUX)window.VitaUX.deviceStatus(host,d);else host.textContent=compact;host.title=(examId?"":"Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · ")+"Monitor "+d.monitors+" · BLE-Connector "+d.ble+" · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");if(host.dataset){host.dataset.connection="ok";host.dataset.compact=compact;host.dataset.empty=String(!window.VitaUX&&!d.observers&&!d.monitors&&!d.ble);}
   if(review&&!examId){try{const id=review.runId,fresh=await api("archive?id="+encodeURIComponent(id));if(review?.runId===id&&JSON.stringify(review.observers)!==JSON.stringify(fresh.observers)){review={...review,observers:fresh.observers};window.dispatchEvent?.(new Event("vitasim-observers"));}}catch{}}
- }catch{host.textContent="Gerätestatus nicht verfügbar";if(host.dataset){host.dataset.connection="lost";host.dataset.compact="Geräte offline";host.dataset.empty="false";}}finally{statusBusy=false;}
+ }catch{if(window.VitaUX)window.VitaUX.deviceStatus(host,null);else host.textContent="Gerätestatus nicht verfügbar";if(host.dataset){host.dataset.connection="lost";host.dataset.compact="Geräte offline";host.dataset.empty="false";}}finally{statusBusy=false;}
 }
 setInterval(refreshDevices,10000);
 async function goNotes(){if(examId)return;try{await renewControl();if(instructorAccess.count===1)location.href="/training/notes.html?room="+room;}catch(e){if(e.status!==403)showGate(e.message);}}
