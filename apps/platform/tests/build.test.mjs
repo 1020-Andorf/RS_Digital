@@ -10,6 +10,9 @@ test("Plattform-Build integriert Originalmodule und nur freigegebene Assets",()=
  for(const file of ["index.html","verwaltung/index.html","vitasim/index.html","vitasim/tools.html","training/library.html","training/editor.html","training/remote.html","training/free-simulation.html","training/debriefing.html","training/notes.html","wissen/index.html","praxisanleiter/index.html","pruefung/index.html"]){
   const html=readFileSync(join(base,file),"utf8");
   assert.match(html,/rs-platform-nav/);
+  assert.equal((html.match(/<footer class="rs-content-disclaimer"/g)||[]).length,1,file);
+  assert.match(html,/<footer class="rs-content-disclaimer" aria-label="Nutzungshinweis"><p>[^<]*ersetzen oder ergänzen weder die geltende Lehrmeinung noch lokale SOPs[^<]*<\/p><\/footer><\/body>/i,file);
+  assert.doesNotMatch(html,/<details class="rs-content-disclaimer"/,file);
   assert.match(html,/src="\/rs-dialog.js"/);
   for(const [,path] of html.matchAll(/(?:src|href)="\/([^"?]+)(?:\?[^"]*)?"/g)){
    if(path.startsWith("cdn-cgi/")||["vitasim/","wissen/","pruefung/","praxisanleiter/","verwaltung/","logout","login"].includes(path))continue;

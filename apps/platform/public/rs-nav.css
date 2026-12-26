@@ -22,7 +22,11 @@
 
 .rs-platform-nav .rs-nav-account a[aria-current=page]{background:#dceaf2;border-color:#a9c5d5;color:#176a84!important}
 
-/* Educational scope, visible on the portal and available throughout the platform. */
-.rs-platform-nav .rs-content-disclaimer{margin:0 clamp(16px,2vw,30px) 7px!important;padding:0!important;color:#526b7a;background:transparent!important;font:12px/1.5 system-ui,sans-serif!important;border:0!important;box-shadow:none!important;text-align:left!important}
-.rs-content-disclaimer summary{cursor:pointer;font-weight:650;color:#3f6073;padding:3px 0}
-.rs-content-disclaimer p{margin:4px 0 7px!important;max-width:1100px!important;padding:9px 12px!important;background:#f7fafb;border:1px solid #d5e1e6;border-radius:8px;font-size:12px!important;line-height:1.55!important;color:#435e70!important}
+/* Quiet, in-flow footer: no overlay or extra navigation row. */
+body .rs-content-disclaimer{display:block!important;position:static!important;box-sizing:border-box;width:100%;max-width:1640px;margin:12px auto 0!important;padding:12px clamp(16px,4vw,48px) max(16px,env(safe-area-inset-bottom,0px))!important;background:transparent!important;border:0!important;box-shadow:none!important;text-align:center!important;color:#526b7a}
+body .rs-content-disclaimer p,body:not(.display-page) .rs-content-disclaimer p{max-width:1100px;margin:0 auto!important;padding:0!important;background:transparent!important;border:0!important;color:#526b7a!important;font:400 12px/1.5 system-ui,sans-serif!important;overflow-wrap:anywhere}
+/* On short portal pages, let the main region fill the space above the footer. */
+body[data-rs-portal],body.vita-entry{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+body[data-rs-portal] .portal-shell,body.vita-entry .entry-wrap{flex:1 0 auto;min-height:0;width:100%;margin:0 auto}
+body[data-rs-portal] .rs-platform-nav,body.vita-entry .rs-platform-nav,body[data-rs-portal] .rs-content-disclaimer,body.vita-entry .rs-content-disclaimer{flex:0 0 auto}
+@media print{body .rs-content-disclaimer{display:none!important}}
