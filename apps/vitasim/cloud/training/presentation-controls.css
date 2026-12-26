@@ -1,9 +1,9 @@
-.presentation-dialog{width:min(590px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1px solid #b9cdd5;border-radius:16px;background:#f3f8fa;color:#173b50;box-shadow:0 20px 70px #112c4580;overflow:auto;z-index:11000}
+.presentation-dialog{width:min(590px,calc(100vw - 24px));max-height:calc(100vh - 24px);padding:0;border:1px solid #b9cdd5;border-radius:16px;background:#fff;color:#173b50;box-shadow:0 20px 70px #112c4580;overflow:auto;z-index:11000}
 .presentation-dialog::backdrop{background:#102b3c99}
-.presentation-dialog header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#14394f;color:white;gap:8px}
-.presentation-dialog h2,.presentation-dialog h3{margin:0}.presentation-dialog h2{color:white;font-size:21px}.presentation-dialog h3{font-size:17px}
-.presentation-body{display:grid;gap:12px;padding:16px}.presentation-body section{padding:15px;border:1px solid #d5e0e5;border-radius:12px;background:white;display:grid;gap:9px}
-.presentation-body p{margin:0;font-size:14px;line-height:1.45;color:#476273}.presentation-body strong{overflow-wrap:anywhere;user-select:all;color:#17677b}.presentation-code{display:block;text-align:center;background:#e8f4f3;border-radius:10px;font-size:32px;font-weight:800;letter-spacing:3px;color:#0b6d59;padding:10px;font-variant-numeric:tabular-nums}
+.presentation-dialog header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:#fff;color:#173b50;border-bottom:1px solid #d5e0e5;gap:8px}
+.presentation-dialog h2,.presentation-dialog h3{margin:0}.presentation-dialog h2{color:#173b50;font-size:21px}.presentation-dialog h3{font-size:17px}
+.presentation-body{display:grid;gap:12px;padding:16px}.presentation-body section{padding:2px 4px;border:0;border-radius:0;background:#fff;display:grid;gap:9px}
+.presentation-body p{margin:0;font-size:14px;line-height:1.45;color:#476273}.presentation-body strong{overflow-wrap:anywhere;user-select:all;color:#17677b}.presentation-code{display:block;text-align:center;background:#f5faf9;border-radius:10px;font-size:32px;font-weight:800;letter-spacing:3px;color:#0b6d59;padding:10px;font-variant-numeric:tabular-nums}
 .presentation-btn,#presentationOpen{border:1px solid #b8cbd3!important;background:#fff!important;color:#163d55!important;border-radius:8px!important;padding:9px 13px!important;font:inherit;font-weight:700!important;cursor:pointer;line-height:1.3!important}
 .presentation-btn:hover,#presentationOpen:hover{background:#dcefeb!important;color:#124c43!important}
 .presentation-btn:focus-visible,#presentationOpen:focus-visible{outline:2px solid #279e91;outline-offset:2px}
@@ -95,7 +95,7 @@ body #presentationOpen,body main.remote #presentationOpen{
  width:auto!important;min-width:40px!important;flex:0 0 auto!important;min-height:40px!important;height:40px!important;
  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
  padding:0 12px!important;font-size:13px!important;font-weight:650!important;border:1px solid #a9cad4!important;
- background:#e9f4f6!important;color:#185c70!important;border-radius:10px!important;
+ background:#fff!important;color:#185c70!important;border-radius:10px!important;
 }
 body #presentationOpen svg{width:21px;height:21px;flex-shrink:0}
 body #presentationOpen::before,body main.remote #presentationOpen::before{display:none!important;content:none!important}

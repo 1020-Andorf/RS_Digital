@@ -240,3 +240,20 @@ test("Fixierte Hauptnavigation, kompaktes Kontomenü, Editor und Monitor-Kopplun
  const academy=readFileSync(join(base,"wissen/academy.js"),"utf8");
  assert.match(academy,/sharedFooter\.append\(foot\)/);
 });
+
+test("Heller Raummonitor und Kopplungsdialog, Kontrast der Vitalwerte und expliziter Schwarzbildmodus",()=>{
+ const css=readFileSync(join(base,"vitasim/monitor.css"),"utf8");
+ const js=readFileSync(join(base,"vitasim/monitor.js"),"utf8");
+ const dialog=readFileSync(join(base,"training/presentation-controls.css"),"utf8");
+ assert.match(css,/html,body\{[^}]*background:#ffffff;color:#16384d/);
+ assert.match(css,/#pairing\{[^}]*background:#ffffff/);
+ assert.match(css,/body\.black,body\.black #stage\{background:#000\}/);
+ assert.match(dialog,/\.presentation-dialog\{[^}]*background:#fff;color:#173b50/);
+ assert.match(dialog,/\.presentation-dialog header\{[^}]*background:#fff;color:#173b50/);
+ const luminance=hex=>{const rgb=hex.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];};
+ const palette=JSON.parse(js.match(/var colors=(\[[^\]]+\])/)[1]);
+ for(const color of [...palette,"#486576","#986514"]){
+  const ratio=(luminance("f7fafb")+.05)/(luminance(color.slice(1))+.05);
+  assert.ok(ratio>=4.5,color+" Kontrast: "+ratio);
+ }
+});
