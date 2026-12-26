@@ -54,3 +54,30 @@ body .ost-anat-back .rs-back-icon{margin-right:4px}
 body #back .rs-back-icon,body #archiveBack .rs-back-icon{margin-right:5px}
 body #backToLibrary{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 1px 3px #1539550a}
 body #backToLibrary:hover{background:#e3eff4!important;border-color:#9bb8c8!important}
+
+/* Sticky shell: the shared navigation remains in flow and has a readable translucent backdrop. */
+:root{--rs-nav-height:68px;--rs-editor-head-height:64px;--rs-editor-selector-height:0px}
+body .rs-platform-nav{position:sticky!important;top:0;z-index:60;background:rgba(248,251,252,.96)!important;backdrop-filter:blur(14px);border-bottom:1px solid #d5e2e980!important}
+html body[data-rs-shell]{overflow-x:clip!important}
+.rs-platform-nav .rs-account-menu{display:flex;align-items:center;gap:8px}
+.rs-platform-nav .rs-account-toggle{display:none}
+.rs-platform-nav .rs-account-toggle svg{width:21px;height:21px}
+.rs-platform-nav .rs-account-toggle:focus-visible{outline:2px solid #16778b;outline-offset:3px}
+body .rs-content-disclaimer{margin:8px auto 0!important;padding:8px clamp(14px,3vw,34px) max(10px,env(safe-area-inset-bottom,0px))!important}
+body .rs-content-disclaimer p,body:not(.display-page) .rs-content-disclaimer p{font-size:11px!important;line-height:1.45!important}
+@media(min-width:621px){.rs-platform-nav .rs-nav-account{gap:8px}.rs-platform-nav .rs-account-menu:empty{display:none}}
+@media(max-width:620px){
+ :root{--rs-nav-height:92px}
+ .rs-platform-nav .rs-nav-account{position:relative;margin-left:auto;justify-content:flex-end}
+ .rs-platform-nav .rs-account-toggle:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-width:42px;height:42px;padding:0;border:1px solid #b9cfd9;border-radius:11px;background:#fff;color:#16405a;cursor:pointer}
+ .rs-platform-nav .rs-account-menu{display:none!important}
+ .rs-platform-nav .rs-account-menu.is-open{display:grid!important;position:absolute;top:calc(100% + 6px);right:0;min-width:176px;max-width:calc(100vw - 24px);z-index:5;gap:4px;padding:8px;background:#fff;border:1px solid #c5d8e1;border-radius:12px;box-shadow:0 6px 24px #15374d25}
+ .rs-platform-nav .rs-account-menu.is-open span:not([hidden]){display:block!important;max-width:none;padding:7px 9px;font-size:13px;font-weight:650}
+ .rs-platform-nav .rs-account-menu.is-open a:not([hidden]){font-size:13px!important;height:40px;padding:8px 10px!important;justify-content:flex-start;border-radius:7px}
+ .rs-platform-nav .rs-account-menu a::before{display:none}
+ /* A clipboard marks Praxisanleiter, reserving the person pictogram for the account. */
+ .rs-platform-nav .rs-nav-links a[href="/praxisanleiter/"]{--nav-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='4' width='14' height='17' rx='2'/%3E%3Cpath d='M9 4V2h6v2M8 11h8m-8 4h5'/%3E%3C/svg%3E")}
+ .rs-platform-nav .rs-nav-links a{min-width:0!important;min-height:40px}
+}
+/* Hidden permission-dependent links must override the mobile icon display rule. */
+body .rs-platform-nav [hidden]{display:none!important}

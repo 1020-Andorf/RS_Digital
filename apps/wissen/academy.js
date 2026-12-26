@@ -156,9 +156,9 @@
       const head=document.createElement('header');head.className='ac-header';
       head.innerHTML=`<div class="ac-header-inner"><a class="ac-brand" href="index.html"><span class="ac-brand-mark">${icon('book')}</span><span><strong>Wissenssammlung 1020</strong></span></a><nav class="ac-nav" aria-label="Hauptnavigation">${links.map(([id,label,ico])=>`<a href="${routes[id]}"${id===active?' class="is-active" aria-current="page"':''}>${icon(ico)}<span>${label}</span></a>`).join('')}</nav></div>`;
       if(!$('.rs-platform-nav'))root.before(head);
-      const foot=document.createElement('footer');foot.className='ac-footer';
+      const sharedFooter=$('.rs-content-disclaimer');const foot=document.createElement(sharedFooter?'div':'footer');foot.className='ac-footer';
       foot.innerHTML=`<div class="ac-footer-inner"><div class="ac-footer-actions"><button class="ac-text-button" id="ac-feedback" type="button">Fehler melden</button><button class="ac-text-button" id="ac-toggle" type="button" aria-pressed="${isEditing()}">${icon('edit')} ${isEditing()?'Bearbeitung beenden':'Bearbeitung freigeben'}</button></div></div>`;
-      root.after(foot);
+      if(sharedFooter){sharedFooter.classList.add("rs-footer-combined");sharedFooter.append(foot);}else {root.after(foot);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{const footer=$('.rs-content-disclaimer');if(footer&&foot.isConnected){footer.classList.add("rs-footer-combined");footer.append(foot);}},{once:true});}
       $('#ac-feedback').onclick=showFeedback;
       $('#ac-toggle').onclick=async()=>{const was=isEditing();await ost576ToggleEdit();if(was!==isEditing())reload();};
       document.title=`RS-Ausbildung – ${links.find(x=>x[0]===active)?.[1]||'Ausbildungsportal'}`;

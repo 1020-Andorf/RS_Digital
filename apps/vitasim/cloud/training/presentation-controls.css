@@ -89,3 +89,21 @@ body main.remote #cloudDeviceStatus[data-empty="true"][data-connection="ok"]{dis
  body main.remote .remote-title-row{gap:8px!important}
  body main.remote .rh h1{font-size:16px!important;line-height:1.25!important}
 }
+
+/* One recognizable monitor action: text on wider screens, icon on phones. */
+body #presentationOpen,body main.remote #presentationOpen{
+ width:auto!important;min-width:40px!important;flex:0 0 auto!important;min-height:40px!important;height:40px!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;
+ padding:0 12px!important;font-size:13px!important;font-weight:650!important;border:1px solid #a9cad4!important;
+ background:#e9f4f6!important;color:#185c70!important;border-radius:10px!important;
+}
+body #presentationOpen svg{width:21px;height:21px;flex-shrink:0}
+body #presentationOpen::before,body main.remote #presentationOpen::before{display:none!important;content:none!important}
+body #presentationOpen:hover,body main.remote #presentationOpen:hover{background:#cfe8e9!important;color:#124a53!important;border-color:#76a9b5!important}
+.presentation-pair .presentation-btn{background:#147e6b!important;border-color:#147e6b!important;color:white!important;min-height:44px}
+.presentation-pair .presentation-btn:hover{background:#106a59!important;color:white!important}
+.presentation-code{border:1px solid #bbdcd5;letter-spacing:5px;font-size:36px}
+@media(max-width:620px){
+ body #presentationOpen,body main.remote #presentationOpen{width:42px!important;min-width:42px!important;flex:0 0 42px!important;padding:0!important}
+ body #presentationOpen span{display:none!important}
+}

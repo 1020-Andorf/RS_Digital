@@ -87,3 +87,19 @@ body .cloud-device-status:has(.ux-device-button)::after,body .cloud-device-statu
 .ux-case-menu[open] summary{background:#e8f2f6!important}
 .ux-evening-move button{min-width:36px!important;min-height:38px!important}
 @media(max-width:680px){.evening-agenda li{flex-wrap:wrap!important}.ux-evening-move{margin-left:auto}}
+
+/* Keep the editor title and actions visually unboxed. Offset sticky controls
+   by the actual shared nav and mobile section selector heights. */
+body .ux-editor-shell .offline-head{
+ position:sticky!important;top:var(--rs-nav-height,0px)!important;
+ background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;
+ backdrop-filter:blur(16px);padding:10px 0!important;z-index:30;
+}
+body .ux-editor-shell .offline-head .cloud-editor-toolbar{background:transparent!important;box-shadow:none!important;border:0!important}
+.ux-editor-nav-list{top:calc(var(--rs-nav-height,0px) + 10px);max-height:calc(100dvh - var(--rs-nav-height,0px) - 24px)}
+.ux-editor-shell .fall-editor-subtitle,.ux-editor-shell .cloud-template-panel{scroll-margin-top:calc(var(--rs-nav-height,0px) + var(--rs-editor-head-height,64px) + 16px)}
+@media(max-width:900px){
+ .ux-editor-nav{top:var(--rs-nav-height,0px)}
+ body .ux-editor-shell .offline-head{top:calc(var(--rs-nav-height,0px) + var(--rs-editor-selector-height,54px))!important}
+ .ux-editor-shell .fall-editor-subtitle,.ux-editor-shell .cloud-template-panel{scroll-margin-top:calc(var(--rs-nav-height,0px) + var(--rs-editor-selector-height,54px) + var(--rs-editor-head-height,64px) + 16px)}
+}

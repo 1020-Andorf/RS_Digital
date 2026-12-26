@@ -5,7 +5,7 @@ if(!["1","2","3"].includes(room))return;
 const exam=!!remote?.examLinked,api=(path,body)=>remote?remote.presentationApi(path,body):cloud.api(path,body);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action)=>{const b=node("button",text,"presentation-btn");b.type="button";b.onclick=async()=>{b.disabled=true;try{await action();}catch(e){report(e.message,true);}finally{b.disabled=false;}};return b;};
-const dialog=node("dialog",undefined,"presentation-dialog"),head=node("header"),title=node("h2","Raummonitor"),body=node("div",undefined,"presentation-body"),info=node("p","","presentation-status");
+const dialog=node("dialog",undefined,"presentation-dialog"),head=node("header"),title=node("h2","Raummonitor koppeln"),body=node("div",undefined,"presentation-body"),info=node("p","","presentation-status");
 const close=button("×",()=>dialog.close());close.setAttribute("aria-label","Schließen");
 head.append(title,close);dialog.append(head,body,info);document.body.append(dialog);
 const pair=node("section",undefined,"presentation-pair"),address=node("strong",location.origin+"/vitasim/monitor.html"),code=node("output","–","presentation-code"),expires=node("small","Ein Code gilt drei Minuten, maximal drei Fehlversuche, einmal verwendbar.");
@@ -25,7 +25,7 @@ function send(mode,extra={}){
 function reset(){return send("auto").catch(()=>{});}
 function syncQuestion(i){questionIndex=i;if(!exam&&!document.getElementById("debriefBackdrop")?.hidden&&document.getElementById("debriefVitalsOverlay")?.hidden!==false)send("question",{index:i}).catch(()=>{});}
 function open(){info.textContent="";dialog.showModal();}
-const top=document.getElementById("presentationOpen");if(top){top.onclick=open;top.setAttribute("aria-label","Raummonitor koppeln");top.title="Raummonitor koppeln";}
+const top=document.getElementById("presentationOpen");if(top){top.onclick=open;top.setAttribute("aria-label","Raummonitor oder Smart-TV koppeln");top.title="Raummonitor oder Smart-TV koppeln";}
 const overlay=document.getElementById("debriefVitalsOverlay"),review=document.getElementById("debriefBackdrop");
 if(!exam&&overlay&&review){
  const watch=new MutationObserver(()=>{

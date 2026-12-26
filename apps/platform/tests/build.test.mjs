@@ -220,3 +220,23 @@ test("Kompakte Anamnese behält bei identischer Aktualisierung die Scrollpositio
  node.scrollTop=100;runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,1);assert.equal(node.scrollTop,100);
  ctx.extras={sample:{S:"Neuer Fall"}};runInContext("renderRemoteAnamnesisSheet()",ctx);assert.equal(writes,2);assert.match(content,/Neuer Fall/);
 });
+
+test("Fixierte Hauptnavigation, kompaktes Kontomenü, Editor und Monitor-Kopplung",()=>{
+ const editor=readFileSync(join(base,"training/editor.html"),"utf8");
+ const navCss=readFileSync(join(base,"rs-nav.css"),"utf8");
+ assert.match(editor,/<body[^>]*data-rs-shell/);
+ assert.equal((editor.match(/data-rs-account-toggle/g)||[]).length,1);
+ assert.match(editor,/aria-controls="rsAccountMenu"/);
+ assert.match(editor,/<div class="rs-account-menu" id="rsAccountMenu">.*data-rs-admin.*data-rs-logout/);
+ assert.match(navCss,/body \.rs-platform-nav\{position:sticky!important;top:0/);
+ assert.match(navCss,/body \.rs-platform-nav \[hidden\]\{display:none!important\}/);
+ const uxCss=readFileSync(join(base,"training/ux.css"),"utf8");
+ assert.match(uxCss,/background:transparent!important;box-shadow:none!important;border:0!important/);
+ assert.match(uxCss,/top:var\(--rs-nav-height,0px\)!important/);
+ for(const name of ["library","remote"]){
+  const html=readFileSync(join(base,"training",name+".html"),"utf8");
+  assert.match(html,/<button id="presentationOpen"[^>]*aria-label="Raummonitor oder Smart-TV koppeln"[^>]*><svg.*?<span>Monitor koppeln<\/span><\/button>/);
+ }
+ const academy=readFileSync(join(base,"wissen/academy.js"),"utf8");
+ assert.match(academy,/sharedFooter\.append\(foot\)/);
+});

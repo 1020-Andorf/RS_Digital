@@ -37,7 +37,7 @@ lib=lib.replace('<select id="diff">',`<select id="difficultyFilter" aria-label="
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
 const monitorControls='<link rel="stylesheet" href="/training/presentation-controls.css">';
 const monitorScript='<script src="/training/presentation-controls.js"></script>';
-const monitorButton='<button id="presentationOpen" type="button">Raummonitor</button>';
+const monitorButton='<button id="presentationOpen" type="button" title="Raummonitor oder Smart-TV koppeln" aria-label="Raummonitor oder Smart-TV koppeln"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8m-4-4v4m-5-9 3 3 6-6"/></svg><span>Monitor koppeln</span></button>';
 lib=lib.replace('</head>',monitorControls+'</head>').replace('</body>',monitorScript+'</body>').replace('<button id="archiveToggle"',monitorButton+'<button id="archiveToggle"');
 lib=lib.replace("</head>",'<link rel="stylesheet" href="/training/ux.css"></head>').replace('<script src="/training/shared.js">','<script src="/training/ux-common.js"></script><script src="/training/shared.js">');
 writeFileSync(join(out,"library.html"),lib);
