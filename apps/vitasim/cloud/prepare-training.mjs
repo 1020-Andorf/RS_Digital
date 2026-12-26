@@ -10,7 +10,7 @@ const root=dirname(fileURLToPath(import.meta.url)),source=join(root,"../app/publ
 const readText=path=>readFileSync(path,"utf8").replace(/\r\n/g,"\n");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
-for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css"])copyFileSync(join(root,"training",f),join(out,f));
+for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css","presentation-controls.js","presentation-controls.css"])copyFileSync(join(root,"training",f),join(out,f));
 let lib=readText(join(source,"library.html"));
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
@@ -35,6 +35,10 @@ lib=lib.replace('<div class="case-library-tools">',`<section id="freeSetup" clas
 lib=lib.replace(/<select id="cat">[\s\S]*?<\/select>/,`<select id="cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATEGORIES.map(c=>'<option>'+c+'</option>').join("")}</select>`);
 lib=lib.replace('<select id="diff">',`<select id="difficultyFilter" aria-label="Schwierigkeitsstufe"><option value="">Alle Schwierigkeitsstufen</option>${difficultyOptions}</select><select id="diff" aria-label="Fallmerkmale">`);
 lib=lib.replace('</head>','<link rel="stylesheet" href="/training/training.css"></head>');
+const monitorControls='<link rel="stylesheet" href="/training/presentation-controls.css">';
+const monitorScript='<script src="/training/presentation-controls.js"></script>';
+const monitorButton='<button id="presentationOpen" type="button">Raummonitor</button>';
+lib=lib.replace('</head>',monitorControls+'</head>').replace('</body>',monitorScript+'</body>').replace('<button id="archiveToggle"',monitorButton+'<button id="archiveToggle"');
 writeFileSync(join(out,"library.html"),lib);
 const original=readText(join(source,"js/pages/library.js"));
 const start=original.indexOf("let cases=[];"),end=original.indexOf("async function reloadCases()");
@@ -305,8 +309,8 @@ overlayJs=overlayJs.slice(0,saveStart)+`async function saveDebriefAssessment(){t
 overlayJs=overlayJs.replace("await saveDebriefAssessment();\n    const host=", "if(!await saveDebriefAssessment())return;\n    const host=");
 const finishStart=overlayJs.indexOf("async function finishDebriefFromOverlay()");
 if(finishStart<0)throw Error("Debriefing-Abschluss fehlt");
-overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if((VitaRemoteCloud.examLinked||!window.vitaSkipRsAssessment)&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}if(VitaRemoteCloud.examLinked){try{await VitaRemoteCloud.finishExam();}catch(e){if(typeof vitaNotice==="function")vitaNotice(e.message,true);const b=document.getElementById("trainingRoundNext");if(b)b.disabled=false;}return;}VitaRemoteCloud.goLibrary();}\n`;
-overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment())return;VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
+overlayJs=overlayJs.slice(0,finishStart)+`async function finishDebriefFromOverlay(){if((VitaRemoteCloud.examLinked||!window.vitaSkipRsAssessment)&&typeof guidedRsCanFinish==='function'&&!guidedRsCanFinish())return;if(!await saveDebriefAssessment()){const b=document.getElementById('trainingRoundNext');if(b)b.disabled=false;return;}if(VitaRemoteCloud.examLinked){try{await VitaRemoteCloud.finishExam();}catch(e){if(typeof vitaNotice==="function")vitaNotice(e.message,true);const b=document.getElementById("trainingRoundNext");if(b)b.disabled=false;}return;}await window.VitaPresentation?.reset();VitaRemoteCloud.goLibrary();}\n`;
+overlayJs=overlayJs.replace("function closeDebriefOverlay(){debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;saveDebriefAssessment()}","async function closeDebriefOverlay(){if(!await saveDebriefAssessment())return;await window.VitaPresentation?.reset();VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const vo=document.getElementById('debriefVitalsOverlay');if(vo)vo.hidden=true;}");
 overlayJs=overlayJs.replace("vitaNotice('Debriefing konnte nicht geladen werden.')","VitaRemoteCloud.endReview();debriefBackdrop.hidden=true;document.body.style.overflow='';const retry=document.getElementById('cloudReopenReview');if(retry)retry.hidden=false;vitaNotice('Debriefing konnte nicht geladen werden. Bitte erneut öffnen. Der beendete Fall bleibt gespeichert.',true)");
 overlayJs=overlayJs.replace("const isV8=!!remoteAlgorithmPath?.rubricRows?.length;","const remoteAlgorithmPath=VitaRemoteCloud.review()?.caseDefinition?.caseMode==='algorithm'?cloudReviewAlgorithm:null;const isV8=!!remoteAlgorithmPath?.rubricRows?.length;");
 overlayJs=overlayJs.replace("const qcpr=typeof algorithmQcpr==='function'&&algorithmQcpr();","const qcpr=!!s.algorithmQcpr;");
@@ -325,7 +329,7 @@ remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-revie
 let openScript=`<script>
 (()=>{const b=document.getElementById('cloudReopenReview'),id=new URLSearchParams(location.search).get('review');async function open(archiveId){try{await VitaRemoteCloud.beginReview(archiveId);await openDebriefOverlay()}catch(e){vitaNotice(e.message,true)}}b.onclick=()=>open();VitaRemoteCloud.ready.then(s=>{b.hidden=s.phase!=='stopped'||s.freeMode;if(id&&id===s.runId&&s.phase==='stopped')open(id);});setInterval(()=>{try{b.hidden=VitaRemoteCloud.phase()!=="stopped"||VitaRemoteCloud.legacy().freeMode||!!VitaRemoteCloud.review()}catch{}},500)})();
 </script>`;
-remote=remote.replace('</body>',openScript+'</body>');writeFileSync(join(out,"remote.html"),remote);
+remote=remote.replace('</body>',openScript+monitorScript+'</body>').replace('</head>',monitorControls+'</head>').replace('<span id="cloudDeviceStatus"',monitorButton+'<span id="cloudDeviceStatus"');writeFileSync(join(out,"remote.html"),remote);
 
 // Phase 6: original standalone printable debrief report, scoped to a saved run.
 copyFileSync(join(root,"training/debrief-cloud.js"),join(out,"debrief-cloud.js"));
@@ -391,6 +395,7 @@ let freeAssessmentSig='';setInterval(()=>{if(!freeState?.freeSimulationActive||f
 </script></body>`);
 if(!free.includes("remote-cloud.js"))throw Error("Cloud-Startschranke fehlt");
 free=free.replace('<span>Fallbibliothek</span></button>',`<span>Fallbibliothek</span></button><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
+free=free.replace('</body>',monitorScript+'</body>').replace('</head>',monitorControls+'</head>').replace('<span id="cloudDeviceStatus"',monitorButton+'<span id="cloudDeviceStatus"');
 writeFileSync(join(out,"free-simulation.html"),free);
 let freeObs=readText(join(source,"js/free-observation.js"));
 freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.notesFreeDraft.v1'","key='vitasim.trainerObservations.v1.cloud.free.'+VitaRemoteCloud.room,freeKey='vitasim.notesFreeDraft.v1.cloud.free.'+VitaRemoteCloud.room");

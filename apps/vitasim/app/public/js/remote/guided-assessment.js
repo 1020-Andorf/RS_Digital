@@ -29,6 +29,7 @@ function trainingRoundNotes(){return debriefData.session.guided.trainingRound||[
 function trainingRoundPersist(){debounceDebriefSave()}
 function trainingRoundRender(){
  const idx=trainingRoundIndex,host=guidedEl('guidedAssessmentContent');
+ window.VitaPresentation?.syncQuestion(idx);
  guidedEl('guidedAssessmentStepper').innerHTML=window.VitaSimTrainingRound.stepper(TRAINING_ROUND_QUESTIONS,idx);
  guidedEl('guidedAssessmentStepper').querySelectorAll('[data-round-index]').forEach(b=>b.onclick=()=>{trainingRoundIndex=Number(b.dataset.roundIndex);trainingRoundRender()});
  host.innerHTML=window.VitaSimTrainingRound.card(TRAINING_ROUND_QUESTIONS[idx],idx,TRAINING_ROUND_QUESTIONS.length);

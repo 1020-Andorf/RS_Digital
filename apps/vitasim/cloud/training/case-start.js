@@ -32,7 +32,7 @@ function caseStartSelectImage(index){
 function caseStartPrev(){if(caseStartImageIndex>0)caseStartSelectImage(caseStartImageIndex-1);}
 function caseStartNext(){if(caseStartImageIndex<caseStartImages().length-1)caseStartSelectImage(caseStartImageIndex+1);}
 function caseStartToggleZoom(){const f=captureCaseStartForm();caseStartZoom=!caseStartZoom;renderCaseStartPreview(f);}
-function closeCaseStartPreview(){if(caseStartBusy)return;++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();window.VitaEvening?.cancel();}
+function closeCaseStartPreview(){if(caseStartBusy)return;window.VitaPresentation?.reset();++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();window.VitaEvening?.cancel();}
 function caseStartSetup(p){
  return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><label>Übungszweck<select id="caseStartPurpose"><option value="">Bitte auswählen</option><option>Übungsabend</option><option>RS-Prüfung</option><option>NFS-Prüfung</option><option>Freies Üben</option></select></label><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
 }
@@ -63,6 +63,13 @@ function renderCaseStartPreview(saved=null){
  if(caseStartStep===3&&caseStartImageIndex>=0)caseStartViewedImages.add(caseStartImageIndex);
  const progress=`<div class="case-start-steps" data-count="${headings.length}">${headings.map((name,i)=>`<span ${i===caseStartStep?'aria-current="step"':""}>${i+1} · ${name}</span>`).join("")}</div>`;
  caseStartBody.innerHTML=progress+caseStartSetup(p)+(caseStartStep===1?caseStartInstructor(p):caseStartStep===2?caseStartTerminal():caseStartStep===3?caseStartGallery(p):"");
+ if(caseStartStep>=2&&window.VitaPresentation){
+  const tools=document.createElement("div");tools.className="presentation-brief-tools";
+  const b=document.createElement("button");b.type="button";b.className="presentation-btn";b.textContent="Am Monitor anzeigen";
+  b.onclick=async()=>{b.disabled=true;try{await window.VitaPresentation.send(caseStartStep===2?"dispatch":"intro-image",{caseId:caseStartCurrent,name:caseStartImages()[caseStartImageIndex]});startStatus.textContent="Am Monitor angezeigt.";}catch(e){startStatus.textContent=e.message;}finally{b.disabled=false;}};
+  const hide=document.createElement("button");hide.type="button";hide.className="presentation-btn";hide.textContent="Ausblenden";hide.onclick=()=>window.VitaPresentation.reset();
+  tools.append(b,hide);caseStartBody.insertBefore(tools,caseStartBody.children[1]);
+ }
  restoreCaseStartForm(saved);
  document.getElementById("caseStartVariant").onchange=()=>{caseStartImageIndex=-1;caseStartViewedImages=new Set();renderCaseStartPreview(captureCaseStartForm());};
  // The case name may reveal a diagnosis; do not show it during the shared briefing.

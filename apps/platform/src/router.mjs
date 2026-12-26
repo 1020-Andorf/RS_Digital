@@ -74,6 +74,11 @@ async function roomLogin(req,env,room){
  if(b.role==="ble"){if(typeof b.code!=="string"||b.code.length<32||b.code.length>256)return error("BLE-Zugangscode ungültig",401);
   const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
   return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"ble",code:b.code})}));}
+ if(b.role==="monitor"){
+  if(typeof b.pairCode!=="string"||!/^\d{8}$/.test(b.pairCode))return error("Bitte achtstelligen Kopplungscode eingeben",400);
+  const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
+  return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"monitor",pairCode:b.pairCode})}));
+ }
  if(room!=="3")return error("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
  const secret=env["ROOM"+room+"_CONTROL"],pin=env.VITASIM_PIN;
  if(typeof secret!=="string"||secret.length<32||typeof pin!=="string"||!/^\d{6,8}$/.test(pin)||!env.VITASIM||!env.DB)fail("VitaSim-Zugang noch nicht eingerichtet",503);
@@ -198,7 +203,7 @@ export function createRouter({identity,exam,knowledge}){
      if(!editor?.redaktion)return error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich",editor?403:401);
      if(!await validTicket(req,env,"3"))return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     }
-    const loginAssets=["/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
+    const loginAssets=["/vitasim/monitor.html","/vitasim/monitor.js","/vitasim/monitor.css","/vitasim/","/vitasim/index.html","/vitasim/app.js","/vitasim/style.css","/vitasim/training-panel.js","/vitasim/home.js","/vitasim/entry.css","/vitasim/typography-unified.css"];
     if(!loginAssets.includes(p)&&!await validTicket(req,env,"3")&&!(await optionalAccount(req,env,identity))?.pruefung)return p.endsWith(".html")?redirect("/vitasim/"):error("VitaSim-Zahlencode erforderlich",401);
     return secureAsset(await env.ASSETS.fetch(pathRequest(req,p==="/vitasim/"?"/vitasim/index.html":p)));
    }

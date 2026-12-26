@@ -359,3 +359,57 @@ test("Gerätestatus nur für berechtigte Raumsteuerung, abgelaufene/geschlossene
  try{await req("3","presence",{token,method:"POST",body:{}});const result=await req("3","room-status",{token});assert.equal(result.status,200);const status=await result.json();assert.equal(status.controller,true);assert.equal(status.monitors,1);assert.equal(status.ble,1);assert.ok(status.checkedAt>=at);}
  finally{r.ctx.getWebSockets=original;}
 });
+
+test("Smart-TV: Einmalcode, Raumgrenze, Bildschirmfreigabe und Gerätezahl",async()=>{
+ const owner=await issue(env,"3","control"),observer=await issue(env,"3","control");
+ const post=(path,token,body,room="3")=>req(room,path,{method:"POST",token,body});
+ assert.equal((await post("presence",owner,{})).status,200);
+ const pair=await (await post("presentation-pair",owner,{})).json();
+ assert.match(pair.code,/^\d{8}$/);
+ assert.equal((await post("presentation-pair",observer,{})).status,403);
+ assert.equal((await post("login",null,{role:"monitor",pairCode:pair.code},"2")).status,401);
+ const login=await post("login",null,{role:"monitor",pairCode:pair.code});
+ assert.equal(login.status,200);
+ const tv=login.headers.get("Set-Cookie").split(";")[0].split("=")[1];
+ assert.equal((await verify(env,tv,"3")).role,"monitor");
+ assert.equal((await post("login",null,{role:"monitor",pairCode:pair.code})).status,401);
+ assert.equal((await post("presentation",tv,{mode:"black"})).status,403);
+ assert.equal((await req("3","cases",{token:tv})).status,403);
+ assert.equal((await post("presentation",observer,{mode:"black"})).status,403);
+ assert.equal((await post("presentation",owner,{mode:"black"})).status,200);
+ let display=await (await req("3","presentation",{token:tv})).json();
+ assert.equal(display.mode,"black");assert.equal(display.notes,undefined);assert.equal(display.caseName,undefined);
+ assert.ok((await (await req("3","room-status",{token:owner})).json()).monitors>=1);
+ assert.equal((await req("3","presentation-media?id=wrong",{token:tv})).status,404);
+ assert.equal((await req("2","presentation",{token:tv})).status,401);
+ assert.equal((await post("presentation",owner,{mode:"auto"})).status,200);
+ display=await (await req("3","presentation",{token:tv})).json();
+ assert.ok(["vitals","standby"].includes(display.mode));
+ const expired=await (await post("presentation-pair",owner,{})).json();
+ const instance=instances.get("room-3"),stored=await instance.ctx.storage.get("presentation-pair");
+ await instance.ctx.storage.put("presentation-pair",{...stored,until:Date.now()-1});
+ assert.equal((await post("login",null,{role:"monitor",pairCode:expired.code})).status,401);
+});
+
+test("Smart-TV: sichere Projektionsdaten, Bilder, Debriefing und Neustart",async()=>{
+ const {makeDisplay,publicDisplay,QUESTIONS}=await import("../src/presentation.mjs");
+ const now=Date.now(),s=initial(now),record={id:"test",revision:1,preset:{dispatch:{keyword:"Fiktive Meldung",instructorText:"Lösung"},instructorText:"Lösung",introImages:["one.png","med.png"],findings:[{image:"med.png"}]},images:[{name:"one.png",data:"data:image/png;base64,AAAA"},{name:"med.png",data:"data:image/png;base64,BBBB"}]};
+ const dispatch=await makeDisplay(s,{mode:"dispatch"},record,now);
+ assert.deepEqual(publicDisplay(s,dispatch,now).content.fields,[["keyword","Fiktive Meldung"]]);
+ assert.doesNotMatch(JSON.stringify(publicDisplay(s,dispatch,now)),/Lösung|caseId|notes/);
+ const picture=await makeDisplay(s,{mode:"intro-image",name:"one.png"},record,now);
+ assert.equal(publicDisplay(s,picture,now).media,true);
+ assert.equal(publicDisplay(s,picture,now).data,undefined);
+ await assert.rejects(makeDisplay(s,{mode:"intro-image",name:"med.png"},record,now),/nicht freigegeben/);
+ let live=step(s,"start",{},now);live=step(live,"visibility",{values:{hr:true}},now);
+ assert.equal(publicDisplay(live,picture,now).mode,"vitals");
+ const vitals=publicDisplay(live,null,now);assert.equal(vitals.values.hr,82);assert.equal(vitals.values.spo2,null);
+ const stopped=step(live,"stop",{},now+2000);
+ const review=await makeDisplay(stopped,{mode:"question",index:3},null,now);
+ assert.equal(publicDisplay(stopped,review,now).content.text,QUESTIONS[3]);
+ assert.equal(publicDisplay(initial(now),review,now).mode,"standby");
+ const history=await makeDisplay(stopped,{mode:"history"},null,now);
+ assert.ok(publicDisplay(stopped,history,now).content.rows.length>0);
+ assert.doesNotMatch(JSON.stringify(publicDisplay(stopped,history,now)),/notes|trainingMeta|caseName|documentation/);
+ await assert.rejects(makeDisplay({...stopped,examId:"secret"},{mode:"question",index:0},null,now),/Prüfungsinhalte/);
+});

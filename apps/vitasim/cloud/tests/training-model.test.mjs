@@ -219,3 +219,21 @@ test("Build verarbeitet Windows-CRLF und Linux-LF identisch",()=>{
   for(const [name,expected] of reference)assert.equal(readFileSync(join(output,name),"utf8"),expected,name);
  }finally{rmSync(temp,{recursive:true,force:true});}
 });
+
+test("Mobile Fallbibliothek: kompakte Raumleiste, ausgerichtete Filter, variable Kartenhöhen und sichtbare Aktionen",()=>{
+ const css=readFileSync(new URL("../public/training/training.css",import.meta.url),"utf8");
+ const html=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
+ const mobile=css.slice(css.indexOf("/* Phone workspace:"));
+ assert.match(mobile,/@media\(max-width:620px\)/);
+ assert.match(mobile,/@media\(max-width:460px\)/);
+ assert.match(mobile,/\.workspace-tile>span:last-child\{[^}]*white-space:normal!important[^}]*overflow-wrap:anywhere/);
+ assert.match(mobile,/\.case-library-tools #cat\{grid-column:1;grid-row:2\}/);
+ assert.match(mobile,/\.case-library-tools #diff\{grid-column:2;grid-row:2\}/);
+ assert.match(mobile,/\.case-library-tools #difficultyFilter\{grid-column:1\/-1;grid-row:3\}/);
+ assert.match(mobile,/\.case-tile-grid:not\(\.can-edit-cases\) \.case-tile\{display:flex!important[^}]*height:auto!important/);
+ assert.match(mobile,/\.case-tile-grid \.case-tile>\.case-keywords:empty\{display:none!important\}/);
+ assert.match(mobile,/\.case-tile-grid\.can-edit-cases \.case-tile-actions\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)!important\}/);
+ assert.match(mobile,/\.case-tile-grid \.case-tile-actions>button\{min-height:44px!important/);
+ assert.match(html,/id="presentationOpen"/);
+ for(const id of ["scenarioTab","examTab","freeSimulation","eveningTab","newCase","q","cat","difficultyFilter","diff"])assert.match(html,new RegExp('id="'+id+'"'));
+});

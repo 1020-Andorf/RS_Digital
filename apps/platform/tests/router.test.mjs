@@ -284,3 +284,21 @@ test("Falleditor: Redaktionsrecht darf Maßnahmen anlegen, aber nicht überschre
  assert.equal((await request(root+"measure-add",{cookie:editor,body:{revision:next.revision,measure}})).status,409);
  assert.equal((await request(root+"measure-save",{cookie:editor,body:{revision:next.revision,measure}})).status,403);
 });
+
+test("Smart-TV-Assets öffentlich, Kopplung ohne Ausbilder-PIN oder Plattformkonto",async()=>{
+ attempts.clear();
+ await simEnv.ROOMS.get("room-3").ctx.storage.delete(["instructors"]);
+ for(const name of ["monitor.html","monitor.css","monitor.js"])assert.equal((await request("/vitasim/"+name)).status,200);
+ const control=await request("/api/room/3/login",{body:{role:"control",code:env.VITASIM_PIN}});
+ assert.equal(control.status,200);
+ const pair=await request("/api/room/3/presentation-pair",{cookie:cookies(control),body:{}});
+ assert.equal(pair.status,200);const {code}=await pair.json();
+ const tv=await request("/api/room/3/login",{body:{role:"monitor",pairCode:code}});
+ assert.equal(tv.status,200);
+ assert.equal(tv.headers.getSetCookie().length,1);
+ const cookie=cookies(tv);
+ assert.equal((await request("/api/room/3/presentation",{cookie})).status,200);
+ assert.equal((await request("/api/room/3/presentation",{cookie,body:{mode:"black"}})).status,403);
+ assert.equal((await request("/training/remote.html",{cookie})).headers.get("Location"),"/vitasim/");
+ assert.equal((await request("/api/room/3/login",{body:{role:"monitor",pairCode:code}})).status,401);
+});

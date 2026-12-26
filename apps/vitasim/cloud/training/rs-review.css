@@ -61,3 +61,13 @@ body.extended-sounds #remoteAnamSheet:not([hidden]){left:auto!important;right:12
 .tn-review-table tbody th{width:23%;color:#174e77}.tn-review-table td:nth-child(2){width:24%;font-weight:650}.tn-review-table .yes{color:#17734d}.tn-review-table .no{color:#a53640}.tn-review-time{white-space:nowrap;color:#526b7a}
 .tn-review-text{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 0}
 @media(max-width:600px){.tn-review-table th,.tn-review-table td{padding:6px 5px;font-size:11px}}
+
+/* Full-width debriefing, including the discussion itself and the observation table. */
+body #debriefBackdrop{padding:10px!important}
+body #debriefBackdrop .debrief-modal{width:100%!important;max-width:none!important;max-height:calc(100vh - 20px)!important;max-height:calc(100dvh - 20px)!important}
+body #debriefBackdrop .debrief-content.tn-assessment-layout{grid-template-columns:minmax(0,1fr)!important;grid-auto-columns:minmax(0,1fr)!important}
+body #debriefBackdrop #guidedAssessmentPanel,body #debriefBackdrop #guidedAssessmentContent,body #debriefBackdrop #guidedFixedNav,body #debriefBackdrop .vita-training-round{width:100%!important;max-width:none!important;min-width:0!important;grid-column:1/-1!important;justify-self:stretch!important;box-sizing:border-box!important}
+body #debriefBackdrop #guidedAssessmentPanel{grid-row:1!important;margin:0!important}
+body #debriefBackdrop #guidedFixedNav{display:flex!important;justify-content:space-between!important;gap:8px;flex-wrap:wrap}
+body #debriefBackdrop .vita-training-round{min-height:clamp(170px,25vh,300px)!important;display:flex!important;justify-content:center;flex-direction:column;padding:clamp(20px,3vw,42px)!important}
+body #debriefBackdrop .debrief-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}

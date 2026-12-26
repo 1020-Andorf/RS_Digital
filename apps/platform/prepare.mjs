@@ -13,8 +13,9 @@ const nav=(current,file)=>{
  const item=(key,href,label,extra="")=>`<a href="${href}"${extra}${current===key?' aria-current="page"':''}>${label}</a>`;
  return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><span data-rs-account hidden></span>${item("admin","/verwaltung/","Verwaltung"," data-rs-admin hidden")}<a href="/login" data-rs-login>Anmelden</a><a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></nav>`;
 };
+const disclaimer="Die Inhalte dieser Plattform dienen ausschließlich der Aus- und Fortbildung sowie der Simulation. Sie ersetzen oder ergänzen weder die geltende Lehrmeinung noch lokale SOPs, Dienstanweisungen oder sonstige lokale Vorgaben. Maßgeblich sind die jeweils freigegebenen Vorgaben der zuständigen Organisation.";
 function withNav(file,current,change=x=>x){
- let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script src="/rs-dialog.js"></script><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)));writeFileSync(file,s);
+ let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script src="/rs-dialog.js"></script><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x+nav(current,basename(file)).replace("</nav>",'<details class="rs-content-disclaimer"'+(current==="home"?" open":"")+'><summary>Ausbildungs- und Simulationsmaterial · Nutzungshinweis</summary><p>'+disclaimer+'</p></details></nav>'));writeFileSync(file,s);
 }
 withNav(join(out,"index.html"),"home");
 withNav(join(out,"verwaltung/index.html"),"admin");
@@ -24,6 +25,7 @@ copy(join(vs,"training"),join(out,"training"));
 // Preserve the diagnostic/archiving pilot underneath the original Pi entry menu.
 copy(join(out,"vitasim/index.html"),join(out,"vitasim/tools.html"));
 withNav(join(out,"vitasim/tools.html"),"vitasim",s=>s.replace('href="/style.css"','href="/vitasim/style.css"').replace('src="/app.js"','src="/vitasim/app.js"').replace('<label>Rolle<select id="role">','<label hidden>Rolle<select id="role">').replace('<label>Zugangscode<input id="code" type="password" required autocomplete="off"></label>','<label>Zahlencode<input id="code" type="password" inputmode="numeric" pattern="[0-9]{6,8}" maxlength="8" required autocomplete="off"></label>').replace('Diese Vorschau ist ausschließlich für fiktive Simulationsfälle.','Wähle einen Trainingsraum und gib den Zahlencode ein.').replace("VitaSim Cloud – Pilot","Szenarientrainings | RS-Ausbildung").replaceAll(">VitaSim<",">Szenarientrainings<").replace("RS Digital · Cloud-Pilot","RS-Ausbildung · Cloud-Pilot").replace("Original VitaSim-Fernbedienung öffnen","Fernbedienung öffnen").replace("VitaSim Cloud-Pilot · Kernfunktionen","Szenarientrainings · Kernfunktionen"));
+for(const name of ["monitor.html","monitor.css","monitor.js"])copy(join(apps,"vitasim/cloud/training",name),join(out,"vitasim",name));
 copy(join(apps,"vitasim/cloud/training/entry.html"),join(out,"vitasim/index.html"));
 copy(join(apps,"vitasim/cloud/training/entry.css"),join(out,"vitasim/entry.css"));
 copy(join(vs,"training/home.js"),join(out,"vitasim/home.js"));
