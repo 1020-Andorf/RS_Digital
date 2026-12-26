@@ -179,23 +179,48 @@ function useMeasureCatalog(c){
  const group=$("cloudMeasureGroup");
  if(group){const prior=group.value;group.replaceChildren(...(caseMeasureCatalog.groups||[]).map(g=>new Option(g.title,g.key)));if((caseMeasureCatalog.groups||[]).some(g=>g.key===prior))group.value=prior;}
 }
-const measureForm=$("cloudMeasureForm");
+let measureEditId=null,measureFields=[],measureEditRevision=null;
+const measureForm=$("cloudMeasureForm"),fieldsHost=$("cloudMeasureFields");
+function renderMeasureFields(){
+ if(!fieldsHost)return;
+ fieldsHost.innerHTML=measureFields.map((f,i)=>`<section class="cloud-measure-field"><div class="cloud-measure-field-title"><label>Gruppenname<input data-field="${i}" data-part="label" maxlength="80" required value="${esc(f.label)}" placeholder="z. B. Methode"></label><button type="button" class="cloud-measure-remove" data-action="remove-field" data-field="${i}" title="Gruppe entfernen" aria-label="Gruppe ${i+1} entfernen">×</button></div><div class="cloud-measure-option-grid">${f.options.map((o,j)=>`<div class="cloud-measure-option"><input data-field="${i}" data-option="${j}" maxlength="120" required aria-label="Option ${j+1}" placeholder="Auswahl ${j+1}" value="${esc(o)}"><button type="button" class="cloud-measure-remove" data-action="remove-option" data-field="${i}" data-option="${j}" aria-label="Option ${j+1} entfernen">×</button></div>`).join("")}</div><button type="button" class="cloud-measure-secondary" data-action="add-option" data-field="${i}" ${f.options.length>=20?"disabled":""}>＋ Option</button></section>`).join("")||'<p class="cloud-measure-empty">Ohne Auswahlgruppen wird nur der Kommentar angeboten.</p>';
+ $("cloudMeasureAddField").disabled=measureFields.length>=5;
+}
+function startMeasureEdit(id=null){
+ const m=id?(caseMeasureCatalog.measures||[]).find(x=>x.id===id):null;if(id&&!m)return;
+ measureEditId=m?.id||null;measureEditRevision=caseMeasureCatalog.revision||0;measureFields=structuredClone(m?.fields||[]);
+ $("cloudMeasureName").value=m?.label||"";$("cloudMeasureName").readOnly=!!m;$("cloudMeasureGroup").value=m?.group||caseMeasureCatalog.groups?.[0]?.key||"";$("cloudMeasureLevel").value=m?(m.level||"all"):"RS";
+ $("cloudMeasureSummary").textContent=m?"Optionen bearbeiten · "+m.label:"＋ Neue Maßnahme hinzufügen";
+ $("cloudMeasureSave").textContent=m?"Änderungen speichern":"Maßnahme anlegen";
+ $("cloudMeasureStatus").textContent=m?"Änderungen gelten im gemeinsamen Katalog für alle Fälle. Laufende Trainings bleiben unverändert.":"Neue Maßnahmen werden im gemeinsamen Katalog gespeichert. Die Fallauswahl separat speichern.";
+ renderMeasureFields();
+ if(m){$("cloudMeasureCreate").open=true;$("cloudMeasureCreate").scrollIntoView?.({block:"nearest"});}
+}
+if(fieldsHost){
+ fieldsHost.oninput=e=>{const t=e.target,d=t.dataset||{},f=measureFields[Number(d.field)];if(!f)return;if(d.part==="label")f.label=t.value;else if(d.option!==undefined)f.options[Number(d.option)]=t.value;};
+ fieldsHost.onclick=e=>{const t=e.target.closest?.("button[data-action]");if(!t)return;const d=t.dataset,i=Number(d.field),f=measureFields[i];if(!f)return;if(d.action==="remove-field")measureFields.splice(i,1);else if(d.action==="remove-option")f.options.splice(Number(d.option),1);else if(d.action==="add-option"&&f.options.length<20)f.options.push("");renderMeasureFields();};
+ $("cloudMeasureAddField").onclick=()=>{if(measureFields.length<5){measureFields.push({label:"",options:[""]});renderMeasureFields();}};
+ $("cloudMeasureCancel").onclick=()=>{startMeasureEdit();$("cloudMeasureCreate").open=false;};
+ $("caseMeasureVisibility").onclick=e=>{const b=e.target.closest?.("button[data-measure-id]");if(b&&!$("cloudMeasureSave").disabled)startMeasureEdit(b.dataset.measureId);};
+ renderMeasureFields();
+}
 if(measureForm)measureForm.onsubmit=async e=>{
  e.preventDefault();const button=$("cloudMeasureSave"),line=$("cloudMeasureStatus");if(button.disabled)return;button.disabled=true;
  try{
-  const label=$("cloudMeasureName").value.trim(),group=$("cloudMeasureGroup").value,level=$("cloudMeasureLevel").value;
-  const fields=$("cloudMeasureFields").value.split("\n").filter(x=>x.trim()).map(x=>{const [label,...options]=x.split("|").map(t=>t.trim());return {label,options};});
-  const id="custom-"+crypto.randomUUID(),selected=readOfflineMeasureVisibility();
-  const response=await fetch("/api/platform/workspace/measure-add",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:caseMeasureCatalog.revision||0,measure:{id,label,group,level,fields}})});
+  const editing=measureEditId!==null,label=$("cloudMeasureName").value.trim(),group=$("cloudMeasureGroup").value,level=$("cloudMeasureLevel").value;
+  const fields=measureFields.map(f=>({label:f.label.trim(),options:f.options.map(x=>x.trim())}));
+  if(fields.some(f=>!f.label||!f.options.length||f.options.some(x=>!x)))throw Error("Jede Auswahlgruppe benötigt einen Namen und mindestens eine ausgefüllte Option.");
+  const id=measureEditId||"custom-"+crypto.randomUUID(),selected=readOfflineMeasureVisibility();
+  const response=await fetch("/api/platform/workspace/"+(editing?"measure-save":"measure-add"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:measureEditRevision??caseMeasureCatalog.revision??0,measure:{id,label,group,level,fields}})});
   const result=await response.json();if(!response.ok){
-   if(response.status===409){const next=await vc.api("training-catalog");useMeasureCatalog(next.measures);renderOfflineMeasureVisibility(selected);refreshRules();}
+   if(response.status===409){const next=await vc.api("training-catalog");useMeasureCatalog(next.measures);renderOfflineMeasureVisibility(selected);refreshRules();throw Error("Katalog wurde geändert. Bitte Maßnahme erneut öffnen und Änderungen prüfen.");}
    throw Error(result.error||"Maßnahme konnte nicht gespeichert werden.");
   }
-  useMeasureCatalog(result);renderOfflineMeasureVisibility(selected.length?[...selected.filter(x=>x!=="__none__"),id]:[]);refreshRules();
-  $("cloudMeasureName").value="";$("cloudMeasureFields").value="";
-  line.textContent="Maßnahme im gemeinsamen Katalog angelegt und für diesen Fall ausgewählt. Jetzt den Fall speichern.";
+  useMeasureCatalog(result);renderOfflineMeasureVisibility(editing?selected:selected.length?[...selected.filter(x=>x!=="__none__"),id]:[]);refreshRules();
+  startMeasureEdit();$("cloudMeasureCreate").open=true;line.textContent=editing?"Optionen gespeichert.":"Maßnahme im gemeinsamen Katalog angelegt und für diesen Fall ausgewählt. Jetzt den Fall speichern.";
  }catch(e){line.textContent=e.message;}finally{button.disabled=false;}
 };
+
 (async()=>{try{
  if(!await vc.editorAllowed())throw Error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich.");
  await vc.authorize();const trainingCatalog=await vc.api("training-catalog");

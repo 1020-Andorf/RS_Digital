@@ -337,3 +337,49 @@ html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-previe
   .workspace-tiles.can-edit-cases #newCase:not([hidden]):last-child{grid-template-columns:28px minmax(0,1fr);grid-template-rows:auto;justify-items:start;min-height:44px;padding:8px 12px!important}
   .workspace-tiles.can-edit-cases #newCase:not([hidden]):last-child>span:last-child{text-align:left}
 }
+
+/* Measures: checkbox remains case-specific, pencil edits the shared definition. */
+.offline-shell #caseMeasureVisibility .cloud-measure-tile{display:flex;align-items:center;min-width:0;border:1px solid #d5e0e5;border-radius:9px;background:#fff;overflow:hidden}
+.offline-shell #caseMeasureVisibility .cloud-measure-tile label{display:flex;flex:1;align-self:stretch;min-width:0;gap:8px;align-items:center;border:0!important;box-shadow:none!important;background:transparent!important;padding:8px 9px!important;margin:0!important;font-size:12px;line-height:1.35}
+.offline-shell #caseMeasureVisibility .cloud-measure-tile label input{flex:0 0 auto;margin:0}
+.offline-shell #caseMeasureVisibility .cloud-measure-edit{flex:0 0 34px;width:34px;height:34px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0!important;margin:0 4px 0 0;border:0!important;background:transparent!important;color:#427086!important;border-radius:6px;cursor:pointer}
+.offline-shell #caseMeasureVisibility .cloud-measure-edit:hover{background:#e2eef2!important;color:#165569!important}
+.cloud-measure-edit svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.offline-shell .cloud-measure-create{padding:12px 14px;background:#f6fafb}
+.offline-shell .cloud-measure-create form{gap:12px}
+.offline-shell .cloud-measure-create :is(input:not([type=checkbox]),select,textarea){border:1px solid #c1d3dc!important;border-radius:8px!important;min-height:38px;padding:8px 10px!important;background:white;color:#163b51;font:400 13px/1.35 system-ui,sans-serif}
+.offline-shell .cloud-measure-create input[readonly]{background:#eaf1f4;color:#526b7a}
+.cloud-measure-field-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:13px;color:#163b51}
+#cloudMeasureFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cloud-measure-field{background:white;border:1px solid #d5e1e7;border-radius:10px;padding:11px;min-width:0;display:grid;align-content:start;gap:8px}
+.cloud-measure-field-title{display:flex;align-items:end;gap:6px}
+.cloud-measure-field-title label{flex:1}
+.cloud-measure-option-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cloud-measure-option{display:flex;gap:4px;align-items:center;min-width:0}
+.cloud-measure-option input{min-width:0;flex:1}
+.offline-shell .cloud-measure-create :is(.cloud-measure-secondary,.cloud-measure-remove){border:1px solid #c1d3dc!important;border-radius:8px!important;background:white!important;color:#244b61!important;font:650 12px/1.3 system-ui,sans-serif;padding:8px 11px!important;cursor:pointer;min-height:36px}
+.offline-shell .cloud-measure-create .cloud-measure-remove{flex:0 0 32px;width:32px;padding:0!important;color:#8b3944!important;background:#fff9f9!important;font-size:19px}
+.offline-shell .cloud-measure-create :is(.cloud-measure-secondary,.cloud-measure-remove):hover{background:#e7f0f3!important}
+.offline-shell .cloud-measure-create button:disabled{opacity:.5;cursor:default}
+.cloud-measure-field>.cloud-measure-secondary{justify-self:start}
+.cloud-measure-empty{font-size:12px;color:#526b7a;margin:5px 0;grid-column:1/-1}
+@media(max-width:850px){#cloudMeasureFields{grid-template-columns:1fr}}
+@media(max-width:480px){.cloud-measure-option-grid{grid-template-columns:1fr}.offline-shell .cloud-measure-create{padding:9px}}
+
+/* Same briefing cards, less outer and inner whitespace. */
+#caseStartPreview .brief-private-note{gap:4px;margin:0 0 6px}
+#caseStartPreview :is(.brief-private-label,.brief-keyword){padding:2px 6px}
+#caseStartPreview .brief-info-card{margin-bottom:6px;border-radius:9px}
+#caseStartPreview .brief-info-card h4{padding:5px 10px;font-size:13px;line-height:1.35}
+#caseStartPreview .brief-situation-grid{padding:6px 9px;gap:6px}
+#caseStartPreview .brief-situation-grid>div{padding:5px 8px!important}
+#caseStartPreview .brief-situation-grid b{margin-bottom:2px}
+#caseStartPreview .brief-situation-grid p{margin:0;line-height:1.35}
+#caseStartPreview .brief-anam-grid{gap:7px;align-items:start}
+#caseStartPreview .brief-anam-list{padding:2px 9px 5px}
+#caseStartPreview .brief-anam-list>div{gap:7px;padding:4px 0;grid-template-columns:minmax(100px,36%) minmax(0,1fr)}
+#caseStartPreview .brief-anam-list dt b{flex-basis:20px;min-width:20px;height:20px;font-size:12px}
+#caseStartPreview .brief-anam-list dd{padding-top:1px;line-height:1.35}
+#caseStartPreview .brief-info-card>p{margin:0;padding:6px 10px;line-height:1.4}
+#caseStartPreview .case-start-steps{margin-bottom:8px}
+#caseStartPreview .case-start-steps span{padding:7px 5px}

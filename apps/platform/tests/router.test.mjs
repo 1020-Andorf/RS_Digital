@@ -272,7 +272,7 @@ test("Übungsabendvorlagen: Redaktionsrecht und Ursprung auch beim Speichern und
  assert.equal((await request(root+"template-delete",{cookie:editor,body:remove})).status,200);
 });
 
-test("Falleditor: Redaktionsrecht darf Maßnahmen anlegen, aber nicht überschreiben",async()=>{
+test("Falleditor: Redaktionsrecht darf Maßnahmen und ihre Optionen bearbeiten",async()=>{
  const root="/api/platform/workspace/",admin=session("admin@example.org"),editor=session("editor@example.org"),examiner=session("examiner@example.org");
  const catalog=await (await request(root+"training-catalog",{cookie:admin})).json();
  const measure={id:"test-editor-massnahme",label:"Test Editor Maßnahme",group:"A",level:"RS",fields:[{label:"Art",options:["Test"]}]};
@@ -282,7 +282,13 @@ test("Falleditor: Redaktionsrecht darf Maßnahmen anlegen, aber nicht überschre
  assert.equal((await request(root+"measure-add",{cookie:editor,body:b,origin:"https://bad.example"})).status,403);
  const r=await request(root+"measure-add",{cookie:editor,body:b});assert.equal(r.status,200);const next=await r.json();assert.ok(next.measures.some(m=>m.id===measure.id));
  assert.equal((await request(root+"measure-add",{cookie:editor,body:{revision:next.revision,measure}})).status,409);
- assert.equal((await request(root+"measure-save",{cookie:editor,body:{revision:next.revision,measure}})).status,403);
+ const edit={revision:next.revision,measure:{...measure,fields:[{label:"Art",options:["Neu","Zwei"]}]}};
+ assert.equal((await request(root+"measure-save",{body:edit})).status,401);
+ assert.equal((await request(root+"measure-save",{cookie:examiner,body:edit})).status,403);
+ assert.equal((await request(root+"measure-save",{cookie:editor,body:edit,origin:"https://bad.example"})).status,403);
+ const saved=await request(root+"measure-save",{cookie:editor,body:edit});assert.equal(saved.status,200);
+ assert.deepEqual((await saved.json()).measures.find(m=>m.id===measure.id).fields,edit.measure.fields);
+ assert.equal((await request(root+"measure-save",{cookie:editor,body:edit})).status,409);
 });
 
 test("Smart-TV-Assets öffentlich, Kopplung ohne Ausbilder-PIN oder Plattformkonto",async()=>{

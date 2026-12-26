@@ -59,3 +59,16 @@
  body .workspace-room .cloud-device-status:not([data-compact])::after{content:"Geräte …"}
  body .workspace-room #archiveToggle,body .workspace-room #cloudLogout{min-height:40px!important;padding:5px 8px!important}
 }
+
+/* Compact device status on desktop as well as phone. */
+body #presentationOpen{font-size:0!important;min-width:40px!important;width:40px!important;flex:0 0 40px!important;height:38px!important;min-height:38px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+body #presentationOpen::before{content:"";width:21px;height:21px;background:currentColor;mask:var(--tv-icon) center/contain no-repeat;-webkit-mask:var(--tv-icon) center/contain no-repeat}
+body main.remote .rh{padding:9px 12px!important}
+body main.remote .remote-top-status{gap:5px!important}
+body main.remote .top-training-state{font-size:0!important}
+body main.remote .top-training-state::after{content:"Bereit";font-size:11px}
+body main.remote .top-training-state.running::after{content:"Live"}
+body main.remote .top-training-state.paused::after{content:"Pause"}
+body.role-combined #remoteRoleBadge{display:none!important}
+body main.remote #cloudDeviceStatus{font-size:11px!important}
+@media(max-width:620px){body main.remote #cloudDeviceStatus{font-size:0!important}}

@@ -22,8 +22,10 @@
  if(valid&&deviceStatus){
   let pendingStatus=false;
   async function refreshDeviceStatus(){if(pendingStatus)return;pendingStatus=true;try{
-   const d=await api("room-status");deviceStatus.textContent="Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · Monitor "+d.monitors+" · BLE-Connector "+d.ble;deviceStatus.dataset.compact="S "+(d.controller?1:0)+" · B "+d.observers+" · TV "+d.monitors+" · BLE "+d.ble;
-   deviceStatus.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");deviceStatus.dataset.connection="ok";
+   const d=await api("room-status");const full="Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · Monitor "+d.monitors+" · BLE-Connector "+d.ble;
+   const compact=[d.observers?"Beob. "+d.observers:"",d.monitors?"TV "+d.monitors:"",d.ble?"BLE "+d.ble:""].filter(Boolean).join(" · ")||"Keine Zusatzgeräte";
+   deviceStatus.textContent=compact;deviceStatus.dataset.compact=compact;
+   deviceStatus.title=full+" · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");deviceStatus.dataset.connection="ok";
   }catch{deviceStatus.textContent="Gerätestatus nicht verfügbar";deviceStatus.dataset.connection="lost";deviceStatus.dataset.compact="Geräte offline";}finally{pendingStatus=false;}}
   refreshDeviceStatus();setInterval(refreshDeviceStatus,10000);
  }

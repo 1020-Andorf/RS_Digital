@@ -64,11 +64,21 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  context.crypto=globalThis.crypto;
  let measureRequest;
  context.fetch=async(url,opts)=>{assert.match(url,/measure-add$/);measureRequest=JSON.parse(opts.body);const m=measureRequest.measure;return {ok:true,json:async()=>({revision:1,groups:[{key:"A",title:"Airway"}],measures:[m]})};};
- els.get("cloudMeasureName").value="Test & <Maßnahme>";els.get("cloudMeasureGroup").value="A";els.get("cloudMeasureLevel").value="RS";els.get("cloudMeasureFields").value="Art | Eins | Zwei";
+ els.get("cloudMeasureName").value="Test & <Maßnahme>";els.get("cloudMeasureGroup").value="A";els.get("cloudMeasureLevel").value="RS";runInContext('measureFields=[{label:"Art",options:["Eins","Zwei"]}];renderMeasureFields()',context);
  await els.get("cloudMeasureForm").onsubmit({preventDefault(){}});
  assert.equal(measureRequest.measure.label,"Test & <Maßnahme>");assert.deepEqual(measureRequest.measure.fields,[{label:"Art",options:["Eins","Zwei"]}]);
  assert.match(els.get("caseMeasureVisibility").innerHTML,/Test &amp; &lt;Maßnahme&gt;/);assert.match(els.get("caseMeasureVisibility").innerHTML,/checked/);
  assert.equal(runInContext("caseMeasureCatalog.revision",context),1);
+ assert.match(els.get("caseMeasureVisibility").innerHTML,/data-measure-id/);
+ const id=measureRequest.measure.id;
+ runInContext("startMeasureEdit("+JSON.stringify(id)+")",context);
+ assert.equal(els.get("cloudMeasureName").readOnly,true);
+ assert.match(els.get("cloudMeasureFields").innerHTML,/Eins/);
+ context.fetch=async(url,opts)=>{assert.match(url,/measure-save$/);measureRequest=JSON.parse(opts.body);return {ok:true,json:async()=>({revision:2,groups:[{key:"A",title:"Airway"}],measures:[measureRequest.measure]})};};
+ runInContext('measureFields[0].options=["Geändert","Neu"];renderMeasureFields()',context);
+ await els.get("cloudMeasureForm").onsubmit({preventDefault(){}});
+ assert.equal(measureRequest.measure.id,id);assert.deepEqual(measureRequest.measure.fields,[{label:"Art",options:["Geändert","Neu"]}]);
+ assert.equal(runInContext("caseMeasureCatalog.revision",context),2);
 
  assert.match(els.get("autoTriggerRows").innerHTML,/Testtrigger/);
  runInContext('findings=[{kind:"medication",title:"Testliste",text:"",image:"",medications:[{name:"Testpräparat",strength:"",schedule:"",note:"",image:"unbekannt.png"}]}]',context);

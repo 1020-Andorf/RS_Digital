@@ -134,7 +134,7 @@ export function createRouter({identity,exam,knowledge}){
    }
    if(p.startsWith("/api/platform/workspace/")||p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/verwaltung/training-tools")){
     const m=await optionalAccount(req,env,identity);
-    const register=p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/api/platform/workspace/register")||["/api/platform/workspace/plan-save","/api/platform/workspace/plan-delete","/api/platform/workspace/template-save","/api/platform/workspace/template-delete","/api/platform/workspace/measure-add"].includes(p);
+    const register=p.startsWith("/praxisanleiter/nachweis")||p.startsWith("/api/platform/workspace/register")||["/api/platform/workspace/plan-save","/api/platform/workspace/plan-delete","/api/platform/workspace/template-save","/api/platform/workspace/template-delete","/api/platform/workspace/measure-add","/api/platform/workspace/measure-save"].includes(p);
     if(!m||!(register?(m.redaktion||m.admin):m.admin))return error("Keine Berechtigung",m?403:401);
     if(!p.startsWith("/api/")){
      if(!["GET","HEAD"].includes(req.method))return error("Methode nicht erlaubt",405);
@@ -159,7 +159,7 @@ export function createRouter({identity,exam,knowledge}){
       return call("training-register-v1","register","POST",b);
     }
     if(["cases","history","trash","training-catalog"].includes(action)&&req.method==="GET")return call("shared-catalog-v1","catalog/"+action+u.search);
-    if(["measure-save","measure-add","restore","plan-save","plan-delete","template-save","template-delete"].includes(action)&&req.method==="POST")return call("shared-catalog-v1","catalog/"+action,"POST",await body(req,["plan-save","template-save"].includes(action)?32768:8192));
+    if(["measure-save","measure-add","restore","plan-save","plan-delete","template-save","template-delete"].includes(action)&&req.method==="POST")return call("shared-catalog-v1","catalog/"+action,"POST",await body(req,["plan-save","template-save","measure-save","measure-add"].includes(action)?32768:8192));
     return error("Nicht gefunden",404);
    }
    if(p==="/verwaltung"||p.startsWith("/verwaltung/")){

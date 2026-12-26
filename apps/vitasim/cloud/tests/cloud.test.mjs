@@ -272,6 +272,16 @@ test("Katalogverwaltung: Maßnahme, feste Version, Papierkorb und Wiederherstell
  let state=apply(initial(100),{type:"load",version:0,caseId:"normal",measureCatalog:catalog},100,b.preset);
  state=step(state,"start");state=step(state,"measure",{id:m.id,details:["A"]});
  assert.equal(state.documentation.at(-1).id,m.id);assert.equal(view(state,"monitor").measureCatalog,undefined);
+ const standard=catalog.measures.find(x=>x.id==="sauerstoffgabe");
+ const revised={...standard,level:standard.level||"all",fields:[{label:"Testgruppe",options:["Test A","Test B"]}]};
+ const update=await call("measure-save",{revision:catalog.revision,measure:revised});assert.equal(update.status,200);
+ const newCatalog=await update.json();
+ assert.deepEqual(newCatalog.measures.find(x=>x.id===standard.id).fields,revised.fields);
+ assert.deepEqual(state.measureCatalog.measures.find(x=>x.id===standard.id).fields,standard.fields);
+ let following=apply(initial(200),{type:"load",version:0,caseId:"normal",measureCatalog:newCatalog},200,b.preset);
+ following=step(following,"start");following=step(following,"measure",{id:standard.id,details:["Test B"]});
+ assert.deepEqual(following.documentation.at(-1).details,["Test B"]);
+
 });
 test("Beobachter synchronisiert unabhängig vom Steuergerät und kann keine anderen Beobachtungen überschreiben",async()=>{
  const owner=await issue(env,"3","control"),observer=await issue(env,"3","control"),monitor=await issue(env,"3","monitor");
