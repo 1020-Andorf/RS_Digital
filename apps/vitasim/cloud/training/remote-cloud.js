@@ -161,9 +161,9 @@ window.addEventListener?.("pageshow",e=>{if(e.persisted){suspended=false;refresh
 let statusBusy=false;
 async function refreshDevices(){
  const host=document.getElementById("cloudDeviceStatus");if(!host||statusBusy||suspended||!authorized)return;statusBusy=true;
- try{const d=await api("room-status");host.textContent=(examId?"":"Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · ")+"Monitor "+d.monitors+" · BLE-Connector "+d.ble;host.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");if(host.dataset)host.dataset.connection="ok";
+ try{const d=await api("room-status");host.textContent=(examId?"":"Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · ")+"Monitor "+d.monitors+" · BLE-Connector "+d.ble;host.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");if(host.dataset){host.dataset.connection="ok";host.dataset.compact=(examId?"":"S "+(d.controller?1:0)+" · B "+d.observers+" · ")+"TV "+d.monitors+" · BLE "+d.ble;}
   if(review&&!examId){try{const id=review.runId,fresh=await api("archive?id="+encodeURIComponent(id));if(review?.runId===id&&JSON.stringify(review.observers)!==JSON.stringify(fresh.observers)){review={...review,observers:fresh.observers};window.dispatchEvent?.(new Event("vitasim-observers"));}}catch{}}
- }catch{host.textContent="Gerätestatus nicht verfügbar";if(host.dataset)host.dataset.connection="lost";}finally{statusBusy=false;}
+ }catch{host.textContent="Gerätestatus nicht verfügbar";if(host.dataset){host.dataset.connection="lost";host.dataset.compact="Geräte offline";}}finally{statusBusy=false;}
 }
 setInterval(refreshDevices,10000);
 async function goNotes(){if(examId)return;try{await renewControl();if(instructorAccess.count===1)location.href="/training/notes.html?room="+room;}catch(e){if(e.status!==403)showGate(e.message);}}

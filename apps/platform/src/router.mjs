@@ -75,7 +75,7 @@ async function roomLogin(req,env,room){
   const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
   return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"ble",code:b.code})}));}
  if(b.role==="monitor"){
-  if(typeof b.pairCode!=="string"||!/^\d{8}$/.test(b.pairCode))return error("Bitte achtstelligen Kopplungscode eingeben",400);
+  if(typeof b.pairCode!=="string"||!/^\d{4}$/.test(b.pairCode))return error("Bitte vierstelligen Kopplungscode eingeben",400);
   const u=new URL(req.url);u.pathname="/api/room/"+room+"/login";u.search="";
   return env.VITASIM.fetch(new Request(u,{method:"POST",headers:{"Content-Type":"application/json",Origin:u.origin},body:JSON.stringify({role:"monitor",pairCode:b.pairCode})}));
  }

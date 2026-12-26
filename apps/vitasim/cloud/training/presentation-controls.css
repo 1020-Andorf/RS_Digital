@@ -9,3 +9,53 @@
 .presentation-btn:focus-visible,#presentationOpen:focus-visible{outline:2px solid #279e91;outline-offset:2px}
 .presentation-btn[disabled]{opacity:.5}.presentation-status{margin:0;padding:0 16px 15px;font-size:13px;color:#147755}.presentation-status[data-error="true"]{color:#a13442}
 .presentation-brief-tools{display:flex;justify-content:flex-end;gap:8px;padding:0 0 10px}.presentation-brief-tools button{font-size:13px}
+
+/* Phone cockpit: compact status, icon shortcuts and a reserved vertical toolbar. */
+@media(max-width:620px){
+ body main.remote{padding:6px 8px 18px!important;max-width:100%!important}
+ body main.remote .rh{padding:8px 10px!important;position:relative!important;border-radius:12px!important}
+ body main.remote .remote-top{display:flex!important;gap:5px!important;flex-wrap:wrap!important;align-items:center!important}
+ body main.remote .remote-top-status{order:0!important;display:flex!important;width:auto!important;flex:1 1 190px!important;gap:4px!important;justify-content:flex-start!important;margin:0!important}
+ body main.remote .remote-top-links{order:1!important;display:flex!important;width:auto!important;flex:0 0 auto!important;gap:4px!important;margin:0!important}
+ body main.remote .remote-top-links a,body main.remote .remote-top-links button,body main.remote #presentationOpen{flex:none!important;width:36px!important;min-width:36px!important;height:38px!important;min-height:38px!important;padding:0!important;font-size:0!important;border-radius:8px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+ body main.remote .remote-top-links [hidden]{display:none!important}
+ body main.remote .remote-top-links a::before{content:"‹";font-size:30px;line-height:1}
+ body main.remote .cloud-training-notes::before{content:"";width:20px;height:20px;background:currentColor;mask:var(--notes-icon) center/contain no-repeat;-webkit-mask:var(--notes-icon) center/contain no-repeat}
+ body main.remote #cloudReopenReview::before{content:"↻";font-size:21px}
+ body main.remote #presentationOpen::before{content:"";width:21px;height:21px;background:currentColor;mask:var(--tv-icon) center/contain no-repeat;-webkit-mask:var(--tv-icon) center/contain no-repeat}
+ body main.remote #conn,body main.remote .top-training-state{font-size:10px!important;padding:4px 7px 4px 19px!important;min-height:23px!important;white-space:nowrap!important}
+ body main.remote #cloudDeviceStatus{font-size:0!important;padding:4px 7px 4px 19px!important;min-height:23px!important;white-space:nowrap!important}
+ body main.remote #cloudDeviceStatus::after{content:attr(data-compact);font-size:10px!important}
+ body main.remote #cloudDeviceStatus:not([data-compact])::after{content:"Geräte …"}
+ body main.remote .remote-title-row{display:flex!important;align-items:center!important;gap:8px!important;margin-top:5px!important}
+ body main.remote .rh h1{font-size:15px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere;flex:1;min-width:0;margin:0!important}
+ body main.remote .clock{font-size:21px!important;position:static!important;flex:none!important}
+ body main.remote .remote-role-badge{font-size:10px!important;padding:3px 6px!important;margin-top:4px!important}
+ body main.remote>section{margin-right:47px!important}
+ body main.remote .remote-patient-controls{padding:6px!important;border-radius:12px!important}
+ body main.remote .remote-patient-controls .vitals{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ body main.remote .remote-patient-controls .vital-card,body main.remote .remote-patient-controls .ecg-vital-card{height:60px!important;min-height:60px!important;max-height:60px!important;border-radius:9px!important}
+ body main.remote .remote-patient-controls .vital-card[data-vital="hr"].vita-pox-off{height:52px!important;min-height:52px!important;max-height:52px!important;grid-column:span 2!important}
+ body main.remote .remote-patient-controls .vital-card .vital-head small,body main.remote .remote-patient-controls .ecg-vital-card .vital-head small,body main.remote .remote-patient-controls .vital-card[data-vital="hr"].vita-pox-off .vita-pulsoxy-toggle{font-size:12px!important;font-weight:650!important}
+ body main.remote .vital-display{font-size:23px!important}
+ body main.remote .remote-patient-controls .value-editor-bar{margin:6px 0!important;padding:6px!important;gap:6px!important}
+ body .extras-dock{right:7px!important;gap:5px!important;bottom:calc(12px + 48px + env(safe-area-inset-bottom,0px))!important}
+ body .extras-dock button.extras-fab,body #remoteAnamFab{width:42px!important;height:42px!important;min-height:42px!important;min-width:42px!important;border-width:2px!important}
+ body #remoteAnamFab{right:7px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;font-size:20px!important}
+ body .extras-fab-icon svg{width:20px;height:20px}
+ body .simulation-extras{right:56px!important;width:calc(100vw - 64px)!important}
+ body .extras-finding-dialog{max-height:calc(100dvh - 24px)!important;width:calc(100vw - 18px)!important}
+ body .extras-finding-dialog header{padding:9px 12px!important}
+ body .extras-finding-dialog h2{font-size:17px!important}
+ body .extras-finding-dialog .extras-result{padding:10px!important}
+}
+
+:root{--notes-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%225%22%20y%3D%224%22%20width%3D%2214%22%20height%3D%2217%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M9%204V2h6v2M9%2010h6m-6%204h6m-6%204h4%22%2F%3E%3C%2Fsvg%3E");--tv-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%2213%22%20rx%3D%222%22%2F%3E%3Cpath%20d%3D%22M8%2021h8m-4-4v4%22%2F%3E%3C%2Fsvg%3E")}
+@media(max-width:620px){
+ body #presentationOpen{font-size:0!important;min-width:40px!important;width:40px!important;flex:0 0 40px!important;height:40px!important;min-height:40px!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
+ body #presentationOpen::before{content:"";width:21px;height:21px;background:currentColor;mask:var(--tv-icon) center/contain no-repeat;-webkit-mask:var(--tv-icon) center/contain no-repeat}
+ body .workspace-room .cloud-device-status{font-size:0!important;flex:1 0 100%!important;padding:4px 8px!important}
+ body .workspace-room .cloud-device-status::after{content:attr(data-compact);font-size:12px}
+ body .workspace-room .cloud-device-status:not([data-compact])::after{content:"Geräte …"}
+ body .workspace-room #archiveToggle,body .workspace-room #cloudLogout{min-height:40px!important;padding:5px 8px!important}
+}

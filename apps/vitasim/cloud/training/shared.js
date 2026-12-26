@@ -22,9 +22,9 @@
  if(valid&&deviceStatus){
   let pendingStatus=false;
   async function refreshDeviceStatus(){if(pendingStatus)return;pendingStatus=true;try{
-   const d=await api("room-status");deviceStatus.textContent="Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · Monitor "+d.monitors+" · BLE-Connector "+d.ble;
+   const d=await api("room-status");deviceStatus.textContent="Steuerung "+(d.controller?1:0)+" · Beobachter "+d.observers+" · Monitor "+d.monitors+" · BLE-Connector "+d.ble;deviceStatus.dataset.compact="S "+(d.controller?1:0)+" · B "+d.observers+" · TV "+d.monitors+" · BLE "+d.ble;
    deviceStatus.title="Cloud-Verbindungen · "+new Date(d.checkedAt).toLocaleTimeString("de-AT");deviceStatus.dataset.connection="ok";
-  }catch{deviceStatus.textContent="Gerätestatus nicht verfügbar";deviceStatus.dataset.connection="lost";}finally{pendingStatus=false;}}
+  }catch{deviceStatus.textContent="Gerätestatus nicht verfügbar";deviceStatus.dataset.connection="lost";deviceStatus.dataset.compact="Geräte offline";}finally{pendingStatus=false;}}
   refreshDeviceStatus();setInterval(refreshDeviceStatus,10000);
  }
  window.VitaCloud={presence,access:()=>access,room,roomName:"OST Übungsraum",api,go,home,authorize,editorAllowed};

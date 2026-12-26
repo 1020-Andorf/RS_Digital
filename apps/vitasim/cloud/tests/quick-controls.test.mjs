@@ -89,3 +89,21 @@ test("Übungsabend-Kachel ist eine eigene Ansicht; Archiv bleibt Kopfaktion",asy
  node("scenarioTab").onclick();assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
  await node("archiveToggle").onclick();assert.equal(node("archivePanel").hidden,true);
 });
+
+test("Raummonitor: Kopplung ohne Moduswahl und automatisches Debriefing",async()=>{
+ const root=new Element("body"),top=new Element("button"),review=new Element(),overlay=new Element(),sent=[];
+ review.hidden=true;overlay.hidden=true;
+ const items={presentationOpen:top,debriefBackdrop:review,debriefVitalsOverlay:overlay};
+ let changed;
+ const remote={room:"3",snapshot:()=>({runId:"run"}),presentationApi:async(path,b)=>{sent.push([path,b]);return path==="presentation-pair"?{code:"0123",until:Date.now()+60000}:{ok:true};}};
+ const ctx=createContext({window:{VitaRemoteCloud:remote},document:{body:root,createElement:t=>new Element(t),getElementById:id=>items[id]||null,querySelector:()=>review.hidden?null:new Element()},location:{origin:"https://test.example"},MutationObserver:class{constructor(f){changed=f;}observe(){}}});
+ runInContext(source("presentation-controls.js"),ctx);
+ top.onclick();const dialog=root.querySelector("dialog");
+ await byText(dialog,"button","Kopplungscode erstellen").onclick();
+ assert.match(dialog.textContent,/0123/);assert.doesNotMatch(dialog.textContent,/Schwarzer Bildschirm|Anzeige steuern/);
+ review.hidden=false;ctx.window.VitaPresentation.syncQuestion(2);await flush();
+ assert.equal(sent.at(-1)[1].mode,"question");assert.equal(sent.at(-1)[1].index,2);
+ overlay.hidden=false;changed();await flush();assert.equal(sent.at(-1)[1].mode,"history");
+ overlay.hidden=true;changed();await flush();assert.equal(sent.at(-1)[1].mode,"question");
+ review.hidden=true;changed();await flush();assert.equal(sent.at(-1)[1].mode,"auto");
+});

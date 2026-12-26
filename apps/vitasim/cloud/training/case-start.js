@@ -63,13 +63,6 @@ function renderCaseStartPreview(saved=null){
  if(caseStartStep===3&&caseStartImageIndex>=0)caseStartViewedImages.add(caseStartImageIndex);
  const progress=`<div class="case-start-steps" data-count="${headings.length}">${headings.map((name,i)=>`<span ${i===caseStartStep?'aria-current="step"':""}>${i+1} · ${name}</span>`).join("")}</div>`;
  caseStartBody.innerHTML=progress+caseStartSetup(p)+(caseStartStep===1?caseStartInstructor(p):caseStartStep===2?caseStartTerminal():caseStartStep===3?caseStartGallery(p):"");
- if(caseStartStep>=2&&window.VitaPresentation){
-  const tools=document.createElement("div");tools.className="presentation-brief-tools";
-  const b=document.createElement("button");b.type="button";b.className="presentation-btn";b.textContent="Am Monitor anzeigen";
-  b.onclick=async()=>{b.disabled=true;try{await window.VitaPresentation.send(caseStartStep===2?"dispatch":"intro-image",{caseId:caseStartCurrent,name:caseStartImages()[caseStartImageIndex]});startStatus.textContent="Am Monitor angezeigt.";}catch(e){startStatus.textContent=e.message;}finally{b.disabled=false;}};
-  const hide=document.createElement("button");hide.type="button";hide.className="presentation-btn";hide.textContent="Ausblenden";hide.onclick=()=>window.VitaPresentation.reset();
-  tools.append(b,hide);caseStartBody.insertBefore(tools,caseStartBody.children[1]);
- }
  restoreCaseStartForm(saved);
  document.getElementById("caseStartVariant").onchange=()=>{caseStartImageIndex=-1;caseStartViewedImages=new Set();renderCaseStartPreview(captureCaseStartForm());};
  // The case name may reveal a diagnosis; do not show it during the shared briefing.

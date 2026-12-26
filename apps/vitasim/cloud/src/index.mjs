@@ -26,7 +26,7 @@ export default {
     if(action==="login"&&req.method==="POST"){
       let b;try{b=await parse(req);}catch{return err("Ungültige Anfrage",400);}
       if(b?.role==="monitor"&&typeof b.pairCode==="string"){
-        if(!/^\d{8}$/.test(b.pairCode))return err("Kopplungscode ungültig",401);
+        if(!/^\d{4}$/.test(b.pairCode))return err("Kopplungscode ungültig",401);
         const stub=env.ROOMS.get(env.ROOMS.idFromName("room-"+room));
         const r=await stub.fetch(new Request("https://room.internal/presentation-redeem",{method:"POST",headers:{"X-VS-Role":"monitor","X-VS-Expiry":String(Date.now()+60000)},body:JSON.stringify({code:b.pairCode})}));
         if(!r.ok)return r;
@@ -169,7 +169,7 @@ export class TrainingRoom {
       let reserved=await this.stored();
       if(path==="/presentation-redeem"&&role==="monitor"&&req.method==="POST"){
         const b=await parse(req),pair=await this.ctx.storage.get("presentation-pair");
-        if(!pair||pair.until<=Date.now()||pair.attempts>=8)return err("Kopplungscode abgelaufen. Neuen Code erstellen.",401);
+        if(!pair||pair.until<=Date.now()||pair.attempts>=3)return err("Kopplungscode abgelaufen. Neuen Code erstellen.",401);
         if(b.code!==pair.code){pair.attempts++;await this.ctx.storage.put("presentation-pair",pair);return err("Kopplungscode falsch",401);}
         await this.ctx.storage.delete(["presentation-pair"]);return json({ok:true});
       }
@@ -277,7 +277,7 @@ export class TrainingRoom {
       const settled=await this.settle(state);
       state=settled;
       if(path==="/presentation-pair"&&role==="control"&&req.method==="POST"){
-        const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%100000000).padStart(8,"0"),until=Date.now()+5*60000;
+        const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,"0"),until=Date.now()+3*60000;
         await this.ctx.storage.put("presentation-pair",{code,until,attempts:0});return json({code,until});
       }
       if(path==="/presentation"&&role==="control"&&req.method==="POST"){

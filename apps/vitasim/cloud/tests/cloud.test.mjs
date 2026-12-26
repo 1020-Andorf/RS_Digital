@@ -365,7 +365,7 @@ test("Smart-TV: Einmalcode, Raumgrenze, Bildschirmfreigabe und Gerätezahl",asyn
  const post=(path,token,body,room="3")=>req(room,path,{method:"POST",token,body});
  assert.equal((await post("presence",owner,{})).status,200);
  const pair=await (await post("presentation-pair",owner,{})).json();
- assert.match(pair.code,/^\d{8}$/);
+ assert.match(pair.code,/^\d{4}$/);
  assert.equal((await post("presentation-pair",observer,{})).status,403);
  assert.equal((await post("login",null,{role:"monitor",pairCode:pair.code},"2")).status,401);
  const login=await post("login",null,{role:"monitor",pairCode:pair.code});
@@ -385,6 +385,10 @@ test("Smart-TV: Einmalcode, Raumgrenze, Bildschirmfreigabe und Gerätezahl",asyn
  assert.equal((await post("presentation",owner,{mode:"auto"})).status,200);
  display=await (await req("3","presentation",{token:tv})).json();
  assert.ok(["vitals","standby"].includes(display.mode));
+ const guarded=await (await post("presentation-pair",owner,{})).json();
+ const wrong=guarded.code==="0000"?"0001":"0000";
+ for(let i=0;i<3;i++)assert.equal((await post("login",null,{role:"monitor",pairCode:wrong})).status,401);
+ assert.equal((await post("login",null,{role:"monitor",pairCode:guarded.code})).status,401);
  const expired=await (await post("presentation-pair",owner,{})).json();
  const instance=instances.get("room-3"),stored=await instance.ctx.storage.get("presentation-pair");
  await instance.ctx.storage.put("presentation-pair",{...stored,until:Date.now()-1});
@@ -394,6 +398,7 @@ test("Smart-TV: Einmalcode, Raumgrenze, Bildschirmfreigabe und Gerätezahl",asyn
 test("Smart-TV: sichere Projektionsdaten, Bilder, Debriefing und Neustart",async()=>{
  const {makeDisplay,publicDisplay,QUESTIONS}=await import("../src/presentation.mjs");
  const now=Date.now(),s=initial(now),record={id:"test",revision:1,preset:{dispatch:{keyword:"Fiktive Meldung",instructorText:"Lösung"},instructorText:"Lösung",introImages:["one.png","med.png"],findings:[{image:"med.png"}]},images:[{name:"one.png",data:"data:image/png;base64,AAAA"},{name:"med.png",data:"data:image/png;base64,BBBB"}]};
+ assert.equal(publicDisplay(s,null,now).mode,"standby");
  const dispatch=await makeDisplay(s,{mode:"dispatch"},record,now);
  assert.deepEqual(publicDisplay(s,dispatch,now).content.fields,[["keyword","Fiktive Meldung"]]);
  assert.doesNotMatch(JSON.stringify(publicDisplay(s,dispatch,now)),/Lösung|caseId|notes/);
@@ -405,6 +410,7 @@ test("Smart-TV: sichere Projektionsdaten, Bilder, Debriefing und Neustart",async
  assert.equal(publicDisplay(live,picture,now).mode,"vitals");
  const vitals=publicDisplay(live,null,now);assert.equal(vitals.values.hr,82);assert.equal(vitals.values.spo2,null);
  const stopped=step(live,"stop",{},now+2000);
+ assert.equal(publicDisplay(stopped,null,now).mode,"standby");
  const review=await makeDisplay(stopped,{mode:"question",index:3},null,now);
  assert.equal(publicDisplay(stopped,review,now).content.text,QUESTIONS[3]);
  assert.equal(publicDisplay(initial(now),review,now).mode,"standby");

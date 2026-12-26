@@ -33,7 +33,7 @@ const findingFab=fab("Befunde und Fallbilder",'<svg viewBox="0 0 24 24" fill="no
 body.id="simulationExtrasBody";const quickStop=button("■",()=>{stop();status("Sound gestoppt.");},"extras-stop extras-fab");quickStop.setAttribute("aria-label","Sound stoppen");quickStop.title="Sound stoppen";quickStop.hidden=true;dock.append(quickStop);
 document.getElementById("remoteAnamFab")?.addEventListener("click",()=>{if(mode)openMode("");});
 document.addEventListener?.("keydown",e=>{if(e.key==="Escape"&&mode&&!resultDialog.open)openMode("");});
-const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");const resultFoot=node("footer");resultFoot.append(button("Am Monitor anzeigen",async()=>{try{if(revealed!==null)await window.VitaPresentation.send("finding",{index:revealed});else if(shownImage)await window.VitaPresentation.send("training-image",{name:shownImage});}catch(e){alert(e.message);}},"extras-primary"),button("Monitor ausblenden",()=>window.VitaPresentation.reset(),"extras-primary"));resultFoot.append(button("Befund schließen",()=>resultDialog.close(),"extras-primary"));resultDialog.append(resultHead,resultContent,resultFoot);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;shownImage=null;});
+const resultDialog=node("dialog",undefined,"extras-finding-dialog");resultDialog.setAttribute("aria-labelledby","extrasFindingTitle");const resultHead=node("header"),resultTitle=node("h2");resultTitle.id="extrasFindingTitle";const closeResult=button("×",()=>resultDialog.close(),"extras-close");closeResult.setAttribute("aria-label","Befund schließen");resultHead.append(resultTitle,closeResult);const resultContent=node("div",undefined,"extras-result");resultDialog.append(resultHead,resultContent);document.body.append(resultDialog);resultDialog.addEventListener("close",()=>{revealed=null;shownImage=null;window.VitaPresentation?.reset();});
 let volumeValue=null,dispatchList=null,etaOpen=false;
 function syncState(){const next=remote.snapshot();if(next&&next.runId===runId)s=next;}
 function stop(){playEpoch++;player.pause();player.removeAttribute("src");playing="";updateToolbar();if(mode==="dispatch")updateSoundTiles();}
@@ -104,6 +104,7 @@ function showFinding(i){
  if(f.text)resultContent.append(node("p",f.text));
  if(f.image)resultContent.append(findingImage(f.image,f.title));
  if(!resultDialog.open)resultDialog.showModal();
+ window.VitaPresentation?.send("finding",{index:i}).catch(()=>{});
 }
 function trainingImageNames(){
  const p=s?.caseDefinition;if(!p)return [];
@@ -114,6 +115,7 @@ function showTrainingImage(name){
  if(!trainingImageNames().includes(name))return;
  revealed=null;shownImage=name;const title=s.caseDefinition.imageTitles?.[name]||name;
  resultTitle.textContent=title;resultContent.replaceChildren(findingImage(name,title));if(!resultDialog.open)resultDialog.showModal();
+ window.VitaPresentation?.send("training-image",{name}).catch(()=>{});
 }
 function renderFindings(){
  const list=s.caseDefinition.findings||[],pictures=trainingImageNames();if(!list.length&&!pictures.length){body.append(node("p","Keine interaktiven Befunde oder Trainingsbilder im Falleditor hinterlegt.","extras-empty"));return;}

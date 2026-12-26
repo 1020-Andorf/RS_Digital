@@ -1,6 +1,6 @@
 (function(){
 "use strict";
-var el=function(id){return document.getElementById(id);},room=null,epoch=0,timer=null,lastOK=0,currentKey="",lastMedia=null,missed=false;
+var el=function(id){return document.getElementById(id);},room=null,epoch=0,timer=null,lastOK=0,currentKey="",lastMedia=null,missed=false,lastData=null;
 var names={1:"RS Prüfung – Intern",2:"RS Prüfung – Trauma",3:"OST Übungsraum"};
 var fields=[["hr","HF","/min",0,200],["spo2","SpO₂","%",0,100],["rr","AF","/min",0,60],["systolic","RR syst.","mmHg",0,220],["diastolic","RR diast.","mmHg",0,150],["temp","Temperatur","°C",20,45],["etco2","EtCO₂","mmHg",0,100],["glucose","Blutzucker","mg/dl",0,400]];
 function api(path,body,r){var request=fetch("/api/room/"+(r||room)+"/"+path,{method:body===undefined?"GET":"POST",credentials:"same-origin",cache:"no-store",headers:body===undefined?{}:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)}).then(function(res){return res.json().then(function(b){if(!res.ok){var e=new Error(b.error||"HTTP "+res.status);e.status=res.status;throw e;}return b;});});return Promise.race([request,new Promise(function(_,reject){setTimeout(function(){reject(new Error("Zeitüberschreitung"));},6000);})]);}
@@ -9,11 +9,31 @@ function clear(){el("display").textContent="";document.body.classList.remove("bl
 function status(t){el("status").textContent=t;}
 function time(ms){var n=Math.floor((ms||0)/1000);return Math.floor(n/60)+":"+("0"+n%60).slice(-2);}
 function number(v,k){return typeof v!=="number"||!isFinite(v)?"—":String(k==="temp"?Math.round(v*10)/10:k==="etco2"?Math.round(v*7.50062):Math.round(v));}
-function standby(t){clear();el("display").appendChild(node("div",names[room]||"","sub"));el("display").appendChild(node("h2",t));}
+var colors=["#7ce5aa","#69cfff","#e8cb77","#f1a4a4","#f1a4a4","#d7b3ff","#79dfcf","#f5ba79"];
+function standby(t){clear();var box=node("div",undefined,"center-box");box.appendChild(node("div",names[room]||"","sub"));box.appendChild(node("h2",t));el("display").appendChild(box);}
+function heading(host,title,detail){var h=node("div",title,"display-heading");h.appendChild(node("span",detail||""));host.appendChild(h);}
+function tiles(host,callback){var area=node("div",undefined,"tile-area"),table=node("table",undefined,"tile-table"),body=node("tbody"),cols=window.innerWidth>=window.innerHeight?4:2;
+ for(var i=0;i<fields.length;i+=cols){var row=node("tr");row.style.height=(100/(fields.length/cols))+"%";for(var j=i;j<Math.min(i+cols,fields.length);j++){var cell=node("td");callback(cell,fields[j],j);row.appendChild(cell);}body.appendChild(row);}table.appendChild(body);area.appendChild(table);host.appendChild(area);}
+function chart(cv,f,index,c,range){
+ var rect=cv.getBoundingClientRect(),w=Math.floor(rect.width),h=Math.floor(rect.height);if(w<30||h<30)return;
+ var scale=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(w*scale);cv.height=Math.round(h*scale);
+ var ctx=cv.getContext("2d");if(!ctx)return;ctx.scale(scale,scale);
+ var rows=c.rows||[],nums=rows.map(function(r){return typeof r.values[f[0]]==="number"?Number(number(r.values[f[0]],f[0])):null;}),present=nums.filter(function(n){return n!==null&&isFinite(n);});
+ var min=present.length?Math.min.apply(null,present):f[3],max=present.length?Math.max.apply(null,present):f[4],pad=Math.max((max-min)*.15,(f[4]-f[3])*.05),step=Math.pow(10,Math.floor(Math.log(Math.max(pad,0.1))/Math.LN10)),low=Math.floor((min-pad)/step)*step,high=Math.ceil((max+pad)/step)*step;
+ if(f[0]!=="temp")low=Math.max(0,low);if(high<=low)high=low+1;
+ range.textContent=present.length?String(min)+(min===max?"":" – "+max):"Keine Daten";
+ var font=Math.max(10,Math.min(17,Math.floor(w/19))),left=font*3.1,right=w-8,top=font,bottom=h-font*1.6;
+ ctx.font=font+"px Arial";ctx.textBaseline="middle";ctx.lineWidth=1;
+ for(var n=0;n<3;n++){var y=top+(bottom-top)*n/2;ctx.strokeStyle="#365266";ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();ctx.fillStyle="#a9bfcc";ctx.fillText(String(Math.round((high-(high-low)*n/2)*10)/10),2,y);}
+ ctx.fillStyle="#a9bfcc";ctx.fillText("0:00",left,h-font/2);ctx.textAlign="right";ctx.fillText(time(c.duration),right,h-font/2);
+ ctx.strokeStyle=colors[index];ctx.fillStyle=colors[index];ctx.lineWidth=2.5;ctx.beginPath();var prev=false,lastX,lastY;
+ rows.forEach(function(r,i){var v=nums[i];if(v===null||!isFinite(v)){prev=false;return;}var x=left+(right-left)*Math.min(1,r.t/Math.max(1,c.duration)),y=top+(bottom-top)*(high-v)/(high-low);if(prev)ctx.lineTo(x,y);else ctx.moveTo(x,y);prev=true;lastX=x;lastY=y;});ctx.stroke();if(lastX!==undefined){ctx.beginPath();ctx.arc(lastX,lastY,3,0,Math.PI*2);ctx.fill();}
+}
+function fitText(box,max){var size=max;box.style.fontSize=size+"px";while(box.scrollHeight>box.clientHeight&&size>12){size-=2;box.style.fontSize=size+"px";}}
 function render(d){
- var key=d.mode+":"+d.id,host=el("display"),c=d.content||{};
+ lastData=d;var key=d.mode+":"+d.id,host=el("display"),c=d.content||{};
  if(d.mode==="vitals"){
-  if(currentKey!==key){clear();host.appendChild(node("div","","sub"));host.firstChild.id="elapsed";var grid=node("div",undefined,"vital-grid");fields.forEach(function(f){var card=node("div",undefined,"vital");card.appendChild(node("small",f[1]+" · "+f[2]));var v=node("b","—");v.id="v-"+f[0];card.appendChild(v);grid.appendChild(card);});host.appendChild(grid);}
+  if(currentKey!==key){clear();heading(host,"Live-Vitalwerte","");host.firstChild.lastChild.id="elapsed";tiles(host,function(cell,f,i){var card=node("div",undefined,"vital"),v=node("b","—");card.appendChild(node("small",f[1]));v.id="v-"+f[0];v.style.color=colors[i];card.appendChild(v);card.appendChild(node("small",f[2],"unit"));cell.appendChild(card);});}
   el("elapsed").textContent=(d.phase==="paused"?"Pausiert · ":"Simulation · ")+time(d.elapsedMs);
   fields.forEach(function(f){el("v-"+f[0]).textContent=number((d.values||{})[f[0]],f[0]);});currentKey=key;return;
  }
@@ -21,12 +41,16 @@ function render(d){
  currentKey=key;lastMedia=null;clear();
  if(d.mode==="black"){document.body.classList.add("black");return;}
  if(d.mode==="standby"){standby("Bereit für das nächste Training");return;}
- if(d.mode==="question"){host.appendChild(node("div","Debriefing · Frage "+(c.index+1)+" von "+c.total,"sub"));host.appendChild(node("div",c.text,"question"));return;}
- if(d.mode==="history"){host.appendChild(node("h2","Vitalverlauf"));host.appendChild(node("div","Trainingsdauer "+time(c.duration)+(c.truncated?" · Aufzeichnung unvollständig":""),"sub"));var g=node("div",undefined,"history");fields.forEach(function(f){var card=node("div",undefined,"graph");card.appendChild(node("b",f[1]+" · "+f[2]));var cv=node("canvas");cv.width=480;cv.height=180;card.appendChild(cv);g.appendChild(card);var ctx=cv.getContext("2d");if(!ctx)return;var points=(c.rows||[]).filter(function(r){return typeof r.values[f[0]]==="number";});var nums=points.map(function(r){return Number(number(r.values[f[0]],f[0]));});var low=Math.min.apply(null,[f[3]].concat(nums)),high=Math.max.apply(null,[f[4]].concat(nums));ctx.strokeStyle="#365266";ctx.lineWidth=1;for(var n=0;n<4;n++){var y=10+n*47;ctx.beginPath();ctx.moveTo(42,y);ctx.lineTo(470,y);ctx.stroke();ctx.fillStyle="#a9bfcc";ctx.font="15px Arial";ctx.fillText(String(Math.round(high-(high-low)*n/3)),2,y+5);}ctx.strokeStyle="#6ce2ca";ctx.lineWidth=4;ctx.beginPath();points.forEach(function(r,i){var x=42+428*r.t/Math.max(1,c.duration),y=10+141*(high-nums[i])/Math.max(1,high-low);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});ctx.stroke();ctx.fillText("0:00",42,175);ctx.fillText(time(c.duration),420,175);});host.appendChild(g);return;}
- if(d.mode==="dispatch"&&(c.fields||[]).length){var box=node("div",undefined,"dispatch"),dl=node("dl"),labels={keyword:"Einsatzstichwort",location:"Einsatzort",patient:"Patienteninformation",details:"Meldung",unit:"Einsatzmittel"};box.appendChild(node("h2","Einsatzmeldung"));c.fields.forEach(function(f){var line=node("div");line.appendChild(node("dt",labels[f[0]]||f[0]));line.appendChild(node("dd",f[1]));dl.appendChild(line);});box.appendChild(dl);host.appendChild(box);}
- else if(!d.media||d.mode==="finding"){host.appendChild(node("h2",c.title||"Befund"));if(c.text)host.appendChild(node("p",c.text));(c.medications||[]).forEach(function(m){host.appendChild(node("p",[m.name,m.strength,m.schedule].filter(Boolean).join(" · ")));});}
- if(d.media){var id=d.id;lastMedia=id;api("presentation-media?id="+encodeURIComponent(id)).then(function(b){if(lastMedia!==id||currentKey!==key||!room)return;var img=node("img",undefined,"picture");img.alt=c.title||"Fallbild";img.src=b.data;host.appendChild(img);}).catch(function(){if(currentKey===key){host.appendChild(node("p","Bild konnte nicht geladen werden."));currentKey="";}});}
+ if(d.mode==="question"){var box=node("div",undefined,"center-box");box.appendChild(node("div","Debriefing · Frage "+(c.index+1)+" von "+c.total,"sub"));box.appendChild(node("div",c.text,"question"));host.appendChild(box);return;}
+ if(d.mode==="history"){heading(host,"Vitalverlauf","Dauer "+time(c.duration)+(c.truncated?" · Aufzeichnung unvollständig":""));var graphs=[];tiles(host,function(cell,f,i){var card=node("div",undefined,"graph"),range=node("span","","range"),cv=node("canvas");card.appendChild(node("b",f[1]+" · "+f[2]));card.appendChild(range);card.appendChild(cv);cell.appendChild(card);graphs.push([cv,f,i,c,range]);});graphs.forEach(function(args){chart.apply(null,args);});return;}
+ var layout=node("div",undefined,"media-layout"),body=node("div",undefined,"media-text"),content=node("div");
+ if(d.mode==="dispatch"&&(c.fields||[]).length){var dl=node("dl"),labels={keyword:"Einsatzstichwort",location:"Einsatzort",patient:"Patienteninformation",details:"Meldung",unit:"Einsatzmittel"};body.className+=" dispatch";content.appendChild(node("h2","Einsatzmeldung"));c.fields.forEach(function(f){dl.appendChild(node("dt",labels[f[0]]||f[0]));dl.appendChild(node("dd",f[1]));});content.appendChild(dl);}
+ else if(!d.media||d.mode==="finding"){content.appendChild(node("h2",c.title||"Befund"));if(c.text)content.appendChild(node("p",c.text));(c.medications||[]).forEach(function(m){content.appendChild(node("p",[m.name,m.strength,m.schedule].filter(Boolean).join(" · ")));});}
+ body.appendChild(content);layout.appendChild(body);
+ if(d.media){layout.className+=" has-picture"+(!content.childNodes.length?" image-only":content.childNodes.length===1?" title-only":"");var imageBox=node("div",undefined,"media-img");layout.appendChild(imageBox);var id=d.id;lastMedia=id;api("presentation-media?id="+encodeURIComponent(id)).then(function(b){if(lastMedia!==id||currentKey!==key||!room)return;var img=node("img",undefined,"picture");img.alt=c.title||"Fallbild";img.src=b.data;imageBox.appendChild(img);}).catch(function(){if(currentKey===key){imageBox.appendChild(node("p","Bild konnte nicht geladen werden."));currentKey="";}});}
+ host.appendChild(layout);fitText(body,Math.max(18,Math.min(38,Math.round(window.innerWidth*.026))));
 }
+var resizeTimer;window.addEventListener("resize",function(){clearTimeout(resizeTimer);resizeTimer=setTimeout(function(){if(room&&lastData&&!missed){currentKey="";render(lastData);}},120);});
 function unpair(message){epoch++;clearTimeout(timer);room=null;currentKey="";lastMedia=null;clear();el("pairing").hidden=false;el("display").hidden=true;el("disconnect").hidden=true;el("error").textContent=message||"";status("");try{sessionStorage.removeItem("vs-tv-room");}catch(e){}}
 function poll(){var e=epoch,r=room;if(!r)return;api("presentation",undefined,r).then(function(d){if(e!==epoch)return;lastOK=Date.now();missed=false;status(names[r]+" · Verbunden");render(d);}).catch(function(err){if(e!==epoch)return;if(err.status===401||err.status===403){unpair("Sitzung abgelaufen. Bitte erneut koppeln.");return;}status("Verbindung unterbrochen");if(!missed){missed=true;currentKey="";lastMedia=null;standby("Verbindung wird wiederhergestellt …");}}).then(function(){if(e===epoch)timer=setTimeout(poll,1200);});}
 function start(r){epoch++;room=r;currentKey="";lastOK=Date.now();missed=false;el("pairing").hidden=true;el("display").hidden=false;el("disconnect").hidden=false;standby("Verbindung wird hergestellt …");try{sessionStorage.setItem("vs-tv-room",r);}catch(e){}poll();}

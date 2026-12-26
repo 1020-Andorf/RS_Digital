@@ -193,7 +193,7 @@ body.cloud-connection-lost .remote-patient-controls{opacity:.57}
 remote=remote.replace('id="presetSelect" aria-label="Fall auswählen" hidden','id="presetSelect" aria-label="Fall auswählen"');
 remote=remote.replace(/<a class="cockpit-link" href="\/" onclick="return navigateRemoteAway\(event,'\/'\)">[\s\S]*?<\/a>/,'<button class="cockpit-link" type="button" id="cloudReopenReview" hidden>Debriefing öffnen</button>').replace('<span>Zurück</span>','<span>Fallbibliothek</span>');
 remote=remote.replace('Vorschau am Monitor','Fallvorschau').replace('Die Fallvorschau ist hier bereits integriert. Die Monitorvorschau ist optional; „Fall starten“ startet Timer und Aufzeichnung direkt.','Fall starten aktiviert die Steuerung und Dokumentation.');
-remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
+remote=remote.replace('<span>Fallbibliothek</span></a>',`<span>Fallbibliothek</span></a><button class="cockpit-link cloud-training-notes" title="Notizansicht" aria-label="Notizansicht" type="button" onclick="VitaRemoteCloud.goNotes()">Notizansicht</button>`);
 writeFileSync(join(out,"remote.html"),remote);
 let page=readText(join(source,"js/pages/remote.js")).replaceAll("VitaSim Fernbedienung","Szenarientrainings");
 function change(old,next){if(!page.includes(old))throw Error("Original-Fernbedienung geändert: "+old.slice(0,70));page=page.replace(old,next);}
