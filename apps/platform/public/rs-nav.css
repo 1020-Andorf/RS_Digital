@@ -47,3 +47,10 @@ body[data-rs-portal] .rs-platform-nav,body.vita-entry .rs-platform-nav,body[data
  .rs-platform-nav .rs-nav-links a[href="/verwaltung/"]{--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202l9%204v6c0%205-5%208-9%2010-4-2-9-5-9-10V6z%22%2F%3E%3Cpath%20d%3D%22m8%2012%203%203%205-6%22%2F%3E%3C%2Fsvg%3E")}
  .rs-platform-nav .rs-nav-account a{--nav-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%228%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M4%2021v-2a6%206%200%200%201%206-6h4a6%206%200%200%201%206%206v2%22%2F%3E%3C%2Fsvg%3E")}
 }
+
+/* Consistent, lightweight navigation arrow across modules. */
+.rs-back-icon{display:inline-block;width:20px;height:20px;vertical-align:middle;flex:0 0 20px}
+body .ost-anat-back .rs-back-icon{margin-right:4px}
+body #back .rs-back-icon,body #archiveBack .rs-back-icon{margin-right:5px}
+body #backToLibrary{display:inline-flex!important;align-items:center!important;justify-content:center!important;box-shadow:0 1px 3px #1539550a}
+body #backToLibrary:hover{background:#e3eff4!important;border-color:#9bb8c8!important}

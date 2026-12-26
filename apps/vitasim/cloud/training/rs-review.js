@@ -107,9 +107,18 @@ function openAlgorithm(){
  guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn" id="rsSave">Zwischenspeichern</button><button class="debrief-btn primary" id="rsFinish">Bewertung abschließen</button>';
  guidedEl("rsSave").onclick=()=>save();guidedEl("rsFinish").onclick=async()=>{if(!guidedRsCanFinish())return;if(await save())guidedShowFinish();};
 }
+function practiceMeasurePanel(show){
+ const aside=guidedEl("practiceMeasures"),out=guidedEl("practiceMeasuresBody");if(!aside||!out)return;
+ const archive=show?VitaRemoteCloud.review():null;
+ const allowed=show&&archive&&!VitaRemoteCloud.examLinked&&!/Prüfung/i.test(String(archive.trainingMeta?.purpose||""));
+ aside.hidden=!allowed;aside.parentElement?.classList.toggle("practice-review-layout",!!allowed);
+ if(!allowed){out.textContent="";return;}
+ const rows=VitaReviewModel.practiceMeasures(archive);
+ out.innerHTML=rows.length?rows.map(r=>`<article class="practice-measure-row"><time>${esc(r.time)}</time><div><b>${esc(r.label)}</b>${r.details?'<span>'+esc(r.details)+'</span>':""}${r.roles?'<small>'+esc(r.roles)+'</small>':""}${r.comment?'<p>'+esc(r.comment)+'</p>':""}</div></article>`).join(""):'<p class="practice-measures-empty">Keine Maßnahmen dokumentiert.</p>';
+}
 guidedToggle=function(on){
  const title=guidedEl("debriefTitle");if(title){title.innerHTML="";title.textContent="Debriefing";}
- active=false;algorithmActive=false;trainingActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
+ practiceMeasurePanel(false);active=false;algorithmActive=false;trainingActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
  if(!on)return originalToggle(on);
  if(guidedIsAlgorithmCase()&&isRsExam())return openAlgorithm();
  if(!isRsExam()){
@@ -119,6 +128,7 @@ guidedToggle=function(on){
   showPanel("Geführte Abschlussrunde");guidedEl("guidedRsRoleSwitch").innerHTML="";
   status().textContent="";
   trainingRoundRender();
+  practiceMeasurePanel(true);
   return;
  }
  active=true;changed=new Set();diagnosisDirty=false;diagnosis={level:debriefData.session.guided?.diagnosisLevel||"unrated",comment:debriefData.session.guided?.diagnosisComment||""};

@@ -71,3 +71,23 @@ body #debriefBackdrop #guidedAssessmentPanel{grid-row:1!important;margin:0!impor
 body #debriefBackdrop #guidedFixedNav{display:flex!important;justify-content:space-between!important;gap:8px;flex-wrap:wrap}
 body #debriefBackdrop .vita-training-round{min-height:clamp(170px,25vh,300px)!important;display:flex!important;justify-content:center;flex-direction:column;padding:clamp(20px,3vw,42px)!important}
 body #debriefBackdrop .debrief-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+
+/* Training-only measures alongside the guided discussion, observations below. */
+#debriefBackdrop #practiceMeasures[hidden]{display:none!important}
+body #debriefBackdrop .debrief-content.practice-review-layout{display:grid!important;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr)!important;grid-auto-columns:minmax(0,1fr)!important;align-items:start;gap:14px!important}
+body #debriefBackdrop .practice-review-layout #guidedAssessmentPanel{grid-column:1!important;grid-row:1!important;min-width:0!important}
+#debriefBackdrop #practiceMeasures{grid-column:2;grid-row:1;border:1px solid #c9dce6;border-radius:12px;background:white;min-width:0;padding:14px;max-height:calc(100vh - 180px);max-height:calc(100dvh - 180px);overflow:auto}
+#practiceMeasures h3{margin:0 0 8px;color:#163955;font-size:16px;padding-bottom:8px;border-bottom:1px solid #dce7ed}
+.practice-measure-row{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;padding:8px 0;border-bottom:1px solid #e1eaef;font-size:13px;color:#153a51}
+.practice-measure-row:last-child{border-bottom:0}
+.practice-measure-row time{color:#527184;font-size:12px;font-variant-numeric:tabular-nums;padding-top:2px}
+.practice-measure-row>div{display:grid;gap:3px;overflow-wrap:anywhere;min-width:0}
+.practice-measure-row span,.practice-measure-row small{color:#506c7c;line-height:1.35}
+.practice-measure-row p{margin:0;white-space:pre-wrap;line-height:1.4;color:#506c7c}
+.practice-measures-empty{margin:9px 0;color:#526b79;font-size:13px}
+#debriefBackdrop .practice-review-layout #trainerAssessmentNotes{grid-column:1/-1!important;grid-row:2!important}
+@media(max-width:850px){
+ body #debriefBackdrop .debrief-content.practice-review-layout{grid-template-columns:minmax(0,1fr)!important}
+ #debriefBackdrop #practiceMeasures{grid-column:1;grid-row:2;max-height:none;overflow:visible}
+ #debriefBackdrop .practice-review-layout #trainerAssessmentNotes{grid-row:3!important}
+}

@@ -43,3 +43,14 @@ test("Gemeinsame Bewertung speichert beide Rollen atomar und verhindert ungülti
  assert.equal(a.reviewRevision,1);assert.equal(a.roleAssessments.PO[id].points,PO.points);assert.equal(a.roleAssessments.GO[id].points,GO.points);
  assert.throws(()=>updateArchive(a,{revision:0,type:"criticalPair",id,patches:{PO,GO}}),/inzwischen geändert/);
 });
+
+test("Übungsdebriefing: dokumentierte Maßnahmen in zeitlicher Reihenfolge, Prüfungen unverändert",()=>{
+ const ctx={};ctx.window=ctx;createContext(ctx);
+ runInContext(readFileSync(new URL("../training/review-model.js",import.meta.url),"utf8"),ctx);
+ const archive={trainingMeta:{purpose:"Freies Üben"},documentation:[{type:"measure",elapsedMs:65000,label:"Testmaßnahme",details:["Option 1"],roles:["PO"],comment:"Kommentar"},{type:"note",elapsedMs:10,label:"Keine Maßnahme"},{type:"measure",elapsedMs:6000,label:"Erste Maßnahme"}]};
+ const rows=JSON.parse(JSON.stringify(ctx.VitaReviewModel.practiceMeasures(archive)));
+ assert.deepEqual(rows.map(x=>[x.time,x.label]),[["00:06","Erste Maßnahme"],["01:05","Testmaßnahme"]]);
+ assert.equal(rows[1].details,"Option 1");assert.equal(rows[1].roles,"PO");assert.equal(rows[1].comment,"Kommentar");
+ assert.equal(ctx.VitaReviewModel.practiceMeasures({...archive,trainingMeta:{purpose:"RS-Prüfung"}}).length,0);
+ assert.equal(ctx.VitaReviewModel.practiceMeasures({...archive,examId:"exam"}).length,0);
+});

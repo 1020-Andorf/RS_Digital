@@ -21,13 +21,13 @@ test("Übungsabend-Dialog: Programmpunkt, Fallvorbereitung, Abbrechen und Rückk
  const root=new Element("body"),host=new Element(),purpose=new Element("select"),storage=new Map();root.append(host);
  const plan={id:"p",revision:1,title:"Abend",date:"2026-12-25",course:"Kurs",steps:[{kind:"task",title:"Einführung",minutes:5},{kind:"case",caseId:"normal",title:"Fall",minutes:15}]};
  const cloud={room:"3",api:async endpoint=>endpoint==="plans"?[plan]:endpoint==="templates"?[]:endpoint==="cases"?[{id:"normal",name:"Fall"}]:{phase:"idle"},editorAllowed:async()=>true};
- const ctx=createContext({cloud,window:{RSDialog:{choice:async()=>true}},document:{body:root,getElementById:id=>id==="eveningPanel"?host:purpose,createElement:t=>new Element(t)},Option,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({json:async()=>({items:[]})}),caseStartCurrent:null,openCaseStartPreview:async id=>{ctx.caseStartCurrent=id;}});
+ const ctx=createContext({cloud,window:{RSDialog:{choice:async()=>true}},document:{body:root,getElementById:id=>id==="eveningPanel"?host:purpose,createElement:t=>new Element(t)},Option,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},fetch:async()=>({json:async()=>({items:[]})}),caseStartCurrent:null,caseStartSetPurpose:v=>{purpose.value=v;},openCaseStartPreview:async id=>{ctx.caseStartCurrent=id;}});
  runInContext(source("evening.js"),ctx);await flush();
  const dialog=root.querySelector("dialog");assert.equal(dialog.open,false);
  await byText(host,"button","Ablauf öffnen →").onclick();assert.equal(dialog.open,true);
  await byText(dialog,"button","Programmpunkt erledigt →").onclick();assert.match(dialog.textContent,/1 von 2 abgeschlossen/);
  await byText(dialog,"button","Szenario vorbereiten →").onclick();assert.equal(dialog.open,false);
- assert.equal(purpose.value,"Übungsabend");assert.equal(ctx.window.VitaEvening.context("normal","Übungsabend").planStep,1);
+ assert.equal(purpose.value,"Übungsabend");assert.equal(ctx.window.VitaEvening.context("normal","Übungsabend").planStep,1);assert.equal(ctx.window.VitaEvening.context("normal","RS-Prüfung").planStep,1);
  ctx.window.VitaEvening.cancel();assert.equal(dialog.open,true);assert.equal(ctx.window.VitaEvening.context("normal","Übungsabend").planId,undefined);
  await byText(dialog,"button","×").onclick();assert.equal(dialog.open,false);
  await byText(host,"button","Ablauf fortsetzen →").onclick();assert.equal(dialog.open,true);
@@ -79,15 +79,19 @@ test("Übungsabend als Vorlage ablegen und neue unabhängige Kopie erstellen",as
 });
 
 test("Übungsabend-Kachel ist eine eigene Ansicht; Archiv bleibt Kopfaktion",async()=>{
- const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};node("archivePanel").hidden=true;
- const state={phase:"idle",version:1,at:1},cloud={room:"3",presence:async()=>({controller:true}),api:async endpoint=>endpoint==="state"?state:[],editorAllowed:async()=>true,go(){}};
+ const nodes=new Map(),node=id=>{if(!nodes.has(id))nodes.set(id,new Element());return nodes.get(id);};node("archivePanel").open=false;
+ const state={phase:"idle",version:1,at:1};let archives=[];const cloud={room:"3",presence:async()=>({controller:true}),api:async endpoint=>endpoint==="state"?state:endpoint==="archives"?archives:[],editorAllowed:async()=>true,go(){}};
  const ctx=createContext({window:{VitaCloud:cloud,addEventListener(){}},document:{getElementById:node,querySelector:node,createElement:t=>new Element(t)},URL,URLSearchParams,location:{href:"https://test.example/training/library.html?room=3",search:"?room=3"},history:{replaceState(){}},sessionStorage:{setItem(){}},render(){},cases:[],WebSocket:class{},addEventListener(){},setTimeout,clearTimeout,setInterval(){}});
  runInContext(source("library.js"),ctx);await flush();
  assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
  node("eveningTab").onclick();assert.equal(node("eveningPanel").hidden,false);assert.equal(node("grid").hidden,true);assert.equal(node("libraryHeading").hidden,true);
- await node("archiveToggle").onclick();assert.equal(node("archivePanel").hidden,false);assert.match(node("archiveList").textContent,/Keine abgeschlossenen/);
+ await node("archiveToggle").onclick();assert.equal(node("archivePanel").open,true);assert.match(node("archiveList").textContent,/Keine abgeschlossenen/);
  node("scenarioTab").onclick();assert.equal(node("eveningPanel").hidden,true);assert.equal(node("grid").hidden,false);
- await node("archiveToggle").onclick();assert.equal(node("archivePanel").hidden,true);
+ await node("archiveToggle").onclick();assert.equal(node("archivePanel").open,false);
+ archives=[{id:"one",caseName:"Fiktiver Fall",purpose:"Freies Üben",archivedAt:123000,elapsedMs:30000}];
+ await node("archiveToggle").onclick();assert.equal(node("archivePanel").open,true);assert.match(node("archiveList").textContent,/Fiktiver Fall/);
+ node("archiveSearch").value="nicht vorhanden";node("archiveSearch").oninput();assert.match(node("archiveList").textContent,/Keine passenden/);
+ node("archiveClose").onclick();assert.equal(node("archivePanel").open,false);
 });
 
 test("Raummonitor: Kopplung ohne Moduswahl und automatisches Debriefing",async()=>{

@@ -62,5 +62,7 @@ withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<
 for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen",s=>s.replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge'));
 const exam=join(apps,"pruefung/public");
 for(const name of ["index.html","app.js","style.css","platform-theme.css","questions-media"])copy(join(exam,name),join(out,"pruefung",name));
+const examBundle=join(out,"pruefung/app.js");
+writeFileSync(examBundle,readFileSync(examBundle,"utf8").replace(String.raw`\u2190 Archiv\xFCbersicht`,`<svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg> Archivübersicht`));
 withNav(join(out,"pruefung/index.html"),"pruefung",s=>s.replace('<body>','<body data-rs-exam-page>').replace('<header>','<header class="exam-legacy-header">').replace('href="/style.css"','href="/pruefung/style.css"><link rel="stylesheet" href="/pruefung/platform-theme.css"').replace('src="/app.js"','src="/pruefung/app.js"').replace('href="/cdn-cgi/access/logout"','href="/logout"'));
 console.log("Plattform-Assets erzeugt: Portal, VitaSim, Wissen und Prüfung");

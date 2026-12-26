@@ -87,7 +87,7 @@ async function loadArchive(){if(!isAdmin())return;const data=await api('/api/ses
 }
 async function openArchivedReports(id){
  const results=await api(`/api/sessions/${id}/archived-reports`);
- $('archivedSessions').innerHTML=`<button id="archiveBack" type="button" class="secondary-button">← Archivübersicht</button><h3>Abgeschlossene Protokolle</h3>`+results.reports.map(a=>`<div class="report-entry"><div><strong>${esc(a.first_name)} ${esc(a.last_name)}</strong><span class="meta">${esc(a.exam_number)}</span></div><button type="button" data-print-archive="${esc(a.id)}">Drucken / PDF</button></div>`).join('');
+ $('archivedSessions').innerHTML=`<button id="archiveBack" type="button" class="secondary-button"><svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg> Archivübersicht</button><h3>Abgeschlossene Protokolle</h3>`+results.reports.map(a=>`<div class="report-entry"><div><strong>${esc(a.first_name)} ${esc(a.last_name)}</strong><span class="meta">${esc(a.exam_number)}</span></div><button type="button" data-print-archive="${esc(a.id)}">Drucken / PDF</button></div>`).join('');
  $('archiveBack').onclick=()=>loadArchive().catch(e=>notice(e.message));$('archivedSessions').querySelectorAll('[data-print-archive]').forEach(b=>b.onclick=()=>printReport(b.dataset.printArchive).catch(e=>notice(e.message)));
 }
 async function showArchivedCandidates(){

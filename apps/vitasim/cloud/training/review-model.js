@@ -20,5 +20,12 @@ function analysisOf(a){
  const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text})),...(a.observers||[]).flatMap(o=>[...Object.entries(o.rows||{}).filter(([,r])=>r.mark||r.comment).map(([k,r])=>{const [m,s]=(r.time||"00:00").split(":").map(Number);return {t:Math.min(a.elapsedMs/1000,m*60+s),label:o.label+" · "+k+" · "+(r.mark==="yes"?"Durchgeführt":r.mark==="no"?"Auffällig":"")+ (r.comment?" – "+r.comment:"")};}),...(o.text?[{t:a.elapsedMs/1000,label:o.label+" · Freie Notiz: "+o.text}]:[])])].sort((a,b)=>a.t-b.t);
  return {historyTruncated:!!a.historyTruncated,duration:a.elapsedMs/1000,startedAt:a.startedAt,endedAt:a.at,vitals:sample(a),events};
 }
-window.VitaReviewModel={sessionOf,sample,analysisOf};
+function practiceMeasures(a){
+ if(!a||a.examId||/Prüfung/i.test(String(a.trainingMeta?.purpose||"")))return [];
+ return (a.documentation||[]).filter(d=>d.type==="measure").sort((x,y)=>(x.elapsedMs||0)-(y.elapsedMs||0)).map(d=>{
+  const seconds=Math.max(0,Math.floor((d.elapsedMs||0)/1000));
+  return {time:String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0"),label:String(d.label||""),details:(d.details||[]).filter(Boolean).join(" · "),roles:(d.roles||[]).filter(Boolean).join(" / "),comment:String(d.comment||"")};
+ });
+}
+window.VitaReviewModel={sessionOf,sample,analysisOf,practiceMeasures};
 })();

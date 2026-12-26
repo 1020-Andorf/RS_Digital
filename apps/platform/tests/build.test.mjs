@@ -116,16 +116,16 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  const get=id=>nodes.get(id)||null,notices=[];
  let session={caseName:"Test",exercisePurpose:"RS-Prüfung",criticalAssessments:{},roleAssessments:{PO:{},GO:{}},guided:{}},preset={caseMode:"scenario"},ended=false,failed=false,finished=false;
  const saves=[];
- const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){},body:{style:{}}},addEventListener(){},console:{error(){}},fmt:String,esc:String,state:{},liveDebriefSession:{},vitaNotice:m=>notices.push(m),fetch:async path=>({ok:!failed,json:async()=>structuredClone(path==="/api/recording/analysis"?{duration:30,vitals:[],events:[]}:path==="/api/debriefing/session"?session:path==="/api/measure-catalog"?measures:path==="/api/preset"?preset:path==="/api/assessment-catalog"?assessments:path==="/api/algorithms"?algorithms:{ok:true,session})}),VitaRemoteCloud:{examLinked:false,endReview(){ended=true},goLibrary(){finished=true},async savePair(id,PO,GO){saves.push({id,PO,GO});session.roleAssessments.PO[id]=PO;session.roleAssessments.GO[id]=GO;return {session}}}};
+ const ctx={document:{getElementById:get,querySelector:()=>null,addEventListener(){},body:{style:{}}},addEventListener(){},console:{error(){}},fmt:String,esc:String,state:{},liveDebriefSession:{},vitaNotice:m=>notices.push(m),fetch:async path=>({ok:!failed,json:async()=>structuredClone(path==="/api/recording/analysis"?{duration:30,vitals:[],events:[]}:path==="/api/debriefing/session"?session:path==="/api/measure-catalog"?measures:path==="/api/preset"?preset:path==="/api/assessment-catalog"?assessments:path==="/api/algorithms"?algorithms:{ok:true,session})}),VitaRemoteCloud:{examLinked:false,review:()=>({trainingMeta:{purpose:session.exercisePurpose},documentation:[{type:"measure",elapsedMs:8000,label:"Testmaßnahme",details:["Testoption"],comment:"Notiz"}]}),endReview(){ended=true},goLibrary(){finished=true},async savePair(id,PO,GO){saves.push({id,PO,GO});session.roleAssessments.PO[id]=PO;session.roleAssessments.GO[id]=GO;return {session}}}};
  for(const id of ["debriefBackdrop","debriefMeta","debriefStatus","debriefMonitorBtn"])ctx[id]=get(id);
  ctx.window=ctx;createContext(ctx);
- const scripts=["js/core/utils.js","assessment-templates.js","js/rs-dual.js","js/training-round-shared.js","js/remote/guided-assessment.js","js/remote/debriefing.js","rs-review.js"];
+ const scripts=["js/core/utils.js","assessment-templates.js","js/rs-dual.js","js/training-round-shared.js","js/remote/guided-assessment.js","js/remote/debriefing.js","review-model.js","rs-review.js"];
  for(const path of scripts)runInContext(readFileSync(join(base,"training",path),"utf8"),ctx);
  const open=()=>runInContext("openDebriefOverlay()",ctx);
  await open();
  assert.equal(get("debriefBackdrop").hidden,false);
  assert.equal(get("guidedAssessmentPanel").hidden,false);
- assert.equal(get("guidedPanelTitle").textContent,"RS-Prüfung · Gemeinsame Bewertung");
+ assert.equal(get("guidedPanelTitle").textContent,"RS-Prüfung · Gemeinsame Bewertung");assert.equal(get("practiceMeasures").hidden,true);
  assert.equal([...get("guidedAssessmentContent").innerHTML.matchAll(/data-row="/g)].length,assessments.actions.length);
  assert.match(get("guidedAssessmentContent").querySelector('[data-row="0"]').innerHTML,/Unterschiedlich bewerten/);
  assert.equal(runInContext("guidedRsCanFinish()",ctx),false);
@@ -172,7 +172,7 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  session.roleAssessments=partial;
  // Older cached markup lacks the heading too; opening still succeeds.
  nodes.delete("guidedPanelTitle");await open();assert.equal(get("guidedAssessmentPanel").hidden,false);
- session.exercisePurpose="Übungsabend";await open();
+ session.exercisePurpose="Übungsabend";await open();assert.equal(get("practiceMeasures").hidden,false);assert.match(get("practiceMeasuresBody").innerHTML,/Testmaßnahme.*Testoption.*Notiz/);
  assert.equal(get("debriefTitle").textContent,"Debriefing");
  const questions=ctx.VitaSimTrainingRound.questions;
  assert.equal(questions.length,7);
@@ -200,7 +200,7 @@ test("Cloud-Debriefing rendert RS, CPR und Training ohne alte Bewertungs-Element
  // The in-page confirmation uses the existing async save/finish path.
  await new Promise(resolve=>setImmediate(resolve));assert.equal(finished,true);
  session.exercisePurpose="RS-Prüfung";
- await open();assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
+ await open();assert.equal(get("practiceMeasures").hidden,true);assert.match(get("guidedAssessmentContent").innerHTML,/data-cpr=/);
  assert.match(get("debriefTitle").innerHTML,/PO: 0 \/ /);assert.match(get("debriefTitle").innerHTML,/GO: 0 \/ /);assert.doesNotMatch(get("guidedAssessmentContent").innerHTML,/rsTotal/);
  assert.deepEqual(notices,[]);
  failed=true;await open();assert.equal(get("debriefBackdrop").hidden,true);assert.equal(get("cloudReopenReview").hidden,false);assert.equal(ended,true);assert.match(notices.at(-1),/erneut öffnen/);

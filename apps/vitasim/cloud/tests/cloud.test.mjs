@@ -313,6 +313,11 @@ test("Übungsabend: Plan-Revision, Prüfungsbeispiel als Training und serverseit
  const started=await req("3","action",{token,method:"POST",body:cmd});assert.equal(started.status,200);s=await started.json();assert.equal(s.trainingMeta.plan.id,plan.id);assert.equal(s.caseDefinition.rsExamExample,true);assert.ok(!s.examId);assert.equal(s.trainingMeta.purpose,"Übungsabend");
  const stopped=await req("3","action",{token,method:"POST",body:{type:"stop",version:s.version}});assert.equal(stopped.status,200);
  const archives=await (await req("3","archives",{token})).json();assert.ok(archives.some(x=>x.id===s.runId&&x.plan.id===plan.id));
+ const ended=await stopped.json();
+ const practiceExam=await req("3","action",{token,method:"POST",body:{...cmd,version:ended.version,purpose:"RS-Prüfung"}});assert.equal(practiceExam.status,200);
+ const examRun=await practiceExam.json();assert.equal(examRun.trainingMeta.plan.id,plan.id);assert.equal(examRun.trainingMeta.purpose,"RS-Prüfung");assert.ok(!examRun.examId);
+ assert.equal((await req("3","action",{token,method:"POST",body:{type:"stop",version:examRun.version}})).status,200);
+
  assert.equal((await call("plan-delete",{id:plan.id,expectedRevision:plan.revision})).status,200);
 });
 test("Leitstellenanforderung: Ankunft an Simulationszeit gebunden, Pause und Archiv; Befundfreigabe bleibt privat",async()=>{

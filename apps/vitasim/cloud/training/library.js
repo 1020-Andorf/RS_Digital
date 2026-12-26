@@ -42,10 +42,33 @@ el("openNotes").onclick=async()=>{if((await cloud.presence()).count===1)cloud.go
 window.addEventListener("vitasim-presence",e=>{const a=e.detail;if(!a.controller){cloud.go("notes.html");return;}el("openNotes").hidden=a.count!==1;});
 el("resumeTraining").onclick=()=>cloud.go(roomState?.freeMode?"free-simulation.html":"remote.html");
 el("cloudLogout").onclick=async()=>{try{await cloud.api("presence",{leave:true});await cloud.api("logout",{});try{sessionStorage.removeItem("rs-vitasim-room");}catch{}location.replace("/vitasim/?login=1");}catch(e){status(e.message);}};
-el("archiveToggle").onclick=async()=>{const panel=el("archivePanel");panel.hidden=!panel.hidden;el("archiveToggle").setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)await refreshArchive();};
-async function refreshArchive(){const list=el("archiveList");el("archiveClear").disabled=true;list.textContent="Lade Trainings …";try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);updateRoom(s);list.replaceChildren();el("archiveClear").disabled=!rows.length||["running","paused"].includes(s.phase);if(!rows.length)list.textContent="Keine abgeschlossenen Trainings.";for(const a of rows){const row=document.createElement("li"),label=document.createElement("span"),report=document.createElement("a");label.textContent=new Date(a.archivedAt).toLocaleString("de-AT")+" · "+a.caseName;report.textContent="Dokumentation öffnen";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
- if(s.phase==="stopped"&&!s.freeMode&&a.id===s.runId){const guide=document.createElement("a");guide.textContent="Debriefing";guide.href="/training/remote.html?"+new URLSearchParams({room:cloud.room,review:a.id});actions.append(guide);}
- const download=document.createElement("a");download.textContent="JSON";download.href="/api/room/"+cloud.room+"/archive?id="+encodeURIComponent(a.id);download.download="vitasim-"+a.id+".json";actions.append(download);row.append(label,actions);list.append(row);}}catch(e){list.textContent=e.message;}}
+const archivePanel=el("archivePanel");
+let archiveRows=[],archiveRoomState=null,archiveRequest=0;
+function closeArchive(){if(archivePanel.open)archivePanel.close();}
+archivePanel.addEventListener("close",()=>{el("archiveToggle").setAttribute("aria-expanded","false");el("archiveToggle").focus?.();});
+archivePanel.addEventListener("click",e=>{if(e.target===archivePanel)closeArchive();});
+el("archiveClose").onclick=closeArchive;
+el("archiveToggle").onclick=async()=>{if(archivePanel.open){closeArchive();return;}el("archiveSearch").value="";el("archiveClearStatus").textContent="";archivePanel.showModal();el("archiveToggle").setAttribute("aria-expanded","true");await refreshArchive();};
+el("archiveSearch").oninput=()=>renderArchive();
+function renderArchive(){
+ const list=el("archiveList"),s=archiveRoomState;if(!s)return;
+ const needle=el("archiveSearch").value.trim().toLocaleLowerCase("de");
+ list.replaceChildren();if(!archiveRows.length){list.textContent="Keine abgeschlossenen Trainings.";return;}
+ const rows=archiveRows.filter(a=>[a.caseName,a.purpose,new Date(a.archivedAt).toLocaleString("de-AT")].join(" ").toLocaleLowerCase("de").includes(needle));
+ if(!rows.length){list.textContent="Keine passenden Trainings.";return;}
+ for(const a of rows){const row=document.createElement("li"),label=document.createElement("div"),name=document.createElement("strong"),detail=document.createElement("small"),report=document.createElement("a");
+  name.textContent=a.caseName;detail.textContent=[new Date(a.archivedAt).toLocaleString("de-AT"),a.purpose?.includes("Prüfung")?"Prüfung":a.purpose?"Üben":"",Number.isFinite(a.elapsedMs)?Math.floor(a.elapsedMs/60000)+":"+String(Math.floor(a.elapsedMs/1000)%60).padStart(2,"0")+" Min.":""].filter(Boolean).join(" · ");label.className="archive-entry-label";label.append(name,detail);
+  report.textContent="Dokumentation";report.href="/training/debriefing.html?"+new URLSearchParams({room:cloud.room,id:a.id});const actions=document.createElement("div");actions.className="archive-actions";actions.append(report);
+  if(s.phase==="stopped"&&!s.freeMode&&a.id===s.runId){const guide=document.createElement("a");guide.textContent="Debriefing";guide.href="/training/remote.html?"+new URLSearchParams({room:cloud.room,review:a.id});actions.append(guide);}
+  const download=document.createElement("a");download.textContent="JSON";download.href="/api/room/"+cloud.room+"/archive?id="+encodeURIComponent(a.id);download.download="vitasim-"+a.id+".json";actions.append(download);row.append(label,actions);list.append(row);
+ }
+}
+async function refreshArchive(){
+ const request=++archiveRequest,list=el("archiveList");archiveRoomState=null;el("archiveClear").disabled=true;list.textContent="Lade Trainings …";
+ try{const [rows,s]=await Promise.all([cloud.api("archives"),cloud.api("state")]);if(request!==archiveRequest)return;updateRoom(s);archiveRows=rows;archiveRoomState=s;el("archiveClear").disabled=!rows.length||["running","paused"].includes(s.phase);renderArchive();}
+ catch(e){if(request===archiveRequest)list.textContent=e.message;}
+}
+
 el("archiveClear").onclick=async()=>{if(!canEditCases)return;const b=el("archiveClear"),line=el("archiveClearStatus");b.disabled=true;try{const typed=await window.RSDialog.ask("Alle abgeschlossenen Trainings in Raum "+cloud.room+" endgültig löschen? Die Dokumentationen und Bewertungen dieses Raums werden entfernt. Fallvorlagen und andere Räume bleiben erhalten. Bitte LEEREN eingeben.");if(typed===null)return;if(typed.trim()!=="LEEREN"){line.textContent="Nicht gelöscht: Löschbestätigung stimmt nicht.";return;}const r=await cloud.api("archive-clear",{confirm:"LEEREN"});line.textContent=r.deleted+" abgeschlossene Trainings gelöscht.";}catch(e){line.textContent=e.message;}finally{await refreshArchive();}};
 setLibraryMode(libraryMode);
 async function openDuplicate(id){

@@ -8,7 +8,16 @@ function caseStartDispatchImages(){return caseStartIntroImages().filter(n=>/eins
 function caseStartDispatch(){const d=caseStartFull?.dispatch||{};return dispatchKeys.map(([k,label])=>[k,label,String(d[k]||"").trim()]).filter(([, ,v])=>v);}
 function caseStartImages(){const old=caseStartDispatchImages();return caseStartIntroImages().filter(n=>!old.includes(n));}
 function caseStartMedia(name){return caseStartRecord?.images?.find(x=>x.name===name)?.data||"";}
-function caseStartExtra(p){return (p.instructorText?'<div class="brief-info-card brief-trainer-note"><h4>Ausbilderhinweis</h4><p>'+esc(p.instructorText)+'</p></div>':'')+(caseStartRecord?.sounds||[]).map(x=>'<div class="case-start-sound"><b>'+esc(p.soundTitles?.[x.name]||x.name)+'</b><audio controls preload="none" src="'+esc(x.data)+'"></audio></div>').join("");}
+function caseStartExtra(p){return p.instructorText?'<div class="brief-info-card brief-trainer-note"><h4>Ausbilderhinweis</h4><p>'+esc(p.instructorText)+'</p></div>':"";}
+let caseStartPracticePurpose="Freies Üben";
+function caseStartSetPurpose(purpose){
+ if(purpose==="Übungsabend")caseStartPracticePurpose=purpose;
+ const value=purpose==="RS-Prüfung"?"RS-Prüfung":caseStartPracticePurpose;
+ document.getElementById("caseStartPurpose").value=value;
+ document.getElementById("caseStartPractice").checked=value!=="RS-Prüfung";
+ document.getElementById("caseStartExam").checked=value==="RS-Prüfung";
+}
+
 async function openCaseStartPreview(id){
  if(caseStartBusy)return;
  const request=++caseStartRequest;
@@ -16,7 +25,7 @@ async function openCaseStartPreview(id){
   status("Fall wird geladen …");
   const rec=await cloud.api("case?id="+encodeURIComponent(id));
   if(request!==caseStartRequest)return;
-  caseStartStep=0;caseStartCurrent=id;caseStartRecord=rec;caseStartFull=rec.preset;caseStartImageIndex=-1;caseStartZoom=false;caseStartViewedImages=new Set();
+  caseStartPracticePurpose="Freies Üben";caseStartStep=0;caseStartCurrent=id;caseStartRecord=rec;caseStartFull=rec.preset;caseStartImageIndex=-1;caseStartZoom=false;caseStartViewedImages=new Set();
   caseStartFocus=document.activeElement;caseStartPageY=window.scrollY||0;
   startStatus.textContent="";
   renderCaseStartPreview(typeof libraryMode!=="undefined"&&libraryMode==="exam"?{purpose:"RS-Prüfung"}:null);status("");
@@ -34,7 +43,7 @@ function caseStartNext(){if(caseStartImageIndex<caseStartImages().length-1)caseS
 function caseStartToggleZoom(){const f=captureCaseStartForm();caseStartZoom=!caseStartZoom;renderCaseStartPreview(f);}
 function closeCaseStartPreview(){if(caseStartBusy)return;window.VitaPresentation?.reset();++caseStartRequest;caseStartPreview.classList.remove("open");caseStartPreview.setAttribute("aria-hidden","true");document.body.classList.remove("case-start-lock");document.documentElement.classList.remove("case-start-locked");document.body.style.top="";window.scrollTo(0,caseStartPageY);caseStartCurrent=caseStartFull=caseStartRecord=null;caseStartFocus?.focus();window.VitaEvening?.cancel();}
 function caseStartSetup(p){
- return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><label>Übungszweck<select id="caseStartPurpose"><option value="">Bitte auswählen</option><option>Übungsabend</option><option>RS-Prüfung</option><option>NFS-Prüfung</option><option>Freies Üben</option></select></label><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
+ return `<div class="case-start-setup" ${caseStartStep!==0?"hidden":""}><label>Fallvariante<select id="caseStartVariant">${caseStartVariantOptions(p)}</select></label><fieldset class="case-start-purpose"><legend>Übungszweck</legend><select id="caseStartPurpose" hidden aria-hidden="true" tabindex="-1"><option>Freies Üben</option><option>Übungsabend</option><option>RS-Prüfung</option></select><div class="case-start-purpose-options"><label><input id="caseStartPractice" type="radio" name="caseStartPurposeChoice" value="practice" checked><span>Üben</span></label><label><input id="caseStartExam" type="radio" name="caseStartPurposeChoice" value="exam"><span>Prüfung</span></label></div></fieldset><div class="full"><div class="case-start-trainees">${[1,2,3].map(i=>`<label>Name ${i}${i===3?" (optional)":""}<input id="caseStartName${i}" placeholder="Auszubildende/r ${i}"><select id="caseStartRole${i}"><option value="${i===2?"GO":"PO"}">${i===2?"geräteorientiert (GO)":"patientenorientiert (PO)"}</option><option value="${i===2?"PO":"GO"}">${i===2?"patientenorientiert (PO)":"geräteorientiert (GO)"}</option></select></label>`).join("")}</div></div></div>`;
 }
 function caseStartAnamTable(title,type,values){
  return `<section class="brief-info-card brief-anam-card"><h4>${title}</h4><dl class="brief-anam-list">${Object.entries(CASE_ANAM_LABELS[type]).map(([letter,label])=>`<div><dt><b>${letter}</b><span>${esc(label)}</span></dt><dd>${esc(values?.[letter]||"–")}</dd></div>`).join("")}</dl></section>`;
@@ -55,7 +64,7 @@ function caseStartTerminal(){
 function caseStartGallery(p){
  const imgs=caseStartImages(),img=imgs[caseStartImageIndex];
  const title=n=>p.imageTitles?.[n]||n.replace(/\.[^.]+$/,"").replace(/[_-]/g," ");
- return `<section class="brief-gallery"><div class="brief-gallery-top"><span>Bild ${caseStartImageIndex+1} / ${imgs.length}</span><button type="button" onclick="caseStartToggleZoom()" aria-pressed="${caseStartZoom}">${caseStartZoom?"Verkleinern":"Vergrößern"}</button></div><div class="brief-gallery-image ${caseStartZoom?"zoom":""}" id="caseStartGalleryImage"><img src="${esc(caseStartMedia(img))}" alt="${esc(title(img))}"></div><div class="brief-gallery-nav"><button type="button" onclick="caseStartPrev()" aria-label="Vorheriges Bild" ${caseStartImageIndex===0?"disabled":""}>←</button><b>${esc(title(img))}</b><button type="button" onclick="caseStartNext()" aria-label="Nächstes Bild" ${caseStartImageIndex===imgs.length-1?"disabled":""}>→</button></div><div class="brief-thumbnails" aria-label="Szenenbilder">${imgs.map((n,i)=>`<button type="button" onclick="caseStartSelectImage(${i})" aria-label="${esc(title(n))}" aria-pressed="${i===caseStartImageIndex}"><img src="${esc(caseStartMedia(n))}" alt=""><span>${i+1}${caseStartViewedImages.has(i)?" ✓":""}</span></button>`).join("")}</div></section>`;
+ return `<section class="brief-gallery"><div class="brief-gallery-top"><span>Bild ${caseStartImageIndex+1} / ${imgs.length}</span><button type="button" onclick="caseStartToggleZoom()" aria-pressed="${caseStartZoom}">${caseStartZoom?"Verkleinern":"Vergrößern"}</button></div><div class="brief-gallery-image ${caseStartZoom?"zoom":""}" id="caseStartGalleryImage"><img src="${esc(caseStartMedia(img))}" alt="${esc(title(img))}"></div><div class="brief-gallery-nav"><button type="button" onclick="caseStartPrev()" aria-label="Vorheriges Bild" ${caseStartImageIndex===0?"disabled":""}><svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><b>${esc(title(img))}</b><button type="button" onclick="caseStartNext()" aria-label="Nächstes Bild" ${caseStartImageIndex===imgs.length-1?"disabled":""}>→</button></div><div class="brief-thumbnails" aria-label="Szenenbilder">${imgs.map((n,i)=>`<button type="button" onclick="caseStartSelectImage(${i})" aria-label="${esc(title(n))}" aria-pressed="${i===caseStartImageIndex}"><img src="${esc(caseStartMedia(n))}" alt=""><span>${i+1}${caseStartViewedImages.has(i)?" ✓":""}</span></button>`).join("")}</div></section>`;
 }
 function renderCaseStartPreview(saved=null){
  const p=caseStartFull||{},headings=["Teilnehmer und Übungszweck","Ausbilderinformationen","Einsatzmeldung"];
@@ -64,6 +73,9 @@ function renderCaseStartPreview(saved=null){
  const progress=`<div class="case-start-steps" data-count="${headings.length}">${headings.map((name,i)=>`<span ${i===caseStartStep?'aria-current="step"':""}>${i+1} · ${name}</span>`).join("")}</div>`;
  caseStartBody.innerHTML=progress+caseStartSetup(p)+(caseStartStep===1?caseStartInstructor(p):caseStartStep===2?caseStartTerminal():caseStartStep===3?caseStartGallery(p):"");
  restoreCaseStartForm(saved);
+ caseStartSetPurpose(saved?.purpose||caseStartPracticePurpose);
+ document.getElementById("caseStartPractice").onchange=()=>caseStartSetPurpose(caseStartPracticePurpose);
+ document.getElementById("caseStartExam").onchange=()=>caseStartSetPurpose("RS-Prüfung");
  document.getElementById("caseStartVariant").onchange=()=>{caseStartImageIndex=-1;caseStartViewedImages=new Set();renderCaseStartPreview(captureCaseStartForm());};
  // The case name may reveal a diagnosis; do not show it during the shared briefing.
  caseStartTitle.textContent=caseStartStep>=2?"Einsatzvorbereitung":p.name||"Fall";

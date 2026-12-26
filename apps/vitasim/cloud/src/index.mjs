@@ -74,7 +74,7 @@ export default {
           const plans=await c.fetch(new Request("https://room.internal/catalog/plans",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));if(!plans.ok)return plans;
           const plan=(await plans.json()).find(x=>x.id===data.planId&&x.revision===data.planRevision);
           const step=Number.isInteger(data.planStep)&&plan?.steps[data.planStep];
-          if(!step||step.kind!=="case"||step.caseId!==rec.id||data.purpose!=="Übungsabend")return err("Übungsabend geändert – bitte aktualisieren",409);
+          if(!step||step.kind!=="case"||step.caseId!==rec.id||!["Übungsabend","RS-Prüfung"].includes(data.purpose))return err("Übungsabend geändert – bitte aktualisieren",409);
           data.planContext={id:plan.id,revision:plan.revision,title:plan.title,course:plan.course,step:data.planStep};
         }
       }

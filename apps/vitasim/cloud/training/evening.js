@@ -102,11 +102,11 @@ function renderActive(){
  else dialogFoot.append(btn("Szenario vorbereiten →",async()=>{
   const fresh=(await cloud.api("plans")).find(x=>x.id===p.id&&x.revision===p.revision);if(!fresh)throw Error("Plan wurde geändert. Bitte Ablauf beenden und neu öffnen.");
   preparedCase=null;dialog.close();agendaView=null;await openCaseStartPreview(s.caseId);
-  if(caseStartCurrent===s.caseId){preparedCase=s.caseId;document.getElementById("caseStartPurpose").value="Übungsabend";}else openDialog("active");
+  if(caseStartCurrent===s.caseId){preparedCase=s.caseId;caseStartSetPurpose("Übungsabend");}else openDialog("active");
  },"evening-primary"));
 }
 function next(){active.done.push(active.index);active.index++;active.runId=null;store();renderList();renderDialog();}
-window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&purpose==="Übungsabend"?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
+window.VitaEvening={cancel(){const fromAgenda=!!preparedCase;preparedCase=null;if(fromAgenda&&active)openDialog("active");},context(id,purpose){const s=active?.plan.steps[active.index];return preparedCase===id&&s?.kind==="case"&&!active.runId&&s.caseId===id&&["Übungsabend","RS-Prüfung"].includes(purpose)?{planId:active.plan.id,planRevision:active.plan.revision,planStep:active.index}:{};},started(id,run){const s=active?.plan.steps[active.index];if(s?.caseId===id&&run.trainingMeta?.plan?.id===active.plan.id){active.runId=run.runId;store();}}};
 async function load(autoOpen=false){try{
  [plans,templates,allCases,mayEdit]=await Promise.all([cloud.api("plans"),cloud.api("templates"),cloud.api("cases"),cloud.editorAllowed()]);
  let live=false;if(active){const state=await cloud.api("state");live=["running","paused"].includes(state.phase);const context=state.trainingMeta?.plan;if(!active.runId&&active.plan.steps[active.index]?.kind==="case"&&context?.id===active.plan.id&&context.revision===active.plan.revision&&context.step===active.index&&["running","paused","stopped"].includes(state.phase))active.runId=state.runId;store();}

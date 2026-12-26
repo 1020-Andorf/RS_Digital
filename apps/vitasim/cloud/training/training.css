@@ -383,3 +383,37 @@ html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-previe
 #caseStartPreview .brief-info-card>p{margin:0;padding:6px 10px;line-height:1.4}
 #caseStartPreview .case-start-steps{margin-bottom:8px}
 #caseStartPreview .case-start-steps span{padding:7px 5px}
+
+/* Mutually exclusive purpose choices, with checkmark feedback. */
+#caseStartPreview .case-start-purpose{margin:0;padding:0;border:0;min-width:0}
+#caseStartPreview .case-start-purpose legend{font-size:14px;font-weight:700;color:#163955;margin-bottom:6px;padding:0}
+#caseStartPreview .case-start-purpose-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#caseStartPreview .case-start-purpose-options label{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:8px 10px;border:1px solid #c5d5df;border-radius:9px;background:#fff;color:#294c61;font-size:14px;cursor:pointer}
+#caseStartPreview .case-start-purpose-options input{appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:0 0 19px;width:19px!important;height:19px!important;min-height:0!important;padding:0!important;margin:0!important;border:1.5px solid #a1b9c8;border-radius:5px;background:white}
+#caseStartPreview .case-start-purpose-options input:checked{background:#167e68;border-color:#167e68}
+#caseStartPreview .case-start-purpose-options input:checked::after{content:"";width:9px;height:5px;border-left:2px solid white;border-bottom:2px solid white;transform:translateY(-1px) rotate(-45deg)}
+#caseStartPreview .case-start-purpose-options label:has(input:checked){background:#e8f4ef;border-color:#91bca9;color:#175e48}
+#caseStartPreview .case-start-purpose-options input:focus-visible{outline:2px solid #18788d;outline-offset:3px}
+
+/* Archive modal leaves the case library in place. */
+#archivePanel{box-sizing:border-box;width:min(820px,calc(100% - 24px));max-width:none;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0!important;margin:auto!important;border:1px solid #c8d8e1;border-radius:15px;background:#fff;color:#163955;box-shadow:0 18px 70px #102e4755;overflow:hidden}
+#archivePanel:not([open]){display:none!important}
+#archivePanel[open]{display:flex;flex-direction:column}
+#archivePanel::backdrop{background:#18374d99}
+#archivePanel .archive-panel-tools{padding:14px 18px;border-bottom:1px solid #d5e2e8;background:#f4f8fa;flex:0 0 auto}
+#archiveClose{display:grid;place-items:center;width:36px;height:36px;border:1px solid #c6d9e3;border-radius:9px;background:white;color:#163955;font-size:22px;cursor:pointer}
+#archiveClose:hover{background:#e4eef3}
+#archivePanel .archive-panel-body{min-height:0;overflow:auto;padding:14px 18px}
+.archive-filter-bar{display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap}
+#archiveSearch{flex:1;min-width:160px;height:42px;padding:9px 12px;border:1px solid #c6d9e3;border-radius:9px;color:#163955;background:#fff;font:inherit}
+#archivePanel #archiveList{margin:0;gap:0}
+#archivePanel #archiveList li{align-items:center;padding:11px 0}
+.archive-entry-label{display:grid;gap:4px;min-width:0;flex:1}
+.archive-entry-label small{color:#597385;font-size:12px}
+#archivePanel .archive-actions{gap:5px}
+#archivePanel .archive-actions a{padding:7px 10px;border:1px solid #c6d9e3;background:#f7fafb;border-radius:7px;font-size:12px;text-decoration:none}
+#archivePanel .archive-actions a:hover{background:#e1edf3}
+@media(max-width:600px){#archivePanel .archive-panel-body{padding:10px 12px}#archivePanel .archive-panel-tools{padding:10px 12px}#archivePanel #archiveList li{align-items:flex-start;flex-direction:column;gap:7px}}
+.offline-shell #backToLibrary{display:inline-flex;align-items:center;justify-content:center}
+.offline-shell #backToLibrary .rs-back-icon,.brief-gallery-nav .rs-back-icon{width:20px;height:20px;vertical-align:middle}
+.offline-shell #backToLibrary:hover{background:#e4eff4;border-color:#9bb8c8}
