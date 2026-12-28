@@ -49,6 +49,7 @@ async function collectDetails(label,existingComment=''){
   fieldDefs.forEach((f,i)=>{
     const group=document.createElement('div');group.className='vsm-option-group';
     const opts=Array.isArray(f.options)?f.options:[];
+    if(opts.length&&opts.every(o=>/^\d{1,3}([.,]\d)?$/.test(String(o))))group.classList.add('vsm-numeric');
     group.innerHTML='<span>'+esc(f.label||('Angabe '+(i+1)))+'</span><div class="vsm-option-list">'+opts.map((o,oi)=>{
       const id='vsm_'+i+'_'+oi+'_'+Math.random().toString(36).slice(2,7),checked=selectedByField[i]===String(o)?' checked':'';
       return '<label class="vsm-option" for="'+id+'"><input id="'+id+'" type="radio" name="vsm-field-'+i+'" data-field-index="'+i+'" value="'+esc(o)+'"'+checked+'><span class="vsm-check"></span><span>'+esc(o)+'</span></label>';

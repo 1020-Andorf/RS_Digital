@@ -12,7 +12,7 @@
  toggle?.addEventListener("click",()=>setOpen(toggle.getAttribute("aria-expanded")!=="true"));
  document.addEventListener("click",e=>{if(!nav.querySelector(".rs-nav-account")?.contains(e.target))setOpen(false);});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle?.getAttribute("aria-expanded")==="true")setOpen(false,true);});
- const mobile=window.matchMedia?.("(max-width:620px)");mobile?.addEventListener?.("change",()=>setOpen(false));
+ const mobile=window.matchMedia?.("(max-width:1024px)");mobile?.addEventListener?.("change",()=>setOpen(false));
  let observer,resizeHandler;
  const observe=()=>{
   observer?.disconnect();if(resizeHandler)window.removeEventListener("resize",resizeHandler);
@@ -45,4 +45,21 @@
   for(const a of document.querySelectorAll("[data-rs-logout],[data-rs-account-toggle]"))a.hidden=!m.loggedIn;
   for(const a of document.querySelectorAll("[data-rs-account]")){a.textContent=m.loggedIn?m.name:"";a.hidden=!m.loggedIn;}
  }catch(e){const status=document.querySelector(".portal-shell #status");if(status){status.textContent=e.message;status.hidden=false;}}
+})();
+
+// Keep elapsed time visible once the full simulation header has scrolled away.
+(()=>{
+ const clock=document.querySelector(".rh #timer,.free-header-shell #freeTimer");
+ const account=document.querySelector(".rs-nav-account");
+ if(!clock||!account)return;
+ const elapsed=document.createElement("span");
+ elapsed.className="rs-elapsed";
+ elapsed.hidden=true;
+ account.before(elapsed);
+ const sync=()=>{elapsed.textContent=clock.textContent;};
+ sync();
+ new MutationObserver(sync).observe(clock,{childList:true,subtree:true,characterData:true});
+ new IntersectionObserver(([entry])=>{
+   elapsed.hidden=!entry.boundingClientRect.width||entry.boundingClientRect.bottom>0;
+ }).observe(clock);
 })();

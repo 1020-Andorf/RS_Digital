@@ -152,7 +152,7 @@ editor=editor.replace("const first=document.querySelector('.editor-card')","cons
 editor=editor.replace("first.querySelector('.fall-band-images')?.toggleAttribute('hidden',algo);first.querySelector('.fall-images-window')?.toggleAttribute('hidden',algo);","first.querySelectorAll('.fall-band-images,.fall-images-window').forEach(x=>x.toggleAttribute('hidden',algo));");
 editor=editor.replace("['offlineStartCard','offlineEventsCard','offlineVariantsCard']","['offlineEventsCard','offlineVariantsCard']")
  .replace("if(algo&&!$('presetAlgorithmId')?.value)$('presetAlgorithmId').value='reanimation-erwachsene'","const heading=$('offlineStartCard')?.querySelector('.fall-band-start');if(heading)heading.textContent=algo?'Simulationswerte (nach ROSC)':'Ausgangssituation'")
- .replace('<small>Für CPR-Simulationen eignet sich besonders „Reanimation (Erwachsene)“.</small>','<p class="cloud-checklist-help">Die Checklisten sind in der Cloud hinterlegt. Wähle die zum Fall gehörende Checkliste aus.</p><p id="cloudChecklistStatus" role="status"></p>');
+ .replace('<small>Für CPR-Simulationen eignet sich besonders „Reanimation (Erwachsene)“.</small></label>','<p class="cloud-checklist-help">Die Auswahl legt die interaktive Bewertung für den Fall fest. PDF-Dokumente werden getrennt verwaltet.</p><p id="cloudChecklistStatus" role="status"></p></label><div class="cloud-checklist-tools"><details id="cloudChecklistPreview"><summary>Kriterien ansehen</summary><div></div></details><a href="/praxisanleiter/?tab=checklisten" target="_blank" rel="noopener">Übungschecklisten und PDF-Upload ↗</a></div>');
 
 editor=editor.replace("function normalizeDev(d={},fallback=defaultVitals()){return {","function normalizeDev(d={},fallback=defaultVitals()){return {...d,");
 editor=editor.replace("developments[k]={description:d.description","developments[k]={...developments[k],description:d.description");
@@ -242,6 +242,13 @@ change("replaceRemoteState(s);render();await loadPresets();","if(s.freeSimulatio
 change("await loadAssessmentSession();}});","await loadAssessmentSession();}}).catch(e=>vitaNotice(e.message,true));");
 // Use correct HTTP status for original immediate vital and visibility controls, restore on rejection.
 change("await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})})}catch(e){console.warn(e)}","const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({monitorModules:vitalPatch(key,on)})});if(!r.ok)throw Error((await r.json()).error);await refreshRemoteActionState()}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState()}");
+// Im Übungsmodus auch im laufenden CPR-Training keine Punktehinweise zeigen.
+page=page.replace("esc(a.subtitle||'Training: Status direkt in der Checkliste dokumentieren.')",
+ "algorithmHasV8()?'Status für PO und GO dokumentieren.':esc(a.subtitle||'Training: Status direkt in der Checkliste dokumentieren.')")
+ .replace("'Algorithmustraining: Keine Zusatznotizen und keine separate Abschlussbewertung.'",
+ "algorithmHasV8()?'Die Rückmeldungen können in der Nachbesprechung ergänzt werden.':'Algorithmustraining: Keine Zusatznotizen und keine separate Abschlussbewertung.'")
+ .replace("algorithmQcpr()?'Die drei QCPR-Kriterien",
+ "!exam?(algorithmQcpr()?'Die QCPR-Kriterien sind aktiv.':'Die Qualität der Herzdruckmassage wird ohne QCPR beurteilt.'):algorithmQcpr()?'Die drei QCPR-Kriterien");
 const vitalStart=page.indexOf("async function remoteCommitVital("),vitalEnd=page.indexOf("function renderVitalPicker(",vitalStart);
 if(vitalStart<0||vitalEnd<0)throw Error("Vitalwerteditor fehlt");
 // Push updates from other instructors without polling the worker. Never replace
@@ -329,7 +336,7 @@ remote=remote.replace('<span id="remoteDeviceTopPill" class="top-device-state">0
 remote=remote.replace('<div id="remoteAnamSheetBody"></div>','<div id="remoteAnamSheetBody" tabindex="0" aria-label="Patienteninformationen"></div>');
 remote=remote.replace('<div id="guidedRsRoleSwitch"></div>','<h3 id="guidedPanelTitle" class="rs-review-heading"></h3><div id="guidedRsRoleSwitch"></div>');
 remote=remote.replace('onclick="debriefPrevEvent()">←</button>','onclick="debriefPrevEvent()" aria-label="Vorheriges Ereignis"><svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button>');
-remote=remote.replace('<aside id="trainerAssessmentNotes"', '<aside id="practiceMeasures" class="practice-measures" hidden aria-labelledby="practiceMeasuresTitle"><h3 id="practiceMeasuresTitle">Dokumentierte Maßnahmen</h3><div id="practiceMeasuresBody"></div></aside><aside id="trainerAssessmentNotes"');
+remote=remote.replace('<aside id="trainerAssessmentNotes"', '<aside id="practiceMeasures" class="practice-measures" hidden aria-labelledby="practiceMeasuresTitle"><h3 id="practiceMeasuresTitle">Dokumentierte Maßnahmen</h3><div id="practiceMeasuresBody"></div></aside><section id="practiceCpr" aria-label="CPR-Checkliste im Übungsmodus" hidden></section><aside id="trainerAssessmentNotes"');
 remote=remote.replace('</head>','<link rel="stylesheet" href="/training/rs-review.css"><link rel="stylesheet" href="/training/simulation-extras.css"></head>').replace('</body>','<script src="/training/rs-review.js"></script><script src="/training/simulation-extras.js"></script></body>');
 // Keep the original guided overlay accessible when a stopped run is reopened.
 let openScript=`<script>
@@ -408,3 +415,7 @@ freeObs=freeObs.replace("key='vitasim.trainerObservations.v1',freeKey='vitasim.n
 writeFileSync(join(out,"js/free-observation.js"),freeObs);
 
 writeFileSync(join(out,"js/free-guided-review.js"),'window.freeGuidedReview={async open(target){location.href=target||"/training/library.html";}};');
+
+// Both controllers load the same measure tools before their page scripts.
+const toolsPath=join(out,"measure-tools.js");
+writeFileSync(toolsPath,readText(toolsPath)+"\n;"+readText(join(root,"training/measure-labels.js")));

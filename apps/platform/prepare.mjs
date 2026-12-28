@@ -65,4 +65,21 @@ for(const name of ["index.html","app.js","style.css","platform-theme.css","quest
 const examBundle=join(out,"pruefung/app.js");
 writeFileSync(examBundle,readFileSync(examBundle,"utf8").replace(String.raw`\u2190 Archiv\xFCbersicht`,`<svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg> Archivübersicht`));
 withNav(join(out,"pruefung/index.html"),"pruefung",s=>s.replace('<body>','<body data-rs-exam-page>').replace('<header>','<header class="exam-legacy-header">').replace('href="/style.css"','href="/pruefung/style.css"><link rel="stylesheet" href="/pruefung/platform-theme.css"').replace('src="/app.js"','src="/pruefung/app.js"').replace('href="/cdn-cgi/access/logout"','href="/logout"'));
+
+
+for(const page of ["remote.html","free-simulation.html"]){
+ const path=join(out,"training",page);
+ writeFileSync(path,readFileSync(path,"utf8").replaceAll("📝 ",""));
+}
+// Bundle into the already allowed asset URLs, including standalone pages.
+const theme=readFileSync(join(apps,"platform","design.css"),"utf8");
+for(const asset of ["rs-nav.css","verwaltung/admin.css","vitasim/monitor.css"]){
+ const path=join(out,asset);
+ writeFileSync(path,readFileSync(path,"utf8")+"\n"+theme);
+}
+const academyPath=join(out,"wissen/academy.js");
+writeFileSync(academyPath,readFileSync(academyPath,"utf8")
+ .replace("Übungschecklisten, Skills und Ausbildungsliteratur suchen …","Checklisten, Skills, Literatur …")
+ .replace("nav('Literatursammlung','book'","nav('Literatur','book'")
+ .replace("Lerninhalte, Literatur und Änderungen suchen …","Wissen durchsuchen …"));
 console.log("Plattform-Assets erzeugt: Portal, VitaSim, Wissen und Prüfung");
