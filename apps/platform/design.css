@@ -73,7 +73,7 @@
  body:has(.tv-disclaimer) header{border-bottom:2px solid var(--rs-red)!important}
  body:has(.tv-disclaimer) button{border-radius:10px!important;color:var(--rs-red)!important;background:#fff!important;border-color:#e4b7c0!important}
 }
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  .rs-nav-inner{padding:5px 14px!important;min-height:54px!important}
  .rs-nav-brand b{font-size:18px!important}
  .rs-platform-nav .rs-nav-links,.ux-mobile-dock:not([hidden]){
@@ -161,7 +161,7 @@
  .free-header-shell{border-radius:0!important}
  .rs-groups button{overflow-wrap:anywhere}
 }
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  .rs-toast,.ux-measure-toast{bottom:var(--rs-bottom)!important}
  .workspace-tiles .workspace-tile:not(.editor){flex-direction:column!important;display:flex;justify-content:center!important;align-items:center!important}
  .workspace-tiles .workspace-tile span:last-child{white-space:normal!important;overflow-wrap:anywhere!important;font-size:clamp(11px,3.2vw,14px)!important}
@@ -241,11 +241,152 @@
 }
 @layer rsDesign {
 @media screen {
+ /* Training library: the icon column disappears with the icon. */
+ @media(max-width:1180px){
+  nav.workspace-tiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  nav.workspace-tiles button.workspace-tile:not([hidden]){display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;height:auto!important;padding:10px 6px!important}
+  nav.workspace-tiles .workspace-tile .workspace-icon{display:none!important}
+  nav.workspace-tiles .workspace-tile>span:last-child{width:100%!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;hyphens:auto;font:700 clamp(12px,2.1vw,16px)/1.35 system-ui!important}
+  nav.workspace-tiles #newCase{grid-column:1/-1!important}
+ }
+ @media(min-width:1181px){
+  nav.workspace-tiles button.workspace-tile:not([hidden]){display:flex!important;flex-direction:column!important;gap:7px!important;align-items:center!important;justify-content:center!important;height:auto!important;padding:10px 6px!important}
+  nav.workspace-tiles button.workspace-tile>span:last-child{min-width:0;max-width:100%;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere;hyphens:auto;font:700 15px/1.3 system-ui!important}
+ }
+ /* Keep the observation rail beside the controls only when both are available. */
+ @media(min-width:700px){
+  body:not(.role-evaluation) #trainerWorkspace.notes-expanded:has(>#trainerNotesSection:not([hidden])):has(.remote-measure-section:not([hidden])){
+   display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:12px!important
+  }
+  #trainerWorkspace>.remote-flow-stack{grid-template-columns:minmax(0,1fr)!important}
+ }
+ @media(max-width:699px){
+  #trainerWorkspace.notes-expanded{grid-template-columns:minmax(0,1fr)!important}
+ }
+ #trainerWorkspace #trainerNotesSection{position:static!important;height:auto!important;max-height:none!important;overflow:visible!important}
+ #trainerWorkspace :is(#trainerNotesSection,.remote-measure-section){
+  background:white!important;border:1px solid var(--rs-edge)!important;border-radius:16px!important;padding:12px!important;width:100%!important;min-width:0!important;margin:0!important;box-sizing:border-box!important
+ }
+ #trainerWorkspace .trainer-notes-header{padding:0!important;margin:0!important;background:none!important;border:none!important;min-height:0!important;height:auto!important}
+ #trainerWorkspace :is(.remote-measure-section>h2,#trainerNotesRailButton){
+  display:block!important;font:750 20px/1.35 system-ui!important;color:var(--rs-ink)!important;
+  border:none!important;padding:0!important;background:none!important;text-align:left!important;opacity:1!important;box-shadow:none!important;
+  min-height:0!important;height:auto!important;margin:0 0 10px!important;cursor:default!important
+ }
+ #trainerWorkspace #trainerNotesRailButton span{font:inherit!important;color:inherit!important}
+ #trainerWorkspace #tnObservations{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #trainerWorkspace #tnObservations .obs-mark{font:700 15px/1.25 system-ui!important;overflow-wrap:anywhere;hyphens:auto}
+ #trainerWorkspace #tnObservations .obs-tile:has(input:not([hidden])){grid-column:1/-1}
+ #trainerWorkspace #remoteMeasureDock .vita-open-group{background:white!important;box-shadow:none!important;border:none!important;padding:0!important;margin:0!important}
+
+ #trainerWorkspace #remoteMeasureDock .ux-quick-grid button{background:var(--rs-soft)!important;border:1px solid #efc8d0!important}
+ #trainerWorkspace #remoteMeasureDock .ux-quick-grid button .rs-short{color:var(--rs-red)!important}
+ #trainerWorkspace #remoteMeasureDock .rs-groups:not([hidden]){display:flex!important;flex-wrap:wrap!important;gap:5px!important}
+ #trainerWorkspace #remoteMeasureDock .rs-groups button{flex:1 0 auto!important;min-width:40px!important;padding:4px 7px!important}
+ #trainerWorkspace #remoteMeasureDock .rs-groups button span{white-space:nowrap!important}
+ /* The existing control retains its click handler and the simulator's time source. */
+ body.role-evaluation main.remote>.rh #remoteProcessStatus,main.remote>.rh #remoteProcessStatus[hidden]{display:none!important}
+ main.remote>.rh #remoteProcessStatus:not([hidden],.idle){
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 12px;width:100%;order:0;
+  background:none!important;box-shadow:none!important;border:0!important;padding:0!important;margin:6px 0 0!important
+ }
+ main.remote>.rh .remote-process-head{display:contents!important}
+ main.remote>.rh .remote-process-dot{display:none!important}
+ main.remote>.rh #remoteProcessLabel{grid-row:1;grid-column:1;font:650 13px/1.25 system-ui!important;color:var(--rs-ink)!important;overflow-wrap:anywhere;padding-right:60px}
+ main.remote>.rh #remoteProcessTime{grid-row:1;grid-column:1;justify-self:end;font:700 13px/1.25 system-ui!important;color:var(--rs-red)!important}
+ main.remote>.rh .remote-hold-inline{grid-column:2;grid-row:1/4;min-height:42px!important;padding:5px 10px!important;font:650 13px system-ui!important;background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important}
+ main.remote>.rh .remote-process-track{grid-row:2;grid-column:1;height:4px!important;border-radius:4px!important;background:#eceef1!important;margin:0!important}
+ main.remote>.rh #remoteProcessFill{background:var(--rs-red)!important}
+ main.remote>.rh #remoteProcessOrigin{grid-row:3;grid-column:1;font:500 12px/1.25 system-ui!important;color:#566578!important;overflow-wrap:anywhere;margin:0!important}
+ .rs-elapsed[data-progress]::after{content:"";display:block;height:3px;border-radius:3px;background:linear-gradient(to right,var(--rs-red) var(--progress),var(--rs-edge) var(--progress))}
+ #trainerWorkspace #remoteMeasureGroups{gap:7px!important}
+ #trainerWorkspace #remoteMeasureDock .vita-open-group:not([hidden]){
+  display:grid!important;grid-template-columns:65px minmax(0,1fr);align-items:start;gap:6px;margin:0!important
+ }
+ #trainerWorkspace #remoteMeasureDock .vita-open-group h3{
+  border:none!important;color:var(--rs-ink)!important;padding:4px 0!important;  justify-content:center!important;align-items:center!important;text-align:center;min-height:48px;box-sizing:border-box;
+  background:#f3f5f8!important;border-radius:10px!important;font:750 14px/1.2 system-ui!important;margin:0!important;overflow-wrap:anywhere
+ }
+ #trainerWorkspace #remoteMeasureDock .group-ee h3{font-size:12px!important}
+ #trainerWorkspace #remoteMeasureDock .vita-open-group .measure-grid{padding:0!important;min-width:0!important;gap:5px!important}
+ #trainerWorkspace #remoteMeasureDock:not(.rs-show-labels) .vita-open-group .measure-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,82px),1fr))!important}
+ #trainerWorkspace #remoteMeasureDock.rs-show-labels .vita-open-group .measure-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important}
+ #trainerWorkspace #remoteMeasureDock .measure-choice{min-height:48px!important;overflow-wrap:anywhere;white-space:normal!important}
+ #trainerWorkspace #remoteMeasureDock .measure-choice :is(.rs-short,.rs-full,.vita-measure-copy){min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important}
+ #trainerWorkspace #tnObservations .obs-tile:has(.obs-mark){min-width:0!important}
+ @media(max-width:440px),(min-width:700px) and (max-width:900px){
+  #trainerWorkspace #tnObservations .obs-tile:nth-child(n+8){grid-column:1/-1}
+ }
+ main.remote>.rh #remoteProcessLabel{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+ @media(max-width:420px){
+  main.remote>.rh #remoteProcessStatus:not([hidden],.idle){gap:3px 6px}
+  main.remote>.rh #remoteProcessLabel{padding-right:44px}
+  main.remote>.rh .remote-hold-inline{font-size:12px!important;padding:4px 7px!important}
+  main.remote>.rh .remote-hold-inline .vitasim-hold-pause{display:none!important}
+ }
  /* Keep full text in records and printouts. Compact commands use the same
     components in the instructor remote and free training. */
  :is(#remoteMeasureDock,#documentationCard) .rs-legend{background:white!important;border:1px solid #d5dce4!important;border-radius:12px!important;color:var(--rs-ink)!important;font:700 16px system-ui!important;min-height:44px!important;width:46px!important;float:right;margin:0 0 6px 6px}
  :is(#remoteMeasureDock,#documentationCard) .rs-legend[aria-pressed=true]{color:var(--rs-red)!important;background:var(--rs-soft)!important}
  #remoteMeasureDock .rs-groups:not([hidden]),#documentationCard .measure-tabs:not([hidden]){margin-top:10px;display:grid!important;grid-template-columns:repeat(auto-fit,minmax(45px,1fr))!important;gap:6px!important}
+ .admin-shell .rs-admin-menu:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;margin:18px 0}
+ .admin-shell .rs-admin-menu[hidden],.admin-shell #adminContent[hidden]{display:none!important}
+ .admin-shell .rs-admin-menu>:is(button,a){
+  display:flex!important;align-items:center;justify-content:space-between;gap:8px;
+  min-height:68px;padding:14px 18px!important;box-sizing:border-box;
+  background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;
+  border-radius:14px!important;font:700 16px/1.35 system-ui!important;text-align:left;text-decoration:none;cursor:pointer
+ }
+ .admin-shell .rs-admin-menu>*::after{content:"→";color:var(--rs-red);font-size:21px}
+ .admin-shell .rs-admin-menu>button::after{content:"＋"}
+ .admin-shell .rs-admin-menu>button[aria-expanded=true]::after{content:"−";color:white}
+ .admin-shell .rs-admin-menu>:is(button,a):hover{background:var(--rs-soft)!important}
+ .admin-shell .rs-admin-menu>button[aria-expanded=true]{background:var(--rs-red)!important;color:white!important}
+ @media(min-width:700px){
+  #trainerWorkspace .remote-measure-section{container-type:inline-size}
+  #trainerWorkspace #remoteMeasureDock{position:relative!important;overflow:visible!important;display:flow-root!important;margin-top:10px!important}
+  #trainerWorkspace #vitaMeasureSearch{width:calc(100% - 54px)!important;height:44px!important;margin:0!important;box-sizing:border-box}
+  #trainerWorkspace #remoteMeasureDock .rs-legend{position:absolute!important;right:0!important;top:-54px!important;bottom:auto!important;height:44px!important;margin:0!important}
+  #trainerWorkspace #remoteMeasureDock .rs-groups:not([hidden]){display:grid!important;grid-template-columns:1.15fr 1.95fr repeat(4,1fr) 1.15fr!important;background:#f3f5f8;border-radius:12px;padding:3px;gap:2px!important;margin:0 0 10px!important}
+  #trainerWorkspace #remoteMeasureDock .rs-groups button{min-width:0!important;border:none!important;box-shadow:none!important;padding:2px!important;font-size:12px!important;border-radius:9px!important}
+  #trainerWorkspace #remoteMeasureDock .rs-groups button:not([aria-pressed=true]){background:transparent!important}
+  #trainerWorkspace #remoteMeasureDock .rs-groups button span{white-space:normal!important}
+  #trainerWorkspace #remoteMeasureDock .ux-quick-measures{background:#fff5f6!important;border-radius:13px!important;padding:10px!important;margin:0 0 6px!important}
+  #trainerWorkspace #remoteMeasureDock .ux-quick-measures h3{font:700 14px system-ui!important;color:var(--rs-red)!important}
+  #trainerWorkspace #remoteMeasureDock .ux-quick-grid button{background:white!important}
+  #trainerWorkspace #remoteMeasureGroups{gap:0!important}
+  #trainerWorkspace #remoteMeasureDock .vita-open-group:not([hidden]){padding:9px 0!important;border-radius:0!important;align-items:center}
+  #trainerWorkspace #remoteMeasureDock .vita-open-group:not([hidden])+ .vita-open-group:not([hidden]){border-top:1px solid var(--rs-edge)!important}
+  #trainerWorkspace #remoteMeasureDock .vita-open-group h3{background:transparent!important;color:#526174!important}
+  #trainerWorkspace #remoteMeasureDock .measure-choice:not(.done){background:#f7f8fa!important;box-shadow:none!important;border-color:#e4e8ed!important}
+  @container(max-width:425px){
+   #trainerWorkspace #remoteMeasureDock:not(.rs-show-labels) .vita-open-group .measure-grid:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  }
+ }
+ main.remote>.rh #remoteProcessStatus.idle:not([hidden]){
+  display:flex!important;align-items:center;min-height:42px;width:100%;margin:6px 0 0!important;padding:0!important;
+  background:none!important;box-shadow:none!important;border:none!important
+ }
+ main.remote>.rh #remoteProcessStatus.idle #remoteProcessLabel{color:#59677a!important;font-weight:500!important;padding:0!important}
+ main.remote>.rh #remoteProcessStatus.idle :is(.remote-hold-inline,.remote-process-track,#remoteProcessOrigin,#remoteProcessTime){display:none!important}
+ #trainerWorkspace #remoteMeasureDock .ux-quick-measures{background:transparent!important;padding:0!important;box-shadow:none!important;border:0!important;margin:12px 0!important}
+ #trainerWorkspace #remoteMeasureDock .ux-quick-measures h3{color:var(--rs-ink)!important}
+ #trainerWorkspace #remoteMeasureDock .ux-quick-grid button{background:white!important;border-color:var(--rs-edge)!important}
+ #trainerWorkspace #remoteMeasureDock .ux-quick-grid button .rs-short{color:var(--rs-ink)!important}
+ #trainerWorkspace #trainerNotesContent .tn-entry{display:flex!important;flex-direction:column;gap:8px;min-width:0;margin:0}
+ #trainerWorkspace .tn-entry label{color:var(--rs-ink)!important;font:700 16px system-ui!important}
+ #trainerWorkspace .tn-entry #tnInput{flex:1 0 auto;min-height:110px!important;height:auto!important;box-sizing:border-box;width:100%;padding:10px!important;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui!important}
+ #trainerWorkspace .tn-entry-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #trainerWorkspace .tn-entry-actions button{min-height:44px!important;padding:6px!important;min-width:0!important;border-radius:10px!important;background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important}
+ #trainerWorkspace .tn-entry-actions button:first-child{background:var(--rs-red)!important;color:white!important}
+ @media(min-width:700px){
+  #trainerWorkspace #remoteMeasureDock{min-height:1px;margin-top:12px!important}
+  #trainerWorkspace #remoteMeasureDock .ux-quick-measures{margin-top:0!important}
+  #trainerWorkspace.notes-expanded>:is(.remote-flow-stack,#trainerNotesSection:not([hidden])){align-self:stretch!important;display:flex!important;flex-direction:column!important;align-items:stretch!important}
+  #trainerWorkspace .remote-flow-stack>.remote-scenarios-standalone:not([hidden]){flex:1 0 auto!important;display:flex!important;flex-direction:column!important}
+  #trainerWorkspace .vita-chronology-wrap,#trainerWorkspace #trainerNotesContent:not([hidden]),#trainerWorkspace .tn-entry{flex:1 0 auto!important}
+  #trainerWorkspace #trainerNotesContent:not([hidden]){display:flex!important;flex-direction:column!important;max-height:none!important}
+ }
  #remoteMeasureDock .rs-groups button,#documentationCard .measure-tab{font:700 13px system-ui!important;min-width:0!important;min-height:44px!important;padding:4px!important;border-radius:11px!important}
  #documentationCard .measure-tab:not(.active){border:1px solid #d5dce4!important;background:#fff!important;color:var(--rs-ink)!important}
  #documentationCard .measure-tab.active{background:var(--rs-red)!important;color:white!important}
@@ -321,7 +462,7 @@
  .notes-head .notes-actions button:first-child{background:var(--rs-red)!important;color:white!important}
  .notes-category strong{background:var(--rs-soft)!important;color:var(--rs-red)!important}
 }
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  .ux-live-dock :is(.rs-nav-links,.extras-dock,#remoteAnamFab){display:none!important}
  .ux-live-dock .ux-mobile-dock:not([hidden]){display:flex!important;z-index:260!important}
  .ux-live-dock .ux-mobile-dock button:not([hidden]){border:0!important;background:white!important;color:var(--rs-ink)!important;box-shadow:none!important}
@@ -343,7 +484,7 @@
 }
 }
 @layer rsDesign {
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  :is(.remote-patient-controls .vital-card,.free-vitals .free-vital):not(.vital-inactive):not(.vita-pox-off)::after{
   top:8px!important;right:7px!important;bottom:auto!important;font:600 10px/1.2 system-ui!important;color:#42536a!important}
  :is(.remote-patient-controls .vital-card,.free-vitals .free-vital):not(.vital-inactive):not(.vita-pox-off){
@@ -408,11 +549,11 @@
  dialog.rs-tools button:not([hidden]){min-height:48px!important;background:#f3f5f8!important;border:0!important;color:var(--rs-ink)!important;border-radius:12px!important}
  dialog.rs-tools button svg{display:none}
 }
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  body[data-rs-shell] .rs-platform-nav .rs-nav-links,body.ux-live-dock .ux-mobile-dock:not([hidden]){inset:auto 0 0!important;max-width:none!important;border-radius:0!important;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px))!important;height:auto!important;box-shadow:0 -4px 16px #1726380b!important}
  body.ux-live-dock .training-controls{display:none!important}
  body.ux-live-dock .ux-mobile-dock:not([hidden]) button span{font-size:clamp(11px,3vw,14px)!important;white-space:normal!important}
- body.ux-live-dock .ux-mobile-dock:not([hidden]) button:nth-child(4){color:var(--rs-ink)!important;background:#f3f5f8!important}
+ body.ux-live-dock .ux-mobile-dock:not([hidden]) button:nth-last-child(2){color:var(--rs-ink)!important;background:#f3f5f8!important}
  body.ux-live-dock .ux-mobile-dock:not([hidden]) button.rs-stop{background:var(--rs-red)!important;color:white!important}
  body.ux-live-dock .ux-mobile-dock:not([hidden]) button.rs-measures{background:white!important;color:var(--rs-ink)!important}
  .remote-patient-controls,#vitaMeasureSearch{scroll-margin-top:75px}
@@ -431,7 +572,7 @@
 }
 }
 @layer rsDesign {
-@media screen and (max-width:1024px){
+@media screen and (max-width:1180px),screen and (max-width:1366px) and (any-pointer:coarse){
  #newCase.workspace-tile.editor:not([hidden]){display:flex!important;justify-content:center!important;align-items:center!important}
  .portal-shell .modules{margin:0 auto!important}
  #caseStartBody .ux-start-step{overflow-wrap:anywhere!important}
@@ -879,5 +1020,71 @@
   #debriefBackdrop .rs-row .rs-points{justify-self:end}
   #debriefBackdrop .rs-row .rs-cycle{flex-wrap:wrap!important;gap:5px!important}
  }
+}
+}
+
+@layer rsDesign {
+@media screen {
+ main.remote>.rh>.remote-top,.free-unified-header .free-header-shell>.remote-top{order:-4!important;border-top:none!important;border-bottom:1px solid var(--rs-edge)!important;padding:0 0 9px!important;margin:0 0 8px!important}
+ main.remote>.rh>.remote-role-badge,.free-header-shell #freeRoleBadge{order:-3!important}
+ main.remote>.rh>.remote-title-row,.free-unified-header .free-header-shell>.remote-title-row{order:-2!important;margin:0!important}
+ main.remote>.rh #remoteProcessStatus,.free-header-shell #freeProcessStatus{order:-1!important}
+ #trainerWorkspace .remote-flow-stack .rs-log-only .vita-chronology-wrap,#trainerWorkspace .rs-log-only #vitaChronology{flex:0 0 auto!important;align-content:start!important;grid-auto-rows:max-content!important;height:auto!important;background:white!important}
+ #trainerWorkspace .rs-log-only #vitaChronology>*{flex:none!important;height:auto!important}
+ #trainerWorkspace .tn-entry-actions{grid-template-columns:1fr!important}
+ #adminMenu{grid-template-columns:repeat(auto-fit,minmax(min(100%,268px),1fr))}
+ .admin-sub:not([hidden]){display:grid;gap:14px;margin-top:16px}
+ .admin-sub[hidden]{display:none!important}
+ .admin-sub .admin-grid{margin:0}
+ .admin-shell .rs-catalog #caseMeasureVisibility{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,202px),1fr));gap:7px;margin:12px 0}
+ .admin-shell .rs-catalog #caseMeasureVisibility button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;text-align:left;background:white!important;border:1px solid var(--rs-edge)!important;color:var(--rs-ink)!important;font-size:14px;overflow-wrap:anywhere}
+ .rs-catalog button small{color:var(--rs-red);font-weight:700}
+ .rs-catalog #cloudMeasureCreate{scroll-margin-top:90px;border:1px solid var(--rs-edge);border-radius:14px;padding:14px}
+ .rs-catalog summary{cursor:pointer;color:var(--rs-red);font-weight:700}
+ .rs-catalog #cloudMeasureForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:14px 0 0}
+ .rs-catalog #cloudMeasureForm :is(input,select){width:100%;min-width:0;box-sizing:border-box}
+ .rs-catalog :is(.cloud-measure-fields,.cloud-measure-actions){grid-column:1/-1}
+ .rs-catalog :is(.cloud-measure-field-title,.cloud-measure-option,.cloud-measure-field-head,.cloud-measure-actions){display:flex;gap:8px;align-items:center;justify-content:space-between}
+ .rs-catalog .cloud-measure-field-title label,.rs-catalog .cloud-measure-actions p{flex:1;min-width:0}
+ .rs-catalog .cloud-measure-actions{flex-wrap:wrap}
+ .rs-catalog .cloud-measure-option-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:7px;margin:8px 0}
+ .rs-catalog .cloud-measure-field{border:1px solid var(--rs-edge);border-radius:12px;margin-top:10px;padding:12px}
+ .rs-catalog .cloud-measure-remove{color:var(--rs-red)!important;background:var(--rs-soft)!important;min-width:42px}
+ .rs-catalog #cloudMeasureSave,.rs-catalog #newMeasure,#freeObservationRail #cloudFreeNote{background:var(--rs-red)!important;color:white!important;border:0!important}
+ .free-unified-header .free-header-shell #freeProcessStatus{width:100%!important;padding:0!important;margin:6px 0 0!important;min-height:42px;border:0!important;box-shadow:none!important}
+ #freeProcessStatus .fg-process-top{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;min-height:38px;font:650 13px system-ui!important;padding:0!important}
+ #freeProcessLabel{overflow-wrap:anywhere}
+ #freeProcessTime{color:var(--rs-red)!important}
+ #freeProcessStatus .fg-process-track{height:4px!important;margin:0!important;background:var(--rs-edge)!important}
+ #freeProcessFill{background:var(--rs-red)!important}
+ #freeProcessStatus:has(#freeProcessTime:empty) :is(#freeHoldBtn,.fg-process-track){display:none!important}
+ #freeProcessStatus #freeHoldBtn{min-height:40px!important;padding:6px 9px!important;border-radius:10px!important;border:1px solid var(--rs-edge)!important;background:white!important;color:var(--rs-ink)!important}
+ body:has(.free-unified-header) main.wrap{display:grid!important;gap:12px!important;padding-bottom:calc(95px + env(safe-area-inset-bottom))!important}
+ body:has(.free-unified-header) .rs-nav-links{display:none!important}
+ main.wrap :is(#vitalGrid,#documentationCard,#freeObservationRail){scroll-margin-top:90px}
+ main.wrap #freeObservationRail{display:flex!important;position:static!important;flex-direction:column;gap:9px;max-height:none!important;height:auto!important;width:100%!important}
+ #freeObservationRail header{background:white!important;color:var(--rs-ink)!important;padding:0!important;font-size:19px}
+ #freeObservationRail header span{font-size:12px;color:#536277}
+ main.wrap #freeObservationRows{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px;max-height:none!important}
+ #freeObservationRows .obs-tile{background:var(--tone,#f3f5f8);color:var(--fg,var(--rs-ink));display:grid;grid-template-columns:minmax(0,1fr) 44px;border-radius:12px;border:1px solid var(--rs-edge)}
+ #freeObservationRows .obs-tile button{background:transparent!important;color:inherit!important;border:0!important;box-shadow:none!important;min-width:0!important;padding:7px!important;text-align:left;overflow-wrap:anywhere;min-height:58px}
+ #freeObservationRows .obs-tile:has(input:not([hidden])),#freeObservationRows .obs-tile input{grid-column:1/-1;width:100%;min-width:0;box-sizing:border-box}
+ #freeObservationRail #freeObservationText{flex:1 0 auto;min-height:110px!important;field-sizing:content;resize:vertical;max-height:none!important;font:16px/1.4 system-ui!important}
+ #freeObservationRail :is(#cloudFreeNote,#freeObservationClear){min-height:44px;border-radius:10px}
+ body .free-unified-header~main .training-controls{display:flex!important;position:fixed!important;inset:auto 0 0!important;z-index:240;background:white!important;border-top:1px solid var(--rs-edge);border-radius:0!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;gap:4px!important;box-sizing:border-box;max-width:none!important;margin:0!important;width:100%!important}
+ body .free-unified-header~main.wrap .training-controls button:not([hidden]){display:flex!important;align-items:center;justify-content:center;flex:1 1 0!important;min-width:0!important;min-height:48px!important;font:700 clamp(11px,3vw,15px)/1.2 system-ui!important;padding:3px!important;border:0!important;border-radius:10px!important;background:white!important;color:var(--rs-ink)!important}
+ body .free-unified-header~main.wrap .training-controls button#endFreeBtn:not([hidden]){background:var(--rs-red)!important;color:white!important}
+ body .free-unified-header~main.wrap .training-controls button#pauseFreeBtn:not([hidden]){background:#f3f5f8!important}
+ body:has(#freeReviewOverlay:not([hidden]),#finalDocOverlay:not([hidden])) main.wrap .training-controls{display:none!important}
+}
+@media screen and (min-width:700px){
+ body:has(.free-unified-header) main.wrap{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body:has(.free-unified-header) main.wrap>.control-card{grid-column:1/-1!important;grid-row:1!important}
+ body:has(.free-unified-header) main.wrap>#documentationCard{grid-column:1!important;grid-row:2!important;align-self:stretch!important}
+ body:has(.free-unified-header) main.wrap>#freeObservationRail{grid-column:2!important;grid-row:2!important;align-self:stretch!important}
+}
+@media screen and (max-width:699px){
+ body:has(.free-unified-header) main.wrap{grid-template-columns:minmax(0,1fr)!important}
+ #pauseFreeBtn .free-pause-symbol{display:none!important}
 }
 }

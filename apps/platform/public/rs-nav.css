@@ -31,7 +31,7 @@ body[data-rs-portal] .portal-shell,body.vita-entry .entry-wrap{flex:1 0 auto;min
 body[data-rs-portal] .rs-platform-nav,body.vita-entry .rs-platform-nav,body[data-rs-portal] .rs-content-disclaimer,body.vita-entry .rs-content-disclaimer{flex:0 0 auto}
 @media print{body .rs-content-disclaimer{display:none!important}}
 
-@media(max-width:1024px){
+@media(max-width:1180px), (max-width:1366px) and (any-pointer:coarse){
  .rs-platform-nav .rs-nav-inner{padding:5px 10px!important;gap:5px!important;min-height:0!important}
  .rs-platform-nav .rs-nav-brand b{font-size:16px!important}
  .rs-platform-nav .rs-nav-links{padding:0!important;gap:4px!important;flex-wrap:nowrap!important}
@@ -65,8 +65,8 @@ html body[data-rs-shell]{overflow-x:clip!important}
 .rs-platform-nav .rs-account-toggle:focus-visible{outline:2px solid #16778b;outline-offset:3px}
 body .rs-content-disclaimer{margin:8px auto 0!important;padding:8px clamp(14px,3vw,34px) max(10px,env(safe-area-inset-bottom,0px))!important}
 body .rs-content-disclaimer p,body:not(.display-page) .rs-content-disclaimer p{font-size:11px!important;line-height:1.45!important}
-@media(min-width:1025px){.rs-platform-nav .rs-nav-account{gap:8px}.rs-platform-nav .rs-account-menu:empty{display:none}}
-@media(max-width:1024px){
+@media(min-width:1181px) and (not (any-pointer:coarse)), (min-width:1367px){.rs-platform-nav .rs-nav-account{gap:8px}.rs-platform-nav .rs-account-menu:empty{display:none}}
+@media(max-width:1180px), (max-width:1366px) and (any-pointer:coarse){
  :root{--rs-nav-height:92px}
  .rs-platform-nav .rs-nav-account{position:relative;margin-left:auto;justify-content:flex-end}
  .rs-platform-nav .rs-account-toggle:not([hidden]){display:inline-flex!important;align-items:center;justify-content:center;min-width:42px;height:42px;padding:0;border:1px solid #b9cfd9;border-radius:11px;background:#fff;color:#16405a;cursor:pointer}

@@ -102,7 +102,44 @@
   try{
    me=(await api("/api/me")).user;
    if(me?.role!=="admin")throw Error("Administratorberechtigung erforderlich");
-   await refresh();$("adminContent").hidden=false;status("");
+   const toggle=$("showUsers"),panel=$("adminContent");
+   $("adminMenu").hidden=false;status("");
+   let loaded=false;
+   toggle.onclick=async()=>{
+    if(!loaded){
+     toggle.disabled=true;status("Benutzer werden geladen …");
+     try{await refresh();loaded=true;status("");}
+     catch(error){status(error.message,"error");return;}
+     finally{toggle.disabled=false;}
+    }
+    panel.hidden=!panel.hidden;
+    toggle.setAttribute("aria-expanded",String(!panel.hidden));
+   };
+   for(const button of document.querySelectorAll("#adminMenu [data-page]")){
+    const area=$(button.getAttribute("aria-controls"));
+    button.onclick=async()=>{
+     if(!area.dataset.loaded){
+      button.disabled=true;
+      try{
+       const page=button.dataset.page;
+       const res=await fetch(page+".html",{cache:"no-store"});
+       if(!res.ok)throw Error("Bereich konnte nicht geladen werden.");
+       const main=new DOMParser().parseFromString(await res.text(),"text/html").querySelector("main");
+       if(!main?.querySelector("#status"))throw Error("Keine Berechtigung oder Sitzung abgelaufen.");
+       main.querySelector("header")?.remove();
+       main.querySelector("#status").id=area.id+"Status";
+       area.replaceChildren(...main.children);
+       const script=document.createElement("script");script.src=page+".js";
+       await new Promise((ok,fail)=>{script.onload=ok;script.onerror=()=>fail(Error("Laden fehlgeschlagen"));area.append(script)});
+       area.dataset.loaded="true";
+      }catch(error){area.replaceChildren();status(error.message,"error");return;}
+      finally{button.disabled=false;}
+     }
+     area.hidden=!area.hidden;
+     button.setAttribute("aria-expanded",String(!area.hidden));
+    };
+   }
+   await toggle.onclick();
   }catch(e){status(e.message,"error");}
  })();
 })();

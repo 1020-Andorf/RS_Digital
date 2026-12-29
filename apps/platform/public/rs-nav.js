@@ -37,7 +37,7 @@
  toggle?.addEventListener("click",()=>setOpen(toggle.getAttribute("aria-expanded")!=="true"));
  document.addEventListener("click",e=>{if(!nav.querySelector(".rs-nav-account")?.contains(e.target))setOpen(false);});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&toggle?.getAttribute("aria-expanded")==="true")setOpen(false,true);});
- const mobile=window.matchMedia?.("(max-width:1024px)");mobile?.addEventListener?.("change",()=>setOpen(false));
+ const mobile=window.matchMedia?.("(max-width:1180px), (max-width:1366px) and (any-pointer:coarse)");mobile?.addEventListener?.("change",()=>setOpen(false));
  let observer,resizeHandler;
  const observe=()=>{
   observer?.disconnect();if(resizeHandler)window.removeEventListener("resize",resizeHandler);

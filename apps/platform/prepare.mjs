@@ -82,4 +82,43 @@ writeFileSync(academyPath,readFileSync(academyPath,"utf8")
  .replace("Übungschecklisten, Skills und Ausbildungsliteratur suchen …","Dokumente, Skills, Checklisten …")
  .replace("nav('Literatursammlung','book'","nav('Literatur','book'")
  .replace("Lerninhalte, Literatur und Änderungen suchen …","Wissen durchsuchen …"));
+// Platform-only views. Keep the standalone simulator's editor intact.
+{
+ const asset=name=>join(out,name);
+ const load=name=>readFileSync(asset(name),"utf8");
+ const save=(name,text)=>writeFileSync(asset(name),text);
+ const html=load("training/editor.html");
+ const editorJs=load("training/editor.js");
+ const form=html.match(/<details id="cloudMeasureCreate"[\s\S]*?<\/details>/)?.[0];
+ const editBlock=editorJs.match(/let measureEditId=null[\s\S]*?\n};(?=\s*\(async\(\)=>\{try\{)/)?.[0];
+ const actionFilter=editorJs.match(/window\.rsIsAction=.*?;\s*\n/)?.[0];
+ if(!form||!editBlock||!actionFilter)throw Error("Maßnahmenverwaltung konnte nicht übernommen werden");
+ save("training/editor.html",html.replace(form,"").replace(/<button type="button" class="cloud-measure-edit"[^>]*>.*?<\/button>/g,""));
+ save("training/editor.js",editorJs.replace(editBlock,""));
+ save("verwaltung/training-tools.html",load("verwaltung/training-tools.html").replace("<!--measure-form-->",form.replace(" Die Fallauswahl wird separat gespeichert.","")));
+ const central=editBlock
+  .replace(",selected=readOfflineMeasureVisibility()","")
+  .replace("vc.api(","api(")
+  .replace(/renderOfflineMeasureVisibility\(.*?\);refreshRules\(\);/g,"")
+  .replace(" und für diesen Fall ausgewählt. Jetzt den Fall speichern.",".")
+  .replace(" Die Fallauswahl separat speichern.","");
+ if(/readOfflineMeasureVisibility|refreshRules|renderOfflineMeasureVisibility/.test(central))throw Error("Unerwartete Fallabhängigkeit im Maßnahmenkatalog");
+ save("verwaltung/training-tools.js",load("verwaltung/training-tools.js").replace("/*measure-controls*/",()=>actionFilter+central));
+ const freeFile="training/free-simulation.html";
+ let screen=load(freeFile);
+ const processBox=screen.match(/<section class="fg-process"[\s\S]*?<\/section>/)?.[0];
+ if(!processBox)throw Error("Status für freies Training fehlt");
+ screen=screen.replace(processBox,"").replace('<div id="freeRoleBadge"',processBox+'<div id="freeRoleBadge"')
+  .replace('<details><summary>Weitere Notizen</summary>','<label for="freeObservationText">Freie Dokumentation</label>')
+  .replace('Notiz ins Cloud-Archiv übernehmen</button></details>','Speichern</button>')
+  .replace('<div class="training-controls">','<div class="training-controls"><button type="button" onclick="document.getElementById(\'vitalGrid\').scrollIntoView()">Werte</button><button type="button" onclick="document.getElementById(\'documentationCard\').scrollIntoView()">Maßn.</button><button type="button" onclick="document.getElementById(\'freeObservationRail\').scrollIntoView()">Notizen</button>')
+  .replace('■ Training beenden','Ende');
+ save(freeFile,screen);
+ const observationFile="training/js/free-observation.js";
+ const obs=load(observationFile).replace("['EE','EE']","['EE','Erster Eindruck']")
+  .replace("v.mark==='no'?'✗':'–'","v.mark==='no'?'✗':v.mark==='partial'?'Teilweise':'–'")
+  .replace(/const row=el\('div',undefined,'free-ob-row'\).*?host.append\(row\)/,
+    'host.append(window.observationTile(id,title,data[id],220,changes=>{data[id]={...(data[id]||{}),...changes};save();summary()}))');
+ save(observationFile,readFileSync(join(apps,"vitasim/cloud/training/observation-tiles.js"),"utf8")+"\n;"+obs);
+}
 console.log("Plattform-Assets erzeugt: Portal, VitaSim, Wissen und Prüfung");

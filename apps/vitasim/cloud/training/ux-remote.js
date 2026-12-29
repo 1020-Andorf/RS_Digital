@@ -4,6 +4,22 @@
 const remote=window.VitaRemoteCloud,ux=window.VitaUX;
 if(!remote||!ux||remote.examLinked)return;
 const $=id=>document.getElementById(id);
+const progress=$("remoteProcessStatus");
+const titleRow=document.querySelector("main.remote>.rh .remote-title-row");
+if(progress&&titleRow){
+ titleRow.after(progress);
+ const syncProgress=()=>{
+  const chip=document.querySelector(".rs-elapsed");
+  if(!chip)return;
+  const show=!progress.hidden&&!progress.classList.contains("idle");
+  chip.toggleAttribute("data-progress",show);
+  if(show)chip.style.setProperty("--progress",$("remoteProcessFill").style.width||"0%");
+ };
+ const observer=new MutationObserver(syncProgress);
+ observer.observe(progress,{attributes:true,attributeFilter:["hidden","class"]});
+ observer.observe($("remoteProcessFill"),{attributes:true,attributeFilter:["style"]});
+ syncProgress();
+}
 const practice=s=>s&&s.caseDefinition?.caseMode!=="algorithm"&&!s.freeMode&&!/Prüfung/i.test(s.trainingMeta?.purpose||"");
 const active=s=>s&&["running","paused"].includes(s.phase);
 const button=(text,action,icon)=>{const b=document.createElement("button");b.type="button";if(icon)b.innerHTML=ux.icon(icon);const label=document.createElement("span");label.textContent=text;b.append(label);b.onclick=action;return b;};
@@ -41,6 +57,13 @@ anam.lastElementChild.textContent="Anamnese";
 menu.append(notes,findings,anam,sounds,stopSound,button("Schließen",()=>menu.close()));
 menu.addEventListener("click",e=>{if(e.target===menu||e.target.closest("button"))menu.close();},true);
 bar.append(vital,measures,more,pause,end);
+const wide=matchMedia("(min-width:700px)");
+function placeMedia(){
+ if(wide.matches)more.before(sounds,anam);
+ else menu.insertBefore(anam,stopSound),menu.insertBefore(sounds,stopSound);
+}
+wide.addEventListener("change",placeMedia);
+placeMedia();
 document.body.append(bar,menu);
 const logHeading=document.querySelector(".remote-scenarios-standalone .vita-chronology-heading h3");
 if(logHeading)logHeading.textContent="Verlauf";
@@ -109,34 +132,23 @@ const {decorate:addSymbol,toggle:labelToggle}=window.RSMeasureLabels;
 let quickHost,quickSig="";
 const groups=$("remoteMeasureGroups");
 if(groups){
- const filters=document.createElement("div");
- filters.className="rs-groups";
- filters.setAttribute("role","group");
- filters.setAttribute("aria-label","Maßnahmen nach Bereich");
- const legend=labelToggle(groups.parentElement);
- groups.before(filters);
- filters.before(legend);
- let selected="",signature="";
+ groups.before(labelToggle(groups.parentElement));
  function filterMeasures(){
   const sections=[...groups.querySelectorAll(".vita-open-group")];
-  const names=sections.map(section=>section.querySelector("h3").textContent);
+  sections.forEach(section=>{
+   const heading=section.querySelector("h3");
+   const name=heading.dataset.fullName||heading.textContent;
+   const code=name==="NFS Maßnahmen"?"NFS":name.match(/^([ABCDE])\s+[–-]/)?.[1];
+   if(code&&!heading.dataset.fullName){
+    heading.dataset.fullName=name;
+    heading.title=name;
+    heading.setAttribute("aria-label",name);
+    heading.textContent=code;
+   }
+  });
   const searching=!!$("vitaMeasureSearch")?.value.trim();
 
-  filters.hidden=searching||sections.length<2;
-  if(!searching&&!names.includes(selected))selected="";
-  quickHost?.classList.toggle("rs-filtered",searching||!!selected);
-  if(signature!==JSON.stringify(names)){
-   signature=JSON.stringify(names);
-   filters.replaceChildren();
-   for(const name of ["",...names]){
-    const shortName={"Erster Eindruck":"EE","NFS Maßnahmen":"NFS","ABCDE / Diagnostik":"Diag.","CRM / Maßnahmen":"CRM"}[name];
-    const choice=button(shortName||name.split(" – ")[0]||"Alle",()=>{selected=name;filterMeasures();});
-    choice.setAttribute("aria-label",name||"Alle Maßnahmen");
-    filters.append(choice);
-   }
-  }
-  [...filters.children].forEach((el,i)=>el.setAttribute("aria-pressed",String((names[i-1]||"")===selected)));
-  sections.forEach((section,i)=>section.hidden=!!selected&&!searching&&names[i]!==selected);
+  quickHost?.classList.toggle("rs-filtered",searching);
   const labels=new Map((remote.snapshot()?.measureCatalog?.measures||[]).map(({label})=>[label.replaceAll(" / "," "),label]));
   for(const item of groups.querySelectorAll(".measure-choice")){
    const copy=item.querySelector(".measure-choice-label");
@@ -195,8 +207,8 @@ function renderQuick(s){
   addSymbol(item,m.label);
   slots.append(item);
  }
- const details=document.createElement("select");details.setAttribute("aria-label","Maßnahme mit Kommentar oder Details");details.append(new Option("Mit Kommentar / Details …",""),...items.map(m=>new Option(m.displayName||m.label,m.label)));details.onchange=()=>{const v=details.value;details.value="";if(v)selectRemoteMeasure(v,true);};
- quickHost.append(slots,details);
+ quickHost.append(slots);
+
 }
 const chart=$("debriefChart");if(chart){const key=document.createElement("p");key.className="ux-chart-key";key.textContent="Goldene Markierung = dokumentierte Maßnahme";chart.before(key);}
 let lastRun;

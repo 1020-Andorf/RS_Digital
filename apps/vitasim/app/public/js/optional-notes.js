@@ -40,7 +40,7 @@ window.VitaSimTrainerNotes=(function(){
  function setObservation(id,changes){const all=observations();const next={...all,[id]:{...(all[id]||{}),...changes,time:fmt(clock)}};if(!write(marksKey,next))return false;renderSummary();if(popup&&!popup.hidden)renderPopup()}
  function renderObservations(){const target=$('tnObservations');if(!target)return;target.replaceChildren();const all=observations();for(const [id,title] of categories){
    if(window.observationTile){
-    const labels={'3S':'3S · Sicherheit',EE:'Erster Eindruck',A:'Atemweg',B:'Atmung',C:'Kreislauf',D:'Neurologie',E:'Umgebung'};
+    const labels={EE:'Erster Eindruck'};
     target.append(window.observationTile(id,labels[id]||title,all[id],220,changes=>setObservation(id,changes)));
     continue;
    }
@@ -56,18 +56,27 @@ window.VitaSimTrainerNotes=(function(){
   if(name!==helper)continue;for(const [k,v] of items){const row=el('div','tn-helper-row');row.append(el('b','',k),el('span','',v));list.append(row)}}}
  function mount(){content.replaceChildren();content.append(el('div','tn-quick-head',window.observationTile?'Tippen wechselt den Status. ✎ öffnet den Kommentar.':'✓ / ✗ auswählen, bei Bedarf kurz kommentieren.'));
   const list=el('div','tn-observation-list');list.id='tnObservations';content.append(list);renderObservations();
-  const extraButton=el('button','tn-secondary-toggle','＋ Zusatznotizen & Merkhilfen');extraButton.type='button';extraButton.setAttribute('aria-expanded','false');content.append(extraButton);
-  const extra=el('div','tn-extra-box');extra.hidden=true;extraButton.onclick=()=>{extra.hidden=!extra.hidden;extraButton.setAttribute('aria-expanded',String(!extra.hidden))};content.append(extra);
-  const meta=el('div','tn-meta');meta.append(el('span','','Nur auf diesem Gerät'),el('strong','','Fallzeit: --:--'));meta.lastChild.id='tnClock';extra.append(meta);
-  const details=el('details','tn-tools');details.append(el('summary','','Merkhilfen'));const tabs=el('div','tn-helper-tabs');tabs.id='tnHelperTabs';const items=el('div','tn-helper-list');items.id='tnHelperItems';details.append(tabs,items);extra.append(details);
-  const entry=el('div','tn-entry');const label=el('label','','Freie Zusatznotiz');label.htmlFor='tnInput';const input=el('textarea');input.id='tnInput';input.placeholder='Weitere Beobachtung …';const actions=el('div','tn-entry-actions');const save=el('button','','Speichern');const marker=el('button','','Zeitmarker');save.type=marker.type='button';save.onclick=()=>{const text=input.value.trim();if(!text)return;saveNote(text.slice(0,3000));input.value=''};marker.onclick=()=>saveNote('Wichtiger Moment (Marker)');actions.append(save,marker);entry.append(label,input,actions);extra.append(entry);
-  const head=el('div','tn-list-head');head.append(el('strong','','Zusatznotizen'));const clear=el('button','tn-clear','Alles löschen');clear.type='button';clear.onclick=clearNotes;head.append(clear);extra.append(head);
-  const saved=el('div','tn-list');saved.id='tnSaved';extra.append(saved);
-  showHelpers();renderAll();poll();if(!interval)interval=setInterval(poll,1800)
+  const entry=el('div','tn-entry');const label=el('label','','Freie Dokumentation');label.htmlFor='tnInput';const input=el('textarea');input.id='tnInput';input.placeholder='Freie Dokumentation …';const actions=el('div','tn-entry-actions');const save=el('button','','Speichern');save.type='button';save.onclick=()=>{const text=input.value.trim();if(!text)return;saveNote(text.slice(0,3000));input.value=''};actions.append(save);entry.append(label,input,actions);content.append(entry);
+  function fitNote(){
+   input.style.flex='0 0 auto';
+   input.style.setProperty('height','0px','important');
+   input.style.setProperty('height',(input.scrollHeight+2)+'px','important');
+   input.style.removeProperty('flex');
+  }
+  input.addEventListener('input',fitNote);
+  const submitNote=save.onclick;
+  save.onclick=async()=>{await submitNote();fitNote()};
+  let lastWidth=0;
+  const sizeWatch=new ResizeObserver(([e])=>{
+   if(!input.isConnected){sizeWatch.disconnect();return}
+   if(e.contentRect.width!==lastWidth){lastWidth=e.contentRect.width;fitNote()}
+  });
+  sizeWatch.observe(input);
+renderAll();poll();if(!interval)interval=setInterval(poll,1800)
  }
  function updateLayout(){const wrapper=$('trainerWorkspace');wrapper?.classList.toggle('notes-expanded',enabled());content.hidden=!enabled();const rail=$('trainerNotesRailButton');rail?.setAttribute('aria-expanded',String(enabled()));const button=$('liveNotesOpen');if(button)button.hidden=true;const debrief=$('debriefNotesOpen');if(debrief)debrief.hidden=true;renderSummary()}
  function switchNotes(value){const alwaysOn=true;try{localStorage.setItem(enabledKey,'1')}catch{}toggle.checked=alwaysOn;mount();updateLayout()}
- function pollToken(token){if(!token)return;if(!knownToken){knownToken=token;write(metaKey,{token});return}if(token===knownToken)return;knownToken=token;write(metaKey,{token});try{localStorage.removeItem(key);localStorage.removeItem(marksKey);localStorage.removeItem('vitasim.notesFreeDraft.v1')}catch{}renderObservations();renderAll();const input=$('tnInput');if(input)input.value=''}
+ function pollToken(token){if(!token)return;if(!knownToken){knownToken=token;write(metaKey,{token});return}if(token===knownToken)return;knownToken=token;write(metaKey,{token});try{localStorage.removeItem(key);localStorage.removeItem(marksKey);localStorage.removeItem('vitasim.notesFreeDraft.v1')}catch{}renderObservations();renderAll();const input=$('tnInput');if(input){input.value='';input.dispatchEvent(new Event('input'))}}
  async function poll(){try{const res=await fetch('/api/state',{cache:'no-store'});if(!res.ok)return;const state=await res.json();clock=Number(state.elapsed)||0;pollToken(String(state.noteSessionToken||''));const label=$('tnClock');if(label)label.textContent='Fallzeit: '+fmt(clock)}catch{}}
  function init(){section=$('trainerNotesSection');toggle=$('trainerNotesToggle');content=$('trainerNotesContent');popup=$('trainerNotesPopup');body=$('trainerNotesPopupBody');if(!section||!toggle)return;
   knownToken=read(metaKey,{})?.token||'';section.hidden=false;toggle.checked=true;toggle.disabled=true;const railButton=$('trainerNotesRailButton');if(railButton){railButton.disabled=true;railButton.title='Beobachtungen dauerhaft eingeblendet';railButton.setAttribute('aria-expanded','true')}switchNotes(true);
