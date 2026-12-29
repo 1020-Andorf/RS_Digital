@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createContext,runInContext} from "node:vm";
 import {readFileSync} from "node:fs";
 import {initial,apply,view} from "../src/state.mjs";
-const code=readFileSync(new URL("../training/notes.js",import.meta.url),"utf8");
+const code=readFileSync(new URL("../training/observation-tiles.js",import.meta.url),"utf8")+readFileSync(new URL("../training/notes.js",import.meta.url),"utf8");
 test("Beobachter wartet, dokumentiert getrennt, öffnet Folgefall automatisch und wartet nach Fertig",async()=>{
  const nodes=new Map(),storage=new Map(),handlers={},nav=[];
  class Node{
@@ -26,11 +26,18 @@ test("Beobachter wartet, dokumentiert getrennt, öffnet Folgefall automatisch un
  const push=()=>socket.onmessage({data:JSON.stringify({type:"state",data:view(s,"control")})});
  push();assert.equal($("notesWaiting").hidden,false);assert.equal($("notesControl").hidden,true);
  s=step(s,"start");push();assert.equal($("notesLive").hidden,false);assert.ok($("notesVitals").children.length>=7);
- const group=$("notesChecklist").children.find(x=>x.children[0].children[0].textContent==="A");
- group.children[1].children[0].onclick();group.children[2].value="Beobachtung A";group.children[2].oninput();
+ const group=$("notesChecklist").children.find(x=>x.children[0].textContent==="Atemweg");
+ for(const result of ["yes","partial","no","","yes","partial"]){
+   group.children[0].onclick();assert.equal(group.dataset.result,result);
+ }
+ assert.equal(group.children[2].hidden,true);
+ group.children[2].focus=()=>{};
+ group.children[1].onclick();assert.equal(group.children[2].hidden,false);
+ group.children[2].value="Beobachtung A";group.children[2].oninput();
  $("notesText").value="Freie Notiz";$("notesText").oninput();
  s=step(s,"stop");push();assert.equal($("notesSummary").hidden,false);assert.equal($("notesLive").hidden,true);
  assert.match(JSON.stringify($("notesSummaryRows")),/Beobachtung A/);
+ assert.match(JSON.stringify($("notesSummaryRows")),/Teilweise/);
  const first=s.runId;
  s=step(s,"load",{caseId:"normal"});s=step(s,"start");push();assert.equal($("notesSummary").hidden,true);
  assert.equal($("notesLive").hidden,false);assert.equal($("notesText").value,"");

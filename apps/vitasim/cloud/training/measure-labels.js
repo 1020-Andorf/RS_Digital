@@ -45,6 +45,24 @@ function caption(label){
  if(!custom.has(label))custom.set(label,"Eig. "+(custom.size+1));
  return custom.get(label);
 }
+function arrow(trend){
+ const path={up:"M2 19L10 11L15 15L26 4M17 4H26V13",down:"M2 4L10 12L15 8L26 19M17 19H26V10",flat:"M2 12H26M19 5L26 12L19 19"}[trend];
+ if(!path||typeof path!=="string")return null;
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ svg.setAttribute("class","rs-arrow "+trend);
+ svg.setAttribute("viewBox","0 0 28 24");
+ svg.setAttribute("aria-label",({up:"Steigend",down:"Fallend",flat:"Gleichbleibend"})[trend]);
+ svg.setAttribute("role","img");
+ const line=document.createElementNS(svg.namespaceURI,"path");
+ line.setAttribute("d",path);svg.append(line);return svg;
+}
+function presentation(label){
+ return window.VitaRemoteCloud?.snapshot?.()?.measureCatalog?.measures?.find(x=>x.label===label);
+}
+function matches(label,q){
+ const normalize=value=>value.toLocaleLowerCase("de").replaceAll("₂","2");
+ return normalize(presentation(label)?.displayName||captions.get(label)||label).includes(normalize(q));
+}
 function decorate(item,label){
  if(!document.body.hasAttribute("data-rs-shell")||item.classList.contains("rs-symbol"))return;
  const full=document.createElement("span");
@@ -52,7 +70,9 @@ function decorate(item,label){
  while(item.firstChild)full.append(item.firstChild);
  const short=document.createElement("span");
  short.className="rs-short";
- short.textContent=caption(label);
+ const m=presentation(label);
+ short.textContent=m?.displayName||caption(label);
+
  const hint=full.querySelector("small")?.textContent||"";
  const status=hint.startsWith("✓")?hint:item.classList.contains("documented")?"✓ dokumentiert":"";
  item.title=label;
@@ -83,7 +103,7 @@ function toggle(container){
  };
  return legend;
 }
-window.RSMeasureLabels={decorate,toggle};
+window.RSMeasureLabels={decorate,toggle,arrow,matches};
 function setup(){
  if(!document.body.hasAttribute("data-rs-shell"))return;
  const items=document.getElementById("measureItems");

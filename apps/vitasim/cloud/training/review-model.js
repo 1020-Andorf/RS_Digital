@@ -17,7 +17,7 @@ function sample(a){
  return out;
 }
 function analysisOf(a){
- const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text})),...(a.observers||[]).flatMap(o=>[...Object.entries(o.rows||{}).filter(([,r])=>r.mark||r.comment).map(([k,r])=>{const [m,s]=(r.time||"00:00").split(":").map(Number);return {t:Math.min(a.elapsedMs/1000,m*60+s),label:o.label+" · "+k+" · "+(r.mark==="yes"?"Durchgeführt":r.mark==="no"?"Auffällig":"")+ (r.comment?" – "+r.comment:"")};}),...(o.text?[{t:a.elapsedMs/1000,label:o.label+" · Freie Notiz: "+o.text}]:[])])].sort((a,b)=>a.t-b.t);
+ const events=[...(a.documentation||[]).map(d=>({t:d.elapsedMs/1000,label:(d.type==="measure"?"DOKUMENTIERT: ":"")+d.label+(d.details?.length?" ["+d.details.join(", ")+"]":"")+(d.comment?" – Kommentar: "+d.comment:"")})),...(a.notes||[]).map(d=>({t:d.elapsedMs/1000,label:"AUSBILDER · Notiz: "+d.text})),...(a.observers||[]).flatMap(o=>[...Object.entries(o.rows||{}).filter(([,r])=>r.mark||r.comment).map(([k,r])=>{const [m,s]=(r.time||"00:00").split(":").map(Number);return {t:Math.min(a.elapsedMs/1000,m*60+s),label:o.label+" · "+k+" · "+(r.mark==="yes"?"Durchgeführt":r.mark==="partial"?"Teilweise":r.mark==="no"?"Auffällig":"")+ (r.comment?" – "+r.comment:"")};}),...(o.text?[{t:a.elapsedMs/1000,label:o.label+" · Freie Notiz: "+o.text}]:[])])].sort((a,b)=>a.t-b.t);
  return {historyTruncated:!!a.historyTruncated,duration:a.elapsedMs/1000,startedAt:a.startedAt,endedAt:a.at,vitals:sample(a),events};
 }
 function practiceMeasures(a){
@@ -27,5 +27,26 @@ function practiceMeasures(a){
   return {time:String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0"),label:String(d.label||""),details:(d.details||[]).filter(Boolean).join(" · "),roles:(d.roles||[]).filter(Boolean).join(" / "),comment:String(d.comment||"")};
  });
 }
-window.VitaReviewModel={sessionOf,sample,analysisOf,practiceMeasures};
+// Only the CPR practice workflow gets a second, qualitative review. Keep the
+// source index even when an inactive QCPR alternative is skipped.
+function isCprPractice(preset,purpose){
+ return preset?.caseMode==="algorithm"&&/^reanimation-/.test(preset.algorithmId)&&!/Prüfung/i.test(purpose||"");
+}
+function practiceCprRows(path,session){
+ const result=[];
+ for(const [index,row] of (path?.rubricRows||[]).entries()){
+  const entry=session.algorithmAssessments?.["step-"+index]||{},roles=[];
+  for(const key of ["po","go"]){
+   const label=row[key];
+   if(!label||!(row[key+"Max"]>0))continue;
+   if(/^QCPR:/.test(label)&&!session.algorithmQcpr)continue;
+   if(/Herzdruckmassage: (?:korrekte )?Frequenz, Drucktiefe(?: und|,) Entlastung/i.test(label)&&session.algorithmQcpr)continue;
+   roles.push({key,label,level:entry[key+"Level"]??(key==="po"?entry.level:null)??"unrated",
+    comment:entry[key+"Comment"]??(key==="po"?entry.comment:null)??""});
+  }
+  if(roles.length)result.push({index,roles});
+ }
+ return result;
+}
+window.VitaReviewModel={sessionOf,sample,analysisOf,practiceMeasures,isCprPractice,practiceCprRows};
 })();

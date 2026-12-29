@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {initial,apply,view} from "../src/state.mjs";
 import {CASES} from "../src/cases.mjs";
+import {roleMax} from "../src/evaluation.mjs";
 import {algorithms} from "../src/catalog.mjs";
 import {readFileSync,writeFileSync,mkdtempSync,cpSync,mkdirSync,readdirSync,rmSync} from "node:fs";
 import {join,dirname} from "node:path";
@@ -28,7 +29,10 @@ test("Original-CSS und Original-Falleditor werden beim Build übernommen, kein P
  const editor=readFileSync(new URL("../public/training/editor.html",import.meta.url),"utf8");
  assert.match(editor,/function collectPreset/);assert.match(editor,/saveCloudCase/);assert.match(editor,/id="cloudMedicationAdd"/);assert.doesNotMatch(editor,/pin==='0000'|navigator.serviceWorker.register|src="\/js\/core\/device-client/);
  assert.doesNotMatch(editor,/id="measureReactionConfigRows"/);
- assert.match(editor,/<h1>Falleditor<\/h1>/);
+ assert.match(editor,/<h1 id="editorCaseTitle">Falleditor<\/h1>/);
+ assert.match(editor,/id="templateToggle" aria-expanded="false" aria-controls="caseTemplates"/);
+ assert.match(editor,/id="caseTemplates" hidden/);
+ assert.match(editor,/class="editor-save-actions">.*id="backToLibrary".*id="saveCloudCase"/);
  assert.match(editor,/cloud-template-tile/);assert.match(editor,/cloudChecklistStatus/);assert.match(editor,/f\.size>2\*1024\*1024/);assert.doesNotMatch(editor,/700 KiB|1 MiB pro Fallpaket/);
  const library=readFileSync(new URL("../public/training/library.html",import.meta.url),"utf8");
  assert.match(library,/id="difficultyFilter"/);
@@ -58,6 +62,7 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.equal(runInContext("typeof MEASURE_REACTION_LABELS",context),"object");
  const adapter=readFileSync(new URL("../public/training/editor.js",import.meta.url),"utf8");
  runInContext(adapter,context);await new Promise(r=>setImmediate(r));
+ assert.equal(els.get("editorCaseTitle").textContent,"Testfall");
  assert.equal(els.get("offlinePinGate").style.display,"none",els.get("offlinePinStatus").textContent);
  // Adding a catalogue measure preserves the editor, populates selection and
  // makes the entry immediately available to trigger configuration.
@@ -72,12 +77,13 @@ test("Originaleditor und Cloud-Adapter initialisieren, Trigger bleiben beim Spei
  assert.match(els.get("caseMeasureVisibility").innerHTML,/data-measure-id/);
  const id=measureRequest.measure.id;
  runInContext("startMeasureEdit("+JSON.stringify(id)+")",context);
- assert.equal(els.get("cloudMeasureName").readOnly,true);
+ assert.ok(!els.get("cloudMeasureName").readOnly);
+ els.get("cloudMeasureName").value="Neuer Titel";
  assert.match(els.get("cloudMeasureFields").innerHTML,/Eins/);
  context.fetch=async(url,opts)=>{assert.match(url,/measure-save$/);measureRequest=JSON.parse(opts.body);return {ok:true,json:async()=>({revision:2,groups:[{key:"A",title:"Airway"}],measures:[measureRequest.measure]})};};
  runInContext('measureFields[0].options=["Geändert","Neu"];renderMeasureFields()',context);
  await els.get("cloudMeasureForm").onsubmit({preventDefault(){}});
- assert.equal(measureRequest.measure.id,id);assert.deepEqual(measureRequest.measure.fields,[{label:"Art",options:["Geändert","Neu"]}]);
+ assert.equal(measureRequest.measure.label,"Neuer Titel");assert.equal(measureRequest.measure.id,id);assert.deepEqual(measureRequest.measure.fields,[{label:"Art",options:["Geändert","Neu"]}]);
  assert.equal(runInContext("caseMeasureCatalog.revision",context),2);
 
  assert.match(els.get("autoTriggerRows").innerHTML,/Testtrigger/);
@@ -246,4 +252,52 @@ test("Mobile Fallbibliothek: kompakte Raumleiste, ausgerichtete Filter, variable
  assert.match(mobile,/\.case-tile-grid \.case-tile-actions>button\{min-height:44px!important/);
  assert.match(html,/id="presentationOpen"/);
  for(const id of ["scenarioTab","examTab","freeSimulation","eveningTab","newCase","q","cat","difficultyFilter","diff"])assert.match(html,new RegExp('id="'+id+'"'));
+});
+
+test("CPR-Fernbedienung zeigt alle aktiven V8-Kriterien und synchronisiert beide Pausentasten",async()=>{
+ const base=new URL("../public/training/",import.meta.url);
+ const css=readFileSync(new URL("rs-review.css",base),"utf8");
+ assert.doesNotMatch(css,/#algorithmCaseWorkspace\s+\.algo-dual-(?:list|totals)[^{]*\{[^}]*display\s*:\s*none/);
+ const js=readFileSync(new URL("js/pages/remote.js",base),"utf8");
+ const pause=js.slice(js.indexOf("function trainingPauseLabel("),js.indexOf("async function endTraining("));
+ const workspace=js.slice(js.indexOf("function algorithmAssessments("),js.indexOf("async function activateCprRosc("));
+ for(const age of ["erwachsene","kind","saeugling"]){
+  const path=algorithms.paths.find(p=>p.id==="reanimation-"+age);
+  const preset={...CASES["cpr-rosc-test"],algorithmId:path.id};
+  let s=step(initial(100,"cpr-rosc-test",preset),"start");
+  const host={},buttons=[0,1].map(()=>({classList:{toggle(){}}}));
+  const ctx=createContext({
+   document:{getElementById:()=>host,querySelectorAll:()=>buttons,body:{classList:{toggle(){}}}},
+   remoteCaseMode:"algorithm",remoteAlgorithmPath:path,esc:String,state:{},liveDebriefSession:{exercisePurpose:"Üben"},
+   window:{VitaSimCore:{isRsExam:purpose=>purpose==="RS-Prüfung"}},
+   fetch:async()=>{s=step(s,s.phase==="paused"?"resume":"pause");return Response.json({state:{paused:s.phase==="paused"}});},
+   replaceRemoteState:patch=>Object.assign(ctx.state,patch),render(){ctx.syncTrainingPause()}
+  });
+  runInContext(pause+workspace,ctx);
+  for(const purpose of ["Üben","RS-Prüfung"])for(const enabled of [false,true]){
+   ctx.liveDebriefSession.exercisePurpose=purpose;
+   s=step(s,"algorithmQcpr",{enabled});ctx.state.algorithmQcpr=enabled;
+   ctx.renderAlgorithmCaseWorkspace();
+   assert.equal(host.hidden,false);assert.ok(host.innerHTML.includes(path.title));
+   assert.match(host.innerHTML,/id="algoPauseBtn"[^>]*><span class="pause-symbol"/);
+   assert.equal(host.innerHTML.includes('id="algorithmTotalPO"'),purpose==="RS-Prüfung");
+   for(const role of ["PO","GO"]){
+    assert.equal(ctx.algorithmMaxTotal(role),200);
+    for(const [i,row] of path.rubricRows.entries()){
+     const max=roleMax(s,i,role);
+     const visible=host.innerHTML.includes('data-step="'+i+'" data-role="'+role+'"')||host.innerHTML.includes('data-step="'+i+'" data-role="shared"');
+     assert.equal(visible,max>0,age+" / "+role+" / "+i);
+     if(max)assert.ok(host.innerHTML.includes(row[role.toLowerCase()]));
+    }
+   }
+  }
+  await Promise.all([ctx.toggleTrainingPause(),ctx.toggleTrainingPause()]);
+  assert.equal(s.phase,"paused");
+  for(const b of buttons)assert.match(b.innerHTML,/pause-symbol play.*Fortsetzen/);
+  await ctx.toggleTrainingPause();
+  assert.equal(s.phase,"running");
+  for(const b of buttons){assert.match(b.innerHTML,/class="pause-symbol".*Pause/);assert.equal(b.disabled,false);}
+  s=step(s,"algorithmPatch",{id:"step-0",patch:{poLevel:"full",goLevel:"partial"}});
+  s=step(s,"stop");assert.equal(s.algorithmAssessments["step-0"].goLevel,"partial");
+ }
 });

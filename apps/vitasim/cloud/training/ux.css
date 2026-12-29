@@ -103,3 +103,47 @@ body .ux-editor-shell .offline-head .cloud-editor-toolbar{background:transparent
  body .ux-editor-shell .offline-head{top:calc(var(--rs-nav-height,0px) + var(--rs-editor-selector-height,54px))!important}
  .ux-editor-shell .fall-editor-subtitle,.ux-editor-shell .cloud-template-panel{scroll-margin-top:calc(var(--rs-nav-height,0px) + var(--rs-editor-selector-height,54px) + var(--rs-editor-head-height,64px) + 16px)}
 }
+
+/* Die Aktionen in der Fernbedienung folgen den Statusanzeigen rechts. */
+body main.remote .rh .remote-top-links{gap:5px!important}
+body main.remote .rh .remote-top-links .cockpit-link,
+body main.remote .rh .remote-top-links #presentationOpen{
+ box-sizing:border-box!important;min-height:30px!important;height:30px!important;
+ padding:0 12px!important;gap:6px!important;align-items:center!important;justify-content:center!important;
+ border:1px solid #31536d!important;border-radius:999px!important;box-shadow:none!important;
+ background:#123b59!important;color:#fff!important;font-size:11px!important;line-height:1!important;
+ font-weight:900!important;white-space:nowrap;cursor:pointer;text-decoration:none;
+}
+body main.remote .rh .remote-top-links [hidden]{display:none!important}
+body main.remote .rh .remote-top-links #presentationOpen svg{width:16px;height:16px}
+body main.remote .rh .remote-top-links :is(.cockpit-link,#presentationOpen):hover{
+ background:#205576!important;border-color:#76b9cf!important;
+}
+body main.remote .rh .remote-top-links :is(.cockpit-link,#presentationOpen):focus-visible{
+ outline:2px solid #78e4ee!important;outline-offset:2px;
+}
+@media(max-width:620px){
+ body main.remote .rh .remote-top-links :is(.cockpit-link,#presentationOpen){
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  flex:0 0 40px!important;padding:0!important;font-size:0!important;gap:0!important;
+ }
+ body main.remote .rh .remote-top-links #presentationOpen svg{width:20px;height:20px}
+}
+
+/* CPR-Rückmeldung unter der Abschlussrunde und der Maßnahmendokumentation. */
+#debriefBackdrop #practiceCpr[hidden],#offlineAlgorithmSelect[hidden]+.cloud-checklist-tools{display:none!important}
+#debriefBackdrop #practiceCpr:not([hidden]){
+ display:block!important;grid-column:1/-1!important;min-width:0;padding:14px;
+ background:#fff;border:1px solid #c9dce4;border-radius:14px;overflow-wrap:anywhere;
+}
+body #debriefBackdrop .practice-review-layout #practiceCpr:not([hidden]) ~ #trainerAssessmentNotes{grid-row:auto!important}
+.practice-cpr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.practice-cpr-head h3{margin:0 auto 0 0;color:#153a51}
+#practiceCprStatus,#practiceCpr>p{font-size:14px;color:#416379}
+#practiceCpr .rs-bank{display:grid;grid-template-rows:1fr auto auto;gap:6px;min-width:0}
+#practiceCpr .rs-comment textarea{width:100%;min-height:42px;box-sizing:border-box}
+.cloud-checklist-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;margin:8px 0}
+.cloud-checklist-tools a,.cloud-checklist-tools summary{color:#176580;font-weight:700;cursor:pointer}
+#cloudChecklistPreview[open]{width:100%}
+#cloudChecklistPreview ol{max-height:42vh;overflow:auto;line-height:1.45;padding-left:2em}
+#cloudChecklistPreview li{padding:7px;border-bottom:1px solid #d5e4ec}

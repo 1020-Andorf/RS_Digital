@@ -87,6 +87,12 @@ function buildIntegratedPrintReport(printRole="PO"){
     const po=pm?Math.min(pm,Math.max(0,Number(x.poPoints??x.points)||0)):'–';
     const go=gm?Math.min(gm,Math.max(0,Number(x.goPoints)||0)):'–';
     const prow=isV8?remoteAlgorithmPath.rubricRows[i].po:n,grow=isV8?remoteAlgorithmPath.rubricRows[i].go:n;
+    if(!exam&&window.VitaReviewModel?.isCprPractice?.(debriefData.preset,s.exercisePurpose)){
+      if(!pm&&!gm)return '';
+      const stateLabel=v=>printEsc(levels[v]||levels.unrated);
+      const notes=[pm&&'PO: '+printEsc(x.poComment||x.comment||'–'),gm&&'GO: '+printEsc(x.goComment||'–')].filter(Boolean).join('<br>');
+      return `<tr><td>${i+1}</td><td>${pm?printEsc(prow):'–'}</td><td>${gm?printEsc(grow):'–'}</td><td>${pm?stateLabel(x.poLevel??x.level):'–'}</td><td>${gm?stateLabel(x.goLevel):'–'}</td><td>${notes}</td></tr>`;
+    }
     return `<tr><td>${i+1}</td><td><b>${printEsc(prow||'–')}</b><br><small>max ${pm||'–'}</small></td><td>${printEsc(grow||'–')}<br><small>max ${gm||'–'}</small></td><td><b>${po}</b></td><td><b>${go}</b></td><td>PO: ${printEsc(x.poComment??x.comment??'–')}<br>GO: ${printEsc(x.goComment||'–')}</td></tr>`;
   }).join(''):'';
   const algoGotPO=algoMode&&remoteAlgorithmPath?remoteAlgorithmPath.nodes.reduce((n,_,i)=>n+(rowMax(i,'PO')?Math.min(rowMax(i,'PO'),Number((s.algorithmAssessments||{})['step-'+i]?.poPoints??(s.algorithmAssessments||{})['step-'+i]?.points)||0):0),0):0;

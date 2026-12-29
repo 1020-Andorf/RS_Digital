@@ -3,6 +3,31 @@
 (()=>{
  const nav=document.querySelector(".rs-platform-nav");
  if(!nav)return;
+ // Keep the live exam title and refresh status in a single responsive row.
+ const examTitle=document.querySelector("body[data-rs-exam-page] .exam-legacy-header #context");
+ const examActions=document.querySelector("#workspace .top-actions");
+ if(examTitle&&examActions){
+  examTitle.setAttribute("role","heading");
+  examTitle.setAttribute("aria-level","1");
+  examActions.prepend(examTitle);
+ }
+ const brand=nav.querySelector(".rs-nav-brand");
+ if(brand){
+  const shortcuts=document.createElement("div");
+  shortcuts.className="rs-shortcuts";
+  const icon=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
+  shortcuts.innerHTML='<button type="button" aria-label="Zurück" title="Zurück">'+icon("M20 12H4m7-7-7 7 7 7")+'</button><a href="/" aria-label="Startseite" title="Startseite">'+icon("M3 10L12 3L21 10V21H15V14H9V21H3Z")+'</a>';
+  const back=shortcuts.firstElementChild;
+  back.disabled=location.pathname==="/"||location.pathname==="/index.html";
+  back.onclick=()=>{
+   const control=document.querySelector("#backToLibrary,.ac-back,.admin-heading a.back,.workspace:not([hidden]) .top-actions #back,#workspace:not([hidden]) .top-actions #back");
+   if(control)return control.click();
+   if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)return history.back();
+   location.assign("/");
+  };
+  brand.before(shortcuts);
+  document.body.classList.add("rs-has-shortcuts");
+ }
  const root=document.documentElement, toggle=nav.querySelector("[data-rs-account-toggle]"),menu=nav.querySelector(".rs-account-menu");
  function setOpen(open,focus=false){
   if(!toggle||!menu)return;

@@ -37,7 +37,12 @@
 #debriefBackdrop button.rs-cycle[data-level="none"] .rs-cycle-status{background:#f2cdd0;color:#8b2c35}
 .rs-pdf-links{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:750px){.rs-banks.split,.rs-main.rs-diagnosis{grid-template-columns:1fr}#debriefBackdrop .rs-main button.rs-cycle{height:auto;min-height:40px!important}}
-#algorithmCaseWorkspace .algo-dual-list,#algorithmCaseWorkspace .algo-dual-totals,#algorithmCaseWorkspace .algo-score-hint,#algorithmCaseWorkspace .cpr-role-legend,#algorithmCaseWorkspace .algo-check-top p{display:none!important}
+/* Keep the live CPR criteria, role legend and exam totals available before and after ROSC. */
+#algorithmCaseWorkspace .algo-score-hint,#algorithmCaseWorkspace .algo-check-top p{display:none!important}
+@media(max-width:820px){
+ #algorithmCaseWorkspace .algo-v8-list>.algo-v8-row.algo-v8-row-single{grid-template-columns:minmax(0,1fr)!important}
+ #algorithmCaseWorkspace .algo-v8-row-single .algo-v8-column-spacer{display:none!important}
+}
 /* Keep the sheet above live controls. Its heading stays fixed while the
    actual body is the only scroll container, including mouse wheel & keyboard. */
 body #remoteAnamSheet:not([hidden]){display:flex!important;flex-direction:column!important;max-height:min(72dvh,720px)!important;overflow:hidden!important;z-index:260!important}

@@ -2,8 +2,63 @@
 const vc=window.VitaCloud,params=new URLSearchParams(location.search);
 const metaFields={cloudCategory:"category",cloudKeywords:"keywordsText",cloudScene:"scene",cloudSafety:"safety",cloudSituation:"situation",cloudGoal:"trainingGoal",cloudInstructor:"instructorText"};
 const dispatchFields={cloudDispatchKeyword:"keyword",cloudDispatchUnit:"unit",cloudDispatchLocation:"location",cloudDispatchPatient:"patient",cloudDispatchDetails:"details"};
-function fillMeta(p){for(const [id,key] of Object.entries(dispatchFields))document.getElementById(id).value=p.dispatch?.[key]||"";for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):key==="category"?(p.category==="Trauma"||!p.category&&/fraktur|trauma|sturz|schnitt|vu |verätzung|wunde/i.test([p.name,p.description,p.instructorText].join(" "))?"Trauma":"Internistisch"):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;document.getElementById("cloudDifficulty").value=["easy","medium","hard"].includes(p.difficulty)?p.difficulty:"unrated";}
-function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.dispatch=Object.fromEntries(Object.entries(dispatchFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);meta.rsExamExample=document.getElementById("cloudExamExample").checked===true;meta.difficulty=document.getElementById("cloudDifficulty").value||"unrated";return meta;}
+// A missing selection keeps the usage-based shortcuts. An empty selection hides them.
+const visibilityBox=$("caseMeasureVisibility");
+let autoQuick,quickOptions,quickPicker,quickIds=[];
+function installQuickPicker(){
+ quickPicker=document.createElement("details");
+ quickPicker.className="rs-quick-picker";
+ quickPicker.innerHTML='<summary></summary><label><input type="checkbox" checked> Automatisch nach Häufigkeit</label><p></p><div class="rs-quick-options"></div>';
+ visibilityBox.after(quickPicker);
+ autoQuick=quickPicker.querySelector("input");quickOptions=quickPicker.querySelector(".rs-quick-options");
+
+ autoQuick.onchange=syncQuickMeasures;
+ quickOptions.onchange=({target})=>{
+  quickIds=quickIds.filter(id=>id!==target.value);
+  if(target.checked)quickIds.push(target.value);
+  updateQuickSummary();
+ };
+ visibilityBox.addEventListener("change",syncQuickMeasures);
+ loadQuickMeasures(cloudSource||{});
+}
+function readQuickMeasures(){
+ if(!autoQuick)return cloudSource?.quickMeasures;
+ return autoQuick.checked?undefined:[...quickIds];
+}
+function updateQuickSummary(){
+ const mode=autoQuick.checked?"Automatisch":quickIds.length?quickIds.length+" ausgewählt":"Aus";
+ quickPicker.querySelector("summary").textContent="Schnellzugriff · "+mode;
+ for(const box of quickOptions.querySelectorAll("input")){
+  const rank=quickIds.indexOf(box.value)+1;
+  box.nextElementSibling.textContent=rank?rank+". ":"";
+ }
+}
+function syncQuickMeasures(){
+ if(!quickPicker)return;
+ const enabled=[...visibilityBox.querySelectorAll("input:checked")];
+ const allowed=new Set(enabled.map(input=>input.value));
+ quickIds=quickIds.filter(id=>allowed.has(id));
+ quickPicker.querySelector("p").textContent=autoQuick.checked?"Bis zu vier häufig verwendete Maßnahmen. Für eine eigene Auswahl die Automatik ausschalten.":!enabled.length?"Aktiviere zuerst Maßnahmen in der Liste oben.":"Die Reihenfolge beim Auswählen bestimmt die Reihenfolge der Kacheln. Ohne Auswahl bleibt der Schnellzugriff ausgeblendet.";
+ quickOptions.hidden=autoQuick.checked;
+ quickOptions.replaceChildren();
+ for(const source of autoQuick.checked?[]:enabled){
+  const label=document.createElement("label"),box=document.createElement("input");
+  box.type="checkbox";box.value=source.value;box.checked=quickIds.includes(box.value);
+  label.append(box,document.createElement("b"),source.closest("label").textContent.trim());quickOptions.append(label);
+ }
+ updateQuickSummary();
+}
+const originalVisibility=renderOfflineMeasureVisibility,originalBulk=setCaseMeasureVisibility;
+renderOfflineMeasureVisibility=selected=>{originalVisibility(selected);syncQuickMeasures();};
+setCaseMeasureVisibility=on=>{originalBulk(on);syncQuickMeasures();};
+function loadQuickMeasures(p){
+ if(!quickPicker)return;
+ autoQuick.checked=!Array.isArray(p.quickMeasures);
+ quickIds=autoQuick.checked?[]:[...new Set(p.quickMeasures)];
+ syncQuickMeasures();
+}
+function fillMeta(p){loadQuickMeasures(p);for(const [id,key] of Object.entries(dispatchFields))document.getElementById(id).value=p.dispatch?.[key]||"";for(const [id,key] of Object.entries(metaFields))document.getElementById(id).value=key==="keywordsText"?(p.keywordsText||(p.keywords||[]).join(", ")):key==="category"?(p.category==="Trauma"||!p.category&&/fraktur|trauma|sturz|schnitt|vu |verätzung|wunde/i.test([p.name,p.description,p.instructorText].join(" "))?"Trauma":"Internistisch"):p[key]||"";document.getElementById("cloudExamExample").checked=p.rsExamExample===true;document.getElementById("cloudDifficulty").value=["easy","medium","hard"].includes(p.difficulty)?p.difficulty:"unrated";}
+function currentMeta(){const meta=Object.fromEntries(Object.entries(metaFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.dispatch=Object.fromEntries(Object.entries(dispatchFields).map(([id,key])=>[key,document.getElementById(id).value.trim()]));meta.keywords=meta.keywordsText.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean);meta.rsExamExample=document.getElementById("cloudExamExample").checked===true;meta.difficulty=document.getElementById("cloudDifficulty").value||"unrated";meta.quickMeasures=readQuickMeasures();return meta;}
 let cloudSource=null,cloudRevision=null,cloudId=null,loadingCloud=false;
 let soundCues={},findings=[];
 let legacyReactions={},mediaMeta={imageTitles:{},soundTitles:{},introImages:[],monitorImages:[]};
@@ -99,7 +154,7 @@ function cloudEventOptions(selected=''){
  if(selected&&!list.some(([k])=>k===selected))list.push([selected,selected+' (Verknüpfung prüfen)']);
  return list.map(([k,n])=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(n)+'</option>').join('');
 }
-function normalizedRule(r,i){const cs=structuredClone(r.conditions?.length?r.conditions:r.condition?[r.condition]:[defaultAutoCondition()]);for(const c of cs)if(c?.type==='measure'){const m=caseMeasureCatalog.measures.find(m=>m.id===c.measure);if(m)c.measure=m.label;}return {...r,id:r.id||'trigger-'+(i+1),name:r.name||'Trigger '+(i+1),logic:r.logic==='or'?'or':'and',conditions:cs,action:{event:r.action?.event||'',note:r.action?.note||''}};}
+function normalizedRule(r,i){const cs=structuredClone(r.conditions?.length?r.conditions:r.condition?[r.condition]:[defaultAutoCondition()]);for(const c of cs)if(c?.type==='measure'){const m=caseMeasureCatalog.measures.find(m=>m.id===c.measure||m.aliases?.includes(c.measure));if(m)c.measure=m.label;}return {...r,id:r.id||'trigger-'+(i+1),name:r.name||'Trigger '+(i+1),logic:r.logic==='or'?'or':'and',conditions:cs,action:{event:r.action?.event||'',note:r.action?.note||''}};}
 function refreshRules(){if(typeof editorAutoTriggers!=='undefined')renderAutoTriggers();}
 const originalSelect=selectEventOptions;selectEventOptions=function(...args){const result=originalSelect(...args);renderSounds();refreshRules();return result;};
 // The current Pi version no longer executes old better/same/worse reaction rows.
@@ -129,6 +184,31 @@ deleteEvent=async function(){
 $('deleteEventBtn').addEventListener('click',deleteEvent);
 
 let cloudAlgorithms=[];
+function renderChecklistPreview(){
+ const panel=document.getElementById("cloudChecklistPreview");
+ if(!panel?.open)return;
+ const out=panel.querySelector("div"),path=cloudAlgorithms.find(x=>x.id===$("presetAlgorithmId").value);
+ out.replaceChildren();
+ if(!path){out.textContent="Bitte zuerst eine Checkliste auswählen.";return;}
+ const list=document.createElement("ol");
+ if(path.rubricRows?.length){
+  const hint=document.createElement("p");
+  hint.textContent="Die Vorschau enthält beide Varianten. Im Training bestimmt die QCPR-Auswahl, welche Kriterien aktiv sind.";
+  out.append(hint);
+  for(const row of path.rubricRows){
+   const item=document.createElement("li");
+   for(const role of ["po","go"]){
+    if(!row[role]||!row[role+"Max"])continue;
+    const line=document.createElement("div");
+    line.textContent=role.toUpperCase()+" · "+row[role];item.append(line);
+   }
+   if(item.childElementCount)list.append(item);
+  }
+ }else for(const label of path.nodes||[]){
+  const item=document.createElement("li");item.textContent=label;list.append(item);
+ }
+ out.append(list);
+}
 function prepareCprPreset(p){
  if(p.caseMode!=='algorithm')return {preset:p,notice:''};
  const preset=structuredClone(p),original=p.values||{},defaults=defaultVitals();
@@ -142,7 +222,7 @@ function prepareCprPreset(p){
  return {preset,notice};
 }
 const originalFill=fillPreset;
-fillPreset=function(p,img,snd){if(!loadingCloud&&editorDraftReady){persistEditorDraft();const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(null,"",url);editorSaved="";}const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=structuredClone(p.findings||[]);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;return out;};
+fillPreset=function(p,img,snd){if(!loadingCloud&&editorDraftReady){persistEditorDraft();const url=new URL(location.href);url.searchParams.delete("id");history.replaceState(null,"",url);editorSaved="";}const prepared=prepareCprPreset(p);p=prepared.preset;cloudSource=structuredClone(p);soundCues={...(p.soundCues||{})};findings=structuredClone(p.findings||[]);if(!loadingCloud){cloudRevision=null;cloudId=null;}editorAutoTriggers=(p.autoTriggers||[]).map(normalizedRule);mediaMeta={imageTitles:Object.fromEntries((img||[]).map(x=>[x.name,p.imageTitles?.[x.name]||''])),soundTitles:{...(p.soundTitles||{})},introImages:[...(p.introImages||p.images||(img||[]).map(x=>x.name))],monitorImages:[...(p.monitorImages||p.images||(img||[]).map(x=>x.name))]};const out=originalFill(p,img,snd);fillMeta(p);renderFindings();refreshRules();$('cloudChecklistStatus').textContent=prepared.notice;renderChecklistPreview();return out;};
 function mergeRows(oldRows,newRows){return (newRows||[]).map((v,i)=>({...((oldRows||[]).find(x=>v.name&&x.name===v.name)||{}),...v}));}
 function mergeOriginal(old,p){
  if(!old)return p;
@@ -185,6 +265,7 @@ function restoreDraft(d){
  }finally{loadingCloud=false;}
 }
 async function initializeEditorUX(){
+ installQuickPicker();
  const shell=document.querySelector(".offline-shell");shell.classList.add("ux-editor-shell");
  const nav=document.createElement("nav");nav.className="ux-editor-nav";nav.setAttribute("aria-label","Abschnitte im Falleditor");
  const list=document.createElement("div");list.className="ux-editor-nav-list";
@@ -193,6 +274,21 @@ async function initializeEditorUX(){
  targets.forEach((h,i)=>{const id=h.id||"ux-editor-section-"+i;h.id=id;const title=h.matches(".cloud-template-panel")?"Fallvorlage":h.textContent.trim();const b=document.createElement("button");b.type="button";b.textContent=title;b.onclick=()=>h.scrollIntoView({block:"start",behavior:"smooth"});b.dataset.section=id;list.append(b);mobile.append(new Option(title,id));});
  mobile.onchange=()=>{const h=$(mobile.value);h?.scrollIntoView({block:"start",behavior:"smooth"});};
  nav.append(list,mobile);shell.prepend(nav);
+ const indicateSection=()=>{
+  const visible=targets.filter(h=>h.getClientRects().length);
+  const current=visible.filter(h=>h.getBoundingClientRect().top<=Math.max(180,innerHeight*.28)).pop()||visible[0];
+  for(const button of list.children){
+   if(button.dataset.section===current?.id){
+    if(button.hasAttribute("aria-current"))continue;
+    button.setAttribute("aria-current","location");
+    if(list.scrollHeight>list.clientHeight)list.scrollTop=button.offsetTop-list.clientHeight/2;
+   }else button.removeAttribute("aria-current");
+  }
+  if(current&&document.activeElement!==mobile)mobile.value=current.id;
+ };
+ addEventListener("scroll",indicateSection,{passive:true});
+ addEventListener("resize",indicateSection);
+ requestAnimationFrame(indicateSection);
  const refreshNav=()=>{for(const b of list.children)b.hidden=!!$(b.dataset.section)?.closest("[hidden]");for(const o of mobile.options)if(o.value)o.disabled=!!$(o.value)?.closest("[hidden]");};
  refreshNav();new MutationObserver(refreshNav).observe(shell,{subtree:true,attributes:true,attributeFilter:["hidden"]});
  editorSaved=draftSnapshot();
@@ -218,8 +314,9 @@ document.getElementById("saveCloudCase").onclick=async()=>{
  }catch(e){setStatus("Cloud-Speichern fehlgeschlagen: "+e.message);}finally{b.disabled=false;}
 };
 function useMeasureCatalog(c){
- caseMeasureCatalog=c||{measures:[]};const m=caseMeasureCatalog.measures||[];
- offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,x.label]));
+ caseMeasureCatalog=c||{measures:[]};const m=(caseMeasureCatalog.measures||[]).filter(window.rsIsAction);
+ offlineMeasures.splice(0,offlineMeasures.length,...m.map(x=>[x.id,[x.displayName,x.label].filter(Boolean).join(" · ")]));
+ if(typeof editorAutoTriggers!=="undefined")editorAutoTriggers=editorAutoTriggers.map(normalizedRule);
  MEASURE_REACTION_LABELS.splice(0,MEASURE_REACTION_LABELS.length,...m.map(x=>x.label));
  const group=$("cloudMeasureGroup");
  if(group){const prior=group.value;group.replaceChildren(...(caseMeasureCatalog.groups||[]).map(g=>new Option(g.title,g.key)));if((caseMeasureCatalog.groups||[]).some(g=>g.key===prior))group.value=prior;}
@@ -234,8 +331,11 @@ function renderMeasureFields(){
 function startMeasureEdit(id=null){
  const m=id?(caseMeasureCatalog.measures||[]).find(x=>x.id===id):null;if(id&&!m)return;
  measureEditId=m?.id||null;measureEditRevision=caseMeasureCatalog.revision||0;measureFields=structuredClone(m?.fields||[]);
- $("cloudMeasureName").value=m?.label||"";$("cloudMeasureName").readOnly=!!m;$("cloudMeasureGroup").value=m?.group||caseMeasureCatalog.groups?.[0]?.key||"";$("cloudMeasureLevel").value=m?(m.level||"all"):"RS";
- $("cloudMeasureSummary").textContent=m?"Optionen bearbeiten · "+m.label:"＋ Neue Maßnahme hinzufügen";
+ $("cloudDisplayName").value=m?.displayName||"";
+ const names=new Set([m?.label,"O₂","BMV","LTS-D","MILS","HDM","AED","EKG",...(caseMeasureCatalog.measures||[]).map(x=>x.displayName)]);
+ $("cloudNameOptions").replaceChildren(...[...names].filter(x=>x&&x.length<=40).map(x=>new Option(x,x)));
+ $("cloudMeasureName").value=m?.label||"";$("cloudMeasureGroup").value=m?.group||caseMeasureCatalog.groups?.[0]?.key||"";$("cloudMeasureLevel").value=m?(m.level||"all"):"RS";
+ $("cloudMeasureSummary").textContent=m?"Maßnahme bearbeiten · "+m.label:"＋ Neue Maßnahme hinzufügen";
  $("cloudMeasureSave").textContent=m?"Änderungen speichern":"Maßnahme anlegen";
  $("cloudMeasureStatus").textContent=m?"Änderungen gelten im gemeinsamen Katalog für alle Fälle. Laufende Trainings bleiben unverändert.":"Neue Maßnahmen werden im gemeinsamen Katalog gespeichert. Die Fallauswahl separat speichern.";
  renderMeasureFields();
@@ -256,13 +356,13 @@ if(measureForm)measureForm.onsubmit=async e=>{
   const fields=measureFields.map(f=>({label:f.label.trim(),options:f.options.map(x=>x.trim())}));
   if(fields.some(f=>!f.label||!f.options.length||f.options.some(x=>!x)))throw Error("Jede Auswahlgruppe benötigt einen Namen und mindestens eine ausgefüllte Option.");
   const id=measureEditId||"custom-"+crypto.randomUUID(),selected=readOfflineMeasureVisibility();
-  const response=await fetch("/api/platform/workspace/"+(editing?"measure-save":"measure-add"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:measureEditRevision??caseMeasureCatalog.revision??0,measure:{id,label,group,level,fields}})});
+  const response=await fetch("/api/platform/workspace/"+(editing?"measure-save":"measure-add"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision:measureEditRevision??caseMeasureCatalog.revision??0,measure:{id,label,group,level,fields,displayName:$("cloudDisplayName").value.trim()}})});
   const result=await response.json();if(!response.ok){
    if(response.status===409){const next=await vc.api("training-catalog");useMeasureCatalog(next.measures);renderOfflineMeasureVisibility(selected);refreshRules();throw Error("Katalog wurde geändert. Bitte Maßnahme erneut öffnen und Änderungen prüfen.");}
    throw Error(result.error||"Maßnahme konnte nicht gespeichert werden.");
   }
   useMeasureCatalog(result);renderOfflineMeasureVisibility(editing?selected:selected.length?[...selected.filter(x=>x!=="__none__"),id]:[]);refreshRules();
-  startMeasureEdit();$("cloudMeasureCreate").open=true;line.textContent=editing?"Optionen gespeichert.":"Maßnahme im gemeinsamen Katalog angelegt und für diesen Fall ausgewählt. Jetzt den Fall speichern.";
+  startMeasureEdit();$("cloudMeasureCreate").open=true;line.textContent=editing?"Maßnahme gespeichert.":"Maßnahme im gemeinsamen Katalog angelegt und für diesen Fall ausgewählt. Jetzt den Fall speichern.";
  }catch(e){line.textContent=e.message;}finally{button.disabled=false;}
 };
 
@@ -270,7 +370,8 @@ if(measureForm)measureForm.onsubmit=async e=>{
  if(!await vc.editorAllowed())throw Error("Persönliche Anmeldung mit Bearbeitungsrecht erforderlich.");
  await vc.authorize();const trainingCatalog=await vc.api("training-catalog");
  useMeasureCatalog(trainingCatalog.measures);
- cloudAlgorithms=trainingCatalog.algorithms?.paths||[];const alg=document.getElementById("presetAlgorithmId");if(alg){alg.replaceChildren(new Option("Bitte auswählen",""),...cloudAlgorithms.map(x=>new Option(x.title,x.id)));alg.addEventListener('change',()=>{$('cloudChecklistStatus').textContent='';});}
+ cloudAlgorithms=trainingCatalog.algorithms?.paths||[];const alg=document.getElementById("presetAlgorithmId");if(alg){alg.replaceChildren(new Option("Bitte auswählen",""),...cloudAlgorithms.map(x=>new Option(x.title,x.id)));alg.addEventListener('change',()=>{$('cloudChecklistStatus').textContent='';renderChecklistPreview();});}
+ document.getElementById("cloudChecklistPreview")?.addEventListener("toggle",renderChecklistPreview);
  const id=params.get("id");
  if(!id){renderOfflineMeasureVisibility([]);renderMeasureReactionsEditor({});refreshRules();}
  if(id){const rec=await vc.api("case?id="+encodeURIComponent(id));loadingCloud=true;fillPreset(rec.preset,rec.images,rec.sounds);loadingCloud=false;cloudId=id;cloudRevision=rec.revision;}

@@ -4,7 +4,8 @@ import {createContext,runInContext} from "node:vm";
 import {readFileSync} from "node:fs";
 import {initial,apply} from "../src/state.mjs";
 import {updateArchive} from "../src/archive.mjs";
-import {assessments} from "../src/catalog.mjs";
+import {assessments,algorithms} from "../src/catalog.mjs";
+import {roleMax} from "../src/evaluation.mjs";
 const step=(s,type,extra={})=>apply(s,{type,version:s.version,...extra},s.at);
 test("Originale geführte Abschlussrunde: sieben Fragen, zurück und Abschluss",async()=>{
  const nodes=new Map();
@@ -53,4 +54,105 @@ test("Übungsdebriefing: dokumentierte Maßnahmen in zeitlicher Reihenfolge, Pr�
  assert.equal(rows[1].details,"Option 1");assert.equal(rows[1].roles,"PO");assert.equal(rows[1].comment,"Kommentar");
  assert.equal(ctx.VitaReviewModel.practiceMeasures({...archive,trainingMeta:{purpose:"RS-Prüfung"}}).length,0);
  assert.equal(ctx.VitaReviewModel.practiceMeasures({...archive,examId:"exam"}).length,0);
+});
+
+const reviewScript=file=>readFileSync(new URL("../training/"+file,import.meta.url),"utf8");
+test("CPR-Übung wählt für alle Altersgruppen genau die aktiven PO/GO-Kriterien",()=>{
+ const ctx={window:{}};runInContext(reviewScript("review-model.js"),createContext(ctx));
+ const model=ctx.window.VitaReviewModel;
+ const paths=algorithms.paths.filter(p=>p.id.startsWith("reanimation-"));
+ assert.equal(paths.length,3);
+ for(const path of paths){
+  const preset={caseMode:"algorithm",algorithmId:path.id};
+  assert.equal(model.isCprPractice(preset,"Freies Üben"),true);
+  assert.equal(model.isCprPractice(preset,"RS-Prüfung"),false);
+  assert.equal(model.isCprPractice({...preset,caseMode:"scenario"},"Freies Üben"),false);
+  for(const algorithmQcpr of [true,false]){
+   const session={algorithmQcpr,caseDefinition:preset};
+   const actual=model.practiceCprRows(path,session),expected=[];
+   path.nodes.forEach((_,i)=>{
+    for(const role of ["po","go"])if(roleMax(session,i,role))expected.push(i+role);
+   });
+   assert.deepEqual(Array.from(actual.flatMap(r=>r.roles.map(v=>r.index+v.key))),expected);
+  }
+ }
+ assert.equal(model.isCprPractice({caseMode:"algorithm",algorithmId:"trauma"},"Freies Üben"),false);
+});
+
+test("CPR-Nachbesprechung ohne Punkte übernimmt Status und Kommentare, bleibt optional und speichert getrennt",async()=>{
+ const nodes=new Map(),get=id=>{
+  if(!nodes.has(id))nodes.set(id,{innerHTML:"",hidden:true,textContent:""});
+  return nodes.get(id);
+ };
+ const path=algorithms.paths.find(x=>x.id==="reanimation-kind");
+ const preset={caseMode:"algorithm",algorithmId:path.id};
+ let archive={caseDefinition:preset,trainingMeta:{purpose:"Freies Üben"},algorithmAssessments:{"step-0":{goLevel:"partial",poComment:"<vorher>"}}};
+ const writes=[];
+ const ctx={guidedToggle(){},guidedRsCanFinish:()=>true,printDebriefIntegrated(){},guidedNavigate(){},
+  guidedEl:id=>id==="practiceMeasures"?null:get(id),guidedEsc:s=>String(s).replaceAll("<","&lt;"),
+  document:{querySelector:()=>null},VitaRemoteCloud:{examLinked:false},isRsExam:()=>false,
+  guidedIsAlgorithmCase:()=>true,cloudReviewAlgorithm:path,trainingRoundIndex:0,trainingRoundRender(){},
+  fetch:async(url,opts)=>{
+   assert.equal(url,"/api/debriefing/assessment/patch");
+   const msg=JSON.parse(opts.body);writes.push(msg);
+   archive=updateArchive(archive,{...msg,type:"algorithmPatch",revision:archive.reviewRevision??0});
+   return Response.json({ok:true,session:ctx.VitaReviewModel.sessionOf(archive)});
+  }
+ };
+ ctx.window=ctx;createContext(ctx);
+ runInContext(reviewScript("review-model.js"),ctx);
+ ctx.debriefData={preset,session:ctx.VitaReviewModel.sessionOf(archive)};
+ runInContext(reviewScript("rs-review.js"),ctx);
+ const panel=get("practiceCpr");
+ ctx.guidedToggle(true);
+ assert.equal(panel.hidden,false);
+ assert.match(panel.innerHTML,/data-level="partial"/);
+ assert.match(panel.innerHTML,/&lt;vorher>/);
+ assert.doesNotMatch(panel.innerHTML,/type="number"|Punkte|data-score/);
+ assert.equal(ctx.guidedRsCanFinish(),true);
+ const button={dataset:{level:"unrated",label:"PO"},closest:sel=>sel==="[data-cycle]"?button:{dataset:{step:"0",key:"po"}},querySelector:()=>({}),setAttribute(){}};
+ panel.onclick({target:button});
+ panel.oninput({target:{value:"Rückmeldung",dataset:{field:"comment"},closest:()=>({dataset:{step:"0",key:"go"}})}});
+ assert.equal(ctx.RSReview.dirty(),true);
+ assert.equal(await get("practiceCprSave").onclick(),true);
+ assert.deepEqual(writes,[{kind:"algorithm",id:"step-0",patch:{poLevel:"full",goComment:"Rückmeldung"}}]);
+ assert.equal(ctx.RSReview.dirty(),false);
+ assert.equal(archive.algorithmAssessments["step-0"].goLevel,"partial");
+ ctx.guidedToggle(true);assert.match(panel.innerHTML,/Rückmeldung<\/textarea>/);
+ ctx.VitaRemoteCloud.examLinked=true;ctx.guidedToggle(true);assert.equal(panel.hidden,true);
+ ctx.VitaRemoteCloud.examLinked=false;ctx.debriefData.preset={};ctx.guidedToggle(true);assert.equal(panel.hidden,true);
+});
+
+test("Dokumentation für Säuglings-CPR zeigt Rückmeldungen ohne Punktespalte",async()=>{
+ const archive={caseDefinition:{caseMode:"algorithm",algorithmId:"reanimation-saeugling"},
+  trainingMeta:{purpose:"Freies Üben"},algorithmQcpr:false,
+  algorithmAssessments:{"step-0":{goLevel:"partial",goComment:"Teamabsprache",goPoints:3}}};
+ const element=tag=>({tag,children:[],textContent:"",append(...items){this.children.push(...items);},
+  replaceChildren(){this.children=[];},before(){},closest(){return this;},querySelector(){return this;},setAttribute(){}});
+ const report=element("section"),ctx={URLSearchParams,location:{search:"?id="+"a".repeat(36)},fetch(){},session:{},
+  document:{createElement:element,getElementById:id=>id==="criticalAssessment"?report:element(id)},
+  VitaCloud:{api:async route=>route==="training-catalog"?{algorithms}:archive}};
+ ctx.window=ctx;createContext(ctx);
+ for(const script of ["review-model.js","debrief-cloud.js"])runInContext(reviewScript(script),ctx);
+ await ctx.VitaDebriefCloud.initialize();
+ const text=n=>[n.textContent,...n.children.map(text)].join(" ");
+ assert.equal(report.hidden,false);
+ assert.match(text(report),/CPR-Checkliste · Üben/);
+ assert.match(text(report),/Teilweise Teamabsprache/);
+ assert.doesNotMatch(text(report),/Punkte|3 \/ 5|QCPR:/);
+});
+
+test("Falleditor wechselt die Vorschau mit der gewählten Checkliste",()=>{
+ const source=reviewScript("editor.js");
+ const element=()=>({children:[],textContent:"",append(el){this.children.push(el);},replaceChildren(){this.children=[];},get childElementCount(){return this.children.length;}});
+ const out=element(),select={value:""},ctx={cloudAlgorithms:algorithms.paths,$:()=>select,
+  document:{getElementById:()=>({open:true,querySelector:()=>out}),createElement:element}};
+ runInContext(source.slice(source.indexOf("function renderChecklistPreview"),source.indexOf("function prepareCprPreset")),createContext(ctx));
+ ctx.renderChecklistPreview();assert.match(out.textContent,/auswählen/);
+ for(const p of algorithms.paths.filter(p=>p.rubricRows?.length)){
+  select.value=p.id;ctx.renderChecklistPreview();
+  const items=out.children.at(-1).children;
+  assert.equal(items.length,p.rubricRows.filter(r=>r.poMax||r.goMax).length);
+  assert.equal(items[0].children[0].textContent,"PO · "+p.rubricRows[0].po);
+ }
 });

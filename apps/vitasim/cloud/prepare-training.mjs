@@ -11,6 +11,26 @@ const readText=path=>readFileSync(path,"utf8").replace(/\r\n/g,"\n");
 mkdirSync(join(out,"js/core"),{recursive:true});
 for(const f of ["style.css","academy.css","smart-training.css","pin-unified.css","typography-unified.css","trainer-preview.css","js/vitasim-notice.js","js/core/utils.js"])copyFileSync(join(source,f),join(out,f));
 for(const f of ["library.js","case-start.js","editor.js","shared.js","training.css","notes.html","notes.css","notes.js","evening.js","simulation-extras.js","simulation-extras.css","presentation-controls.js","presentation-controls.css","ux-common.js","ux.css","ux-remote.js"])copyFileSync(join(root,"training",f),join(out,f));
+// Only remove the stock observation prompts from action pickers. Archives and custom entries retain their IDs.
+const prompts=[
+  "abcde-unstrukturiert",
+  "sampler-vergessen",
+  "opqrst-unvollstaendig",
+  "fast-vergessen",
+  "diagnostik-zu-spaet",
+  "massnahmen-verzoegert",
+  "prioritaeten-nicht-passend",
+  "abcde-diagnostik-freier-kommentar",
+  "crm-10-for-10",
+  "crm-closed-loop-unklar",
+  "crm-rollen-nicht-klar",
+  "crm-kommunikation-unstrukturiert",
+  "crm-reevaluation-vergessen",
+  "crm-ressourcen-zu-spaet",
+  "crm-freier-kommentar"
+];
+const picker=`window.rsIsAction=m=>!${JSON.stringify(prompts)}.includes(m.id);\n`;
+writeFileSync(join(out,"editor.js"),'"use strict";\n'+picker+readText(join(root,"training/editor.js"))+"\n;"+readText(join(root,"training/editor-header.js")));
 let lib=readText(join(source,"library.html"));
 const lim=lib.indexOf('<div id="autosaveBanner"');
 const preview=lib.match(/<div id="caseStartPreview"[\s\S]*?<\/section><\/div>/)?.[0];
@@ -78,7 +98,7 @@ editor=editor.replace(/if\(sessionStorage\.getItem\('vitasimOfflineEditorUnlocke
 editor=editor.replace(/if\('serviceWorker' in navigator[^\n]+\n/,'');
 editor=editor.replace('<script src="/js/core/device-client.js"></script>','<script src="/training/shared.js"></script><script src="/training/editor.js"></script>');
 editor=editor.replace('<div class="fall-editor-subtitle fall-band fall-band-sounds">Sounds</div>','<div class="fall-editor-subtitle fall-band fall-band-images">Interaktive Befunde &amp; Medikation</div><section class="fall-images-window"><p class="helper">Befunde und Medikamentenlisten im Training gezielt anzeigen. Zugeordnete Medikamentenbilder erscheinen nicht in der Fallvorschau oder am Monitor.</p><div id="cloudFindings"></div><div class="finding-editor-actions"><button id="cloudFindingAdd" type="button">＋ Befund hinzufügen</button><button id="cloudMedicationAdd" type="button">＋ Medikamentenbefund</button></div></section><div class="fall-editor-subtitle fall-band fall-band-sounds">Sounds</div>');
-editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><button type="button" id="backToLibrary" aria-label="Zurück zur Fallbibliothek" title="Fallbibliothek"><svg class="rs-back-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button><h1>Falleditor</h1></div></header>');
+editor=editor.replace(/<header class="offline-head">[\s\S]*?<\/header>/,'<header class="offline-head"><div class="editor-heading"><h1 id="editorCaseTitle">Falleditor</h1></div></header>');
 editor=editor.replace('<div id="status" class="offline-status" aria-live="polite"></div>',`<div id="status" class="offline-status" aria-live="polite"></div>
 <section class="editor-card"><div class="fall-editor-subtitle fall-band fall-band-case">3S, Kategorie und Ausbildungsziel</div><div class="editor-grid editor-window">
 <div class="field"><label>Kategorie</label><select id="cloudCategory">${CATEGORIES.map(c=>'<option>'+c+'</option>').join("")}</select></div>
@@ -108,8 +128,8 @@ editor=editor.replace('<div class="fall-editor-subtitle fall-band fall-band-imag
 editor=editor.replace('<label>Bilder des Falls</label><input id="presetImageUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple><div class="helper">Bilder werden direkt in die .vitasimexport-Datei eingebettet und beim Import am Pi hochgeladen.</div>', `<div class="editor-media-uploads"><div class="editor-media-upload"><strong>Vor Beginn · Szenenbilder</strong><small>In der Einsatzbesprechung am Tablet zeigen.</small><label class="editor-upload-action">＋ Szenenbilder hinzufügen<input id="presetImageUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><div class="editor-media-upload"><strong>Im Training · Fallbilder</strong><small>Während des Falls bei Bedarf über Befunde öffnen.</small><label class="editor-upload-action">＋ Trainingsbilder hinzufügen<input id="presetTrainingImageUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div><div class="editor-media-upload"><strong>Befundmedien</strong><small>Nur über einen zugeordneten Befund anzeigen.</small><label class="editor-upload-action">＋ Befundbilder hinzufügen<input id="presetFindingImageUpload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label></div></div><p class="helper">Die Anzeigezeitpunkte können bei jedem Bild geändert werden. Bilder werden nur einmal gespeichert.</p>`);
 editor=editor.replace('<label>Sounds des Falls</label><input id="presetSoundUpload" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac" multiple><div class="helper">Sounds werden direkt in die .vitasimexport-Datei eingebettet.</div>', `<div class="editor-media-upload sound-upload"><strong>Sounds im Training</strong><small>Audiodateien hochladen, benennen und optional mit einem Fallereignis verknüpfen. Die Wiedergabe erfolgt am Steuergerät.</small><label class="editor-upload-action">＋ Sounds hinzufügen<input id="presetSoundUpload" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac" multiple></label></div><p class="helper">Dateien bis 2 MiB, Fallpaket insgesamt maximal 3 MiB. Automatische Sounds müssen im laufenden Training freigegeben werden.</p>`);
 editor=editor.replace(/<div class="offline-toolbar">[\s\S]*?(?=<div id="status")/, `<div class="offline-toolbar cloud-editor-toolbar">
-<div class="editor-tool-group"><button type="button" onclick="newCase()">+ Neuer Fall</button><details class="editor-file-menu"><summary>Fallimport</summary><div class="editor-menu-items"><button type="button" onclick="document.getElementById('packageOpen').click()">Fallpaket öffnen</button><button type="button" onclick="document.getElementById('jsonOpen').click()">JSON öffnen</button></div></details><input id="packageOpen" type="file" hidden><input id="jsonOpen" type="file" accept="application/json,.json" hidden>
-<details class="editor-file-menu"><summary>Exportieren</summary><div class="editor-menu-items"><button type="button" onclick="exportPackage()">Fallpaket exportieren</button><button type="button" onclick="downloadJson()">JSON exportieren</button></div></details><button type="button" id="saveCloudCase" class="export-action">Fall speichern</button></div>
+<div class="editor-tool-group"><button type="button" onclick="newCase()">+ Neu</button><button type="button" id="templateToggle" aria-expanded="false" aria-controls="caseTemplates">Fallvorlage</button><details class="editor-file-menu"><summary>Fallimport</summary><div class="editor-menu-items"><button type="button" onclick="document.getElementById('packageOpen').click()">Fallpaket öffnen</button><button type="button" onclick="document.getElementById('jsonOpen').click()">JSON öffnen</button></div></details><input id="packageOpen" type="file" hidden><input id="jsonOpen" type="file" accept="application/json,.json" hidden>
+<details class="editor-file-menu"><summary>Exportieren</summary><div class="editor-menu-items"><button type="button" onclick="exportPackage()">Fallpaket exportieren</button><button type="button" onclick="downloadJson()">JSON exportieren</button></div></details><div class="editor-save-actions"><button type="button" id="backToLibrary">Zur Fallbibliothek</button><button type="button" id="saveCloudCase" class="export-action">Fall speichern</button></div></div>
 </div>`);
 editor=editor.replace(/<\/header>\s*(<div class="offline-toolbar cloud-editor-toolbar">[\s\S]*?)(?=<div id="status")/,'$1</header>');
 editor=editor.replace(/<div class="offline-toolbar"><button[^>]+onclick="exportPackage\(\)"[^>]*>[^<]*<\/button><\/div>/,"");
@@ -122,7 +142,7 @@ if(!editor.includes('id="saveCloudCase"')||editor.includes('navigator.serviceWor
 const originalControl=readText(join(source,"control.html"));
 const extract=(a,b)=>{const i=originalControl.indexOf(a),j=originalControl.indexOf(b,i);if(i<0||j<=i)throw Error("Online-Falleditor geändert: "+a);return originalControl.slice(i,j);};
 const triggerMarkup=extract('    <div class="fall-editor-subtitle fall-band fall-band-triggers">','    <section class="case-ui-config"');
-const templateMarkup=`<section class="cloud-template-panel"><div class="cloud-template-head"><div><h2>Fallvorlage wählen</h2><p>Grundstruktur wählen und anschließend anpassen.</p></div><button type="button" class="cloud-template-apply" onclick="applyFallTemplate()">Template anwenden</button></div><div class="cloud-template-grid" role="group" aria-label="Fallvorlagen">${[['blank','Leer'],['internal','Internistischer Notfall'],['trauma','Trauma'],['pediatric','Pädiatrie'],['resus','Reanimation'],['algorithm','CPR-Training']].map(([key,title])=>`<button type="button" class="cloud-template-tile" data-template="${key}" aria-pressed="${key==='blank'}" onclick="selectCloudTemplate(this)"><strong>${title}</strong></button>`).join('')}</div><select id="fallTemplateSelect" hidden aria-label="Fallvorlage">${['blank','internal','trauma','pediatric','resus','algorithm'].map(key=>`<option value="${key}">${key}</option>`).join('')}</select></section>`;
+const templateMarkup=`<section id="caseTemplates" hidden><div class="cloud-template-head"><div><h2>Fallvorlage wählen</h2><p>Grundstruktur wählen und anschließend anpassen.</p></div><button type="button" class="cloud-template-apply" onclick="applyFallTemplate()">Vorlage anwenden</button></div><div class="cloud-template-grid" role="group" aria-label="Fallvorlagen">${[['blank','Leer'],['internal','Internistischer Notfall'],['trauma','Trauma'],['pediatric','Pädiatrie'],['resus','Reanimation'],['algorithm','CPR-Training']].map(([key,title])=>`<button type="button" class="cloud-template-tile" data-template="${key}" aria-pressed="${key==='blank'}" onclick="selectCloudTemplate(this)"><strong>${title}</strong></button>`).join('')}</div><select id="fallTemplateSelect" hidden aria-label="Fallvorlage">${['blank','internal','trauma','pediatric','resus','algorithm'].map(key=>`<option value="${key}">${key}</option>`).join('')}</select></section>`;
 const templateSource=extract('const FALL_TEMPLATES={','function applyFallTemplate()');
 let triggerSource=extract('let editorAutoTriggers=[];','function updateCaseModeUI()');
 triggerSource=triggerSource.replace('return measureReactionEventOptions(selected)','return cloudEventOptions(selected)').replace('Date.now()','crypto.randomUUID()').replace('editorAutoTriggers.push({','if(editorAutoTriggers.length>=50){setStatus("Maximal 50 Trigger pro Fall.");return;}editorAutoTriggers.push({').replace("nur einmal auslösen","nur einmal auslösen (sonst bei erneuter Erfüllung)");
@@ -133,7 +153,11 @@ editor=editor.replace('GitHub-Pages-fähiger Offline-Falleditor. Neue Fälle sta
 // Keep measures below the event editor and directly above case variants.
 const measureCard=editor.match(/<section class="editor-card" id="offlineCaseUiCard">[\s\S]*?<\/section>/)?.[0];
 if(!measureCard||!editor.includes('<section class="editor-card" id="offlineVariantsCard">'))throw Error("Falleditor: Maßnahmen oder Varianten fehlen");
-const newMeasureForm=`<details id="cloudMeasureCreate" class="cloud-measure-create"><summary id="cloudMeasureSummary">＋ Neue Maßnahme hinzufügen</summary><form id="cloudMeasureForm"><label>Bezeichnung<input id="cloudMeasureName" maxlength="120" required></label><label>Gruppe<select id="cloudMeasureGroup" required></select></label><label>Qualifikation<select id="cloudMeasureLevel"><option value="RS">RS</option><option value="NFS">NFS</option><option value="all">Alle</option></select></label><div class="cloud-measure-fields"><div class="cloud-measure-field-head"><strong>Auswahlgruppen</strong><button type="button" class="cloud-measure-secondary" id="cloudMeasureAddField">＋ Gruppe</button></div><div id="cloudMeasureFields"></div></div><div class="cloud-measure-actions"><p id="cloudMeasureStatus" role="status">Änderungen werden im gemeinsamen Katalog gespeichert. Die Fallauswahl wird separat gespeichert.</p><button type="button" class="cloud-measure-secondary" id="cloudMeasureCancel">Abbrechen</button><button type="submit" id="cloudMeasureSave">Maßnahme anlegen</button></div></form></details>`;
+const trendChoices='<option value="">Automatisch</option><option value="up">↗ Steigend</option><option value="down">↘ Fallend</option><option value="flat">→ Gleichbleibend</option><option value="none">Ohne Pfeil</option>';
+editor=editor.replace(/<label>[^<]*<input id="ueName"[^>]*><\/label>/,'$&<label>Trend der Szenariokachel<select id="ueTrend">'+trendChoices+'</select></label>')
+ .replace("function clearEventForm(){","function clearEventForm(){$('ueTrend').value='';")
+ .replace("const card=cardForAction(action,d.name);","const card=cardForAction(action,d.name);$('ueTrend').value=d.trend||'';");
+const newMeasureForm=`<details id="cloudMeasureCreate" class="cloud-measure-create"><summary id="cloudMeasureSummary">＋ Neue Maßnahme hinzufügen</summary><form id="cloudMeasureForm"><label>Bezeichnung<input id="cloudMeasureName" maxlength="120" required></label><label>Anzeigename der Kachel<input id="cloudDisplayName" list="cloudNameOptions" maxlength="40" placeholder="Kürzel wählen oder eingeben"><datalist id="cloudNameOptions"></datalist></label><label>Gruppe<select id="cloudMeasureGroup" required></select></label><label>Qualifikation<select id="cloudMeasureLevel"><option value="RS">RS</option><option value="NFS">NFS</option><option value="all">Alle</option></select></label><div class="cloud-measure-fields"><div class="cloud-measure-field-head"><strong>Auswahlgruppen</strong><button type="button" class="cloud-measure-secondary" id="cloudMeasureAddField">＋ Gruppe</button></div><div id="cloudMeasureFields"></div></div><div class="cloud-measure-actions"><p id="cloudMeasureStatus" role="status">Änderungen werden im gemeinsamen Katalog gespeichert. Die Fallauswahl wird separat gespeichert.</p><button type="button" class="cloud-measure-secondary" id="cloudMeasureCancel">Abbrechen</button><button type="submit" id="cloudMeasureSave">Maßnahme anlegen</button></div></form></details>`;
 const updatedMeasureCard=measureCard.replace('<div id="caseMeasureVisibility" class="case-measure-visibility"></div>','<div id="caseMeasureVisibility" class="case-measure-visibility"></div>'+newMeasureForm);
 editor=editor.replace(measureCard,"").replace('<section class="editor-card" id="offlineVariantsCard">',updatedMeasureCard+'\n<section class="editor-card" id="offlineVariantsCard">');
 // The catalogue now includes labels provided by editors: always escape option labels.
@@ -162,6 +186,8 @@ editor=editor.replace("storeEventDraft(previous);currentEventKey=next;","if(prev
 editor=editor.replace('src="/training/editor.js"></script>','src="/training/editor.js"></script>');
 editor=editor.replace(/8\*1024\*1024|12\*1024\*1024/g,'2*1024*1024').replace(/größer als (?:8|12) MB/g,'größer als 2 MiB').replace(/bis (?:8|12) MB/g,'bis 2 MiB je Datei, insgesamt 3 MiB pro Fallpaket');
 editor=editor.replace("</head>",'<link rel="stylesheet" href="/training/ux.css"></head>').replace('<script src="/training/shared.js">','<script src="/training/ux-common.js"></script><script src="/training/shared.js">');
+editor=editor.replaceAll("description:d.description,duration:d.duration","trend:$('ueTrend').value,description:d.description,duration:d.duration")
+ .replace("function autoTriggerMeasureOptions(selected=''){return (caseMeasureCatalog.measures||[]).map","function autoTriggerMeasureOptions(selected=''){return (caseMeasureCatalog.measures||[]).filter(m=>window.rsIsAction(m)||m.label===selected).map");
 writeFileSync(join(out,"editor.html"),editor);
 console.log("Original-Fallbibliothek und Falleditor erzeugt.");
 
@@ -262,7 +288,10 @@ setInterval(()=>{if(!state.running||cloudAssessmentWrites||cloudQueuedAlgorithm|
 },500);
 `;
 page=page.slice(0,vitalStart)+`async function remoteCommitVital(key,val){try{const seconds=Number(document.getElementById('remoteGradientSeconds')?.value||0),n=Number(val);if(!Number.isFinite(n))return;const r=await fetch('/api/manual-vital',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,primary:n,seconds})});const o=await r.json();if(!r.ok)throw Error(o.error);replaceRemoteState(o.state);render();}catch(e){vitaNotice(e.message,true);await refreshRemoteActionState();}}\n`+page.slice(vitalEnd);
+page=page.replace("label.toLocaleLowerCase('de').includes(q)||g.title", "label.toLocaleLowerCase('de').includes(q)||window.RSMeasureLabels?.matches(label,q)||g.title");
 mkdirSync(join(out,"js/pages"),{recursive:true});writeFileSync(join(out,"js/pages/remote.js"),page);
+const tileSource=readText(join(root,"training/observation-tiles.js"))+"\n";
+writeFileSync(join(out,"notes.js"),tileSource+readText(join(root,"training/notes.js")));
 let notesSource=readText(join(source,"js/optional-notes.js"));
 notesSource=notesSource.replace("const key='vitasim.personalNotes.v1', metaKey='vitasim.personalNotes.meta.v1';","const suffix='.cloud.room.'+VitaRemoteCloud.room;const key='vitasim.personalNotes.v1'+suffix, metaKey='vitasim.personalNotes.meta.v1'+suffix;").replace("const marksKey='vitasim.trainerObservations.v1', enabledKey='vitasim.trainerNotes.enabled.v1';","const marksKey='vitasim.trainerObservations.v1'+suffix, enabledKey='vitasim.trainerNotes.enabled.v1'+suffix;");
 notesSource=notesSource.replace("function saveNote(text){const note=", "async function saveNote(text){try{await VitaRemoteCloud.command({type:'note',text});}catch(e){vitaNotice('Cloud-Notiz nicht gespeichert: '+e.message,true);return false;}const note=");
@@ -286,7 +315,7 @@ notesSource=notesSource.slice(0,summaryStart)+`  out.replaceChildren();
     for(const text of ['Bereich','Bewertung','Zeit','Kommentar'])header.append(el('th','',text));
     head.append(header);table.append(head);const tbody=el('tbody');
     for(const [id,title] of [...categories,['RE','Reevaluierung']]){const r=g.rows[id];if(!r||(!r.mark&&!r.comment?.trim()))continue;
-     const row=el('tr');row.append(el('th','',title),el('td',r.mark==='yes'?'yes':r.mark==='no'?'no':'unset',r.mark==='yes'?'✓ Durchgeführt':r.mark==='no'?'✗ Auffällig':'–'),el('td','tn-review-time',r.time||'–'),el('td','',r.comment||'–'));tbody.append(row);
+     const row=el('tr');row.append(el('th','',title),el('td',r.mark==='yes'?'yes':r.mark==='no'?'no':'unset',r.mark==='yes'?'✓ Durchgeführt':r.mark==='partial'?'Teilweise':r.mark==='no'?'✗ Auffällig':'–'),el('td','tn-review-time',r.time||'–'),el('td','',r.comment||'–'));tbody.append(row);
     }
     table.append(tbody);wrapper.append(table);section.append(wrapper);
    }
@@ -298,7 +327,7 @@ notesSource=notesSource.slice(0,summaryStart)+`  out.replaceChildren();
 `+notesSource.slice(summaryEnd);
 notesSource=notesSource.replace("window.addEventListener('storage',","window.addEventListener('vitasim-observers',renderSummary);window.addEventListener('storage',");
 remote=remote.replace('<span>Nur dieses Gerät</span>','');
-writeFileSync(join(out,"js/optional-notes.js"),notesSource);
+writeFileSync(join(out,"js/optional-notes.js"),tileSource+notesSource);
 console.log("Original-Fernbedienung und Cloud-Adapter erzeugt.");
 
 // Original overlay and guided assessment are retained; only storage/navigation are adapted.
@@ -418,4 +447,4 @@ writeFileSync(join(out,"js/free-guided-review.js"),'window.freeGuidedReview={asy
 
 // Both controllers load the same measure tools before their page scripts.
 const toolsPath=join(out,"measure-tools.js");
-writeFileSync(toolsPath,readText(toolsPath)+"\n;"+readText(join(root,"training/measure-labels.js")));
+writeFileSync(toolsPath,picker+readText(join(source,"measure-tools.js")).replace("return catalogPromise;","const data=await catalogPromise;return {...data,measures:data.measures.filter(window.rsIsAction)};")+"\n;"+readText(join(root,"training/measure-labels.js")));

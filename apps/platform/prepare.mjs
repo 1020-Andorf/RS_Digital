@@ -11,7 +11,7 @@ cpSync(join(apps,"wissen/rs-dialog.js"),join(out,"rs-dialog.js"));
 const copy=(from,to)=>{mkdirSync(dirname(to),{recursive:true});cpSync(from,to,{recursive:true});};
 const nav=(current,file)=>{
  const item=(key,href,label,extra="")=>`<a href="${href}"${extra}${current===key?' aria-current="page"':''}>${label}</a>`;
- return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Praxisanleiter")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><a href="/login" data-rs-login aria-label="Anmelden" title="Anmelden">Anmelden</a><button type="button" class="rs-account-toggle" data-rs-account-toggle hidden aria-label="Kontomenü öffnen" aria-expanded="false" aria-controls="rsAccountMenu" title="Konto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></button><div class="rs-account-menu" id="rsAccountMenu"><span data-rs-account hidden></span>${item("admin","/verwaltung/","Verwaltung"," data-rs-admin hidden")}<a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></div></nav>`;
+ return `<nav class="rs-platform-nav" aria-label="RS-Ausbildung"><div class="rs-nav-inner"><a class="rs-nav-brand" href="/"><b>RS-Ausbildung</b></a><div class="rs-nav-links">${item("home","/","Übersicht")}${item("vitasim","/vitasim/","Szenarientrainings")}${item("wissen","/wissen/","Wissen")}${item("praxis","/praxisanleiter/","Ausbildung")}${item("pruefung","/pruefung/","Digitale RS Prüfung"," data-rs-exam hidden")}</div><div class="rs-nav-account"><a href="/login" data-rs-login aria-label="Anmelden" title="Anmelden">Anmelden</a><button type="button" class="rs-account-toggle" data-rs-account-toggle hidden aria-label="Kontomenü öffnen" aria-expanded="false" aria-controls="rsAccountMenu" title="Konto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/></svg></button><div class="rs-account-menu" id="rsAccountMenu"><span data-rs-account hidden></span>${item("admin","/verwaltung/","Verwaltung"," data-rs-admin hidden")}<a href="/logout" data-rs-logout hidden>Abmelden</a></div></div></div></nav>`;
 };
 const disclaimer="Die Inhalte dieser Plattform dienen ausschließlich der Aus- und Fortbildung sowie der Simulation. Sie ersetzen oder ergänzen weder die geltende Lehrmeinung noch lokale SOPs, Dienstanweisungen oder sonstige lokale Vorgaben. Maßgeblich sind die jeweils freigegebenen Vorgaben der zuständigen Organisation.";
 function withNav(file,current,change=x=>x){
@@ -58,7 +58,7 @@ copy(join(out,"wissen/praxisanleiter.html"),join(out,"praxisanleiter/index.html"
 rmSync(join(out,"wissen/praxisanleiter.html"));
 const pa=join(out,"praxisanleiter/index.html");
 writeFileSync(pa,readFileSync(pa,"utf8").replace(/<main[^>]*>/i,x=>x+'<p data-rs-editor hidden><a href="/praxisanleiter/nachweis.html">Digitaler Ausbildungsnachweis →</a></p>'));
-withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<head><base href="/wissen/">').replace(/<title>[^<]*<\/title>/i,'<title>Praxisanleiter | RS-Ausbildung</title>').replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge data-rs-practice'));
+withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<head><base href="/wissen/">').replace(/<title>[^<]*<\/title>/i,'<title>Ausbildung | RS-Ausbildung</title>').replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge data-rs-practice'));
 for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen",s=>s.replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge'));
 const exam=join(apps,"pruefung/public");
 for(const name of ["index.html","app.js","style.css","platform-theme.css","questions-media"])copy(join(exam,name),join(out,"pruefung",name));
@@ -79,7 +79,7 @@ for(const asset of ["rs-nav.css","verwaltung/admin.css","vitasim/monitor.css"]){
 }
 const academyPath=join(out,"wissen/academy.js");
 writeFileSync(academyPath,readFileSync(academyPath,"utf8")
- .replace("Übungschecklisten, Skills und Ausbildungsliteratur suchen …","Checklisten, Skills, Literatur …")
+ .replace("Übungschecklisten, Skills und Ausbildungsliteratur suchen …","Dokumente, Skills, Checklisten …")
  .replace("nav('Literatursammlung','book'","nav('Literatur','book'")
  .replace("Lerninhalte, Literatur und Änderungen suchen …","Wissen durchsuchen …"));
 console.log("Plattform-Assets erzeugt: Portal, VitaSim, Wissen und Prüfung");

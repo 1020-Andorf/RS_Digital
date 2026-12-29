@@ -5,7 +5,7 @@ const originalToggle=guidedToggle, originalFinish=guidedRsCanFinish, originalPri
 const levels=[["unrated","Offen"],["full","Vollständig"],["partial","Teilweise"],["none","Unvollständig"]];
 const esc=guidedEsc, copy=x=>JSON.parse(JSON.stringify(x));
 let active=false,algorithmActive=false,trainingActive=false,algorithmRows=[],algorithmChanged=new Set(),rows=[],changed=new Set(),busy=false,diagnosis={},diagnosisDirty=false;
-const host=()=>guidedEl("guidedAssessmentContent"),status=()=>guidedEl("guidedAssessmentStatus");
+const host=()=>guidedEl("guidedAssessmentContent"),status=()=>guidedEl("practiceCpr")?.querySelector?.("#practiceCprStatus")||guidedEl("guidedAssessmentStatus");
 // The Pi's classic assessment section and the old heading no longer exist in
 // the current remote markup. Treat them as optional, not required DOM nodes.
 function showPanel(title){
@@ -14,7 +14,8 @@ function showPanel(title){
  guidedEl("guidedAssessmentPanel").hidden=false;
 }
 const normalize=(a,x={})=>({level:x.level||"unrated",points:x.points??0,comment:x.comment||"",subpoints:Object.fromEntries((a.subpoints||[]).map(s=>[s.id,{level:x.subpoints?.[s.id]?.level||"unrated",comment:x.subpoints?.[s.id]?.comment||""}]))});
-const dirty=()=>active&&(changed.size>0||diagnosisDirty)||algorithmActive&&algorithmChanged.size>0;
+const practiceEdits=new Map();
+const dirty=()=>practiceEdits.size>0||active&&(changed.size>0||diagnosisDirty)||algorithmActive&&algorithmChanged.size>0;
 const valid=(r,x)=>x.points!==""&&Number.isInteger(Number(x.points))&&Number(x.points)>=0&&Number(x.points)<=r.a.maxPoints;
 function complete(){return rows.every(r=>["PO","GO"].every(role=>r[role].level!=="unrated"&&valid(r,r[role])));}
 const levelLabel=value=>levels.find(([v])=>v===value)?.[1]||"Offen";
@@ -77,9 +78,21 @@ function render(){
 }
 async function save(){
  if(busy)return false;if(!dirty())return true;
- if(!algorithmActive&&rows.some(r=>!valid(r,r.PO)||!valid(r,r.GO))||algorithmActive&&algorithmRows.some(r=>r.points===""||!Number.isInteger(Number(r.points))||Number(r.points)<0||Number(r.points)>r.max)){status().textContent="Bitte nur ganze Punkte innerhalb der Maximalpunkte eingeben.";return false;}
- busy=true;const wrapper=host();wrapper.inert=true;const nav=guidedEl("guidedFixedNav");nav.inert=true;status().textContent="Bewertung wird gespeichert …";
+ if(active&&rows.some(r=>!valid(r,r.PO)||!valid(r,r.GO))||algorithmActive&&algorithmRows.some(r=>r.points===""||!Number.isInteger(Number(r.points))||Number(r.points)<0||Number(r.points)>r.max)){status().textContent="Bitte nur ganze Punkte innerhalb der Maximalpunkte eingeben.";return false;}
+ busy=true;const wrapper=practiceEdits.size?guidedEl("practiceCpr"):host();wrapper.inert=true;const nav=guidedEl("guidedFixedNav");nav.inert=true;status().textContent="Bewertung wird gespeichert …";
  try{
+  if(practiceEdits.size){
+    for(const [index,patch] of practiceEdits){
+      const response=await fetch("/api/debriefing/assessment/patch",{method:"POST",headers:{"Content-Type":"application/json"},
+       body:JSON.stringify({kind:"algorithm",id:"step-"+index,patch})});
+      const result=await response.json();
+      if(!response.ok||!result.ok)throw Error(result.error||"CPR-Rückmeldung konnte nicht gespeichert werden.");
+      debriefData.session=result.session;
+      practiceEdits.delete(index);
+    }
+    status().textContent="CPR-Rückmeldungen gespeichert.";
+    return true;
+  }
   if(algorithmActive){
     for(const i of [...algorithmChanged]){const r=algorithmRows[i],prefix=r.role.toLowerCase(),out=await fetch("/api/debriefing/assessment/patch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({kind:"algorithm",id:"step-"+r.index,role:r.role,patch:{[prefix+"Level"]:r.level,[prefix+"Points"]:Number(r.points),[prefix+"Comment"]:r.comment}})});const result=await out.json();if(!out.ok||!result.ok)throw Error(result.error||"CPR-Bewertung konnte nicht gespeichert werden.");debriefData.session=result.session;algorithmChanged.delete(i);}
     status().textContent="CPR-Bewertung gespeichert.";return true;
@@ -107,6 +120,39 @@ function openAlgorithm(){
  guidedEl("guidedFixedNav").innerHTML='<button class="debrief-btn" id="rsSave">Zwischenspeichern</button><button class="debrief-btn primary" id="rsFinish">Bewertung abschließen</button>';
  guidedEl("rsSave").onclick=()=>save();guidedEl("rsFinish").onclick=async()=>{if(!guidedRsCanFinish())return;if(await save())guidedShowFinish();};
 }
+function practiceCprPanel(on){
+ const panel=guidedEl("practiceCpr");
+ practiceEdits.clear();
+ if(!panel)return;
+ panel.hidden=true;panel.innerHTML="";panel.onclick=panel.oninput=null;
+ if(!on||VitaRemoteCloud.examLinked||!VitaReviewModel.isCprPractice(debriefData.preset,debriefData.session.exercisePurpose))return;
+ const items=VitaReviewModel.practiceCprRows(cloudReviewAlgorithm,debriefData.session);
+ panel.hidden=false;
+ if(!items.length){panel.textContent="CPR-Checkliste nicht verfügbar. Bitte die Zuordnung im Falleditor prüfen.";return;}
+ const card=({key,label,level,comment},index)=>{
+  const role=key.toUpperCase();
+  return `<div class="rs-bank" data-step="${index}" data-key="${key}">
+   <h4>${role} · ${esc(label)}</h4>
+   ${rating(level,'data-field="level"',role+" · Bewertung")}
+   <label class="rs-comment">Rückmeldung<textarea rows="1" maxlength="800" data-field="comment">${esc(comment)}</textarea></label>
+  </div>`;
+ };
+ panel.innerHTML=`<div class="practice-cpr-head"><h3>CPR-Checkliste · Üben</h3><span id="practiceCprStatus" role="status"></span><button type="button" class="debrief-btn" id="practiceCprSave">Zwischenspeichern</button></div>
+  <p>${esc(cloudReviewAlgorithm.title)} · ${debriefData.session.algorithmQcpr?"Mit":"Ohne"} QCPR. Bewertung und Kommentar sind optional.</p>
+  <div class="rs-review">${items.map(({index,roles})=>`<section class="rs-row rs-banks ${roles.length===2?"split":""}">${roles.map(r=>card(r,index)).join("")}</section>`).join("")}</div>`;
+ const edit=(target,field,value)=>{
+  const {step,key}=target.closest("[data-step]").dataset;
+  const patch=practiceEdits.get(step)||{};
+  patch[key+field]=value;practiceEdits.set(step,patch);
+  status().textContent="Ungespeicherte CPR-Rückmeldungen";
+ };
+ guidedEl("practiceCprSave").onclick=()=>save();
+ panel.onclick=e=>{
+  const button=e.target.closest("[data-cycle]");
+  if(button&&!busy)edit(button,"Level",cycle(button));
+ };
+ panel.oninput=e=>{if(!busy&&e.target.dataset.field==="comment")edit(e.target,"Comment",e.target.value);};
+}
 function practiceMeasurePanel(show){
  const aside=guidedEl("practiceMeasures"),out=guidedEl("practiceMeasuresBody");if(!aside||!out)return;
  const archive=show?VitaRemoteCloud.review():null;
@@ -118,11 +164,11 @@ function practiceMeasurePanel(show){
 }
 guidedToggle=function(on){
  const title=guidedEl("debriefTitle");if(title){title.innerHTML="";title.textContent="Debriefing";}
- practiceMeasurePanel(false);active=false;algorithmActive=false;trainingActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
+ practiceCprPanel(on&&!isRsExam());practiceMeasurePanel(false);active=false;algorithmActive=false;trainingActive=false;host().onclick=null;host().oninput=null;host().onchange=null;
  if(!on)return originalToggle(on);
  if(guidedIsAlgorithmCase()&&isRsExam())return openAlgorithm();
  if(!isRsExam()){
-  // Keep the original discussion-only closing round for ordinary training.
+  // Keep the seven questions independent of the optional CPR feedback.
   // Never call guidedRender(), which contains the exam scoring controls.
   trainingActive=true;trainingRoundIndex=0;
   showPanel("Geführte Abschlussrunde");guidedEl("guidedRsRoleSwitch").innerHTML="";

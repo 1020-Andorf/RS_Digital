@@ -23,19 +23,12 @@
  let syncTimer;
  function save(sync=false){if(state?.runId===draft.runId&&!draft.ended)draft.duration=elapsed();if(sync)enqueue();saved=draft;try{localStorage.setItem(key,JSON.stringify(draft));}catch{$("notesError").textContent="Browserspeicher nicht verfügbar. Diese Notizen bleiben nur bis zum Verlassen der Seite erhalten.";}}
  function make(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
- function mark(id,value){const r=draft.rows[id]||{};r.mark=r.mark===value?"":value;r.time=fmt(elapsed());draft.rows[id]=r;save(true);updateMarks(id);}
- function updateMarks(id){for(const b of $("notesChecklist").querySelectorAll("button[data-group='"+id+"']"))b.setAttribute("aria-pressed",String(draft.rows[id]?.mark===b.dataset.mark));}
  function buildChecklist(){
   const target=$("notesChecklist");target.replaceChildren();
   for(const [id,title] of groups){
-   const row=make("div",undefined,"notes-observation"),label=make("div",undefined,"notes-category");label.append(make("strong",id),make("span",title));row.append(label);
-   const actions=make("div",undefined,"notes-marks");
-   for(const [value,name] of [["yes","✓ Durchgeführt"],["no","✕ Auffällig"]]){
-    const b=make("button",name);b.type="button";b.dataset.group=id;b.dataset.mark=value;b.setAttribute("aria-label",title+": "+name);b.onclick=()=>mark(id,value);actions.append(b);
-   }
-   const input=make("input");input.maxLength=500;input.placeholder="Kurzkommentar …";input.setAttribute("aria-label","Kommentar "+title);input.value=draft.rows[id]?.comment||"";
-   input.oninput=()=>{draft.rows[id]={...draft.rows[id],comment:input.value,time:fmt(elapsed())};save(true);};
-   row.append(actions,input);target.append(row);updateMarks(id);
+   target.append(window.observationTile(id,title,draft.rows[id],500,changes=>{
+    draft.rows[id]={...draft.rows[id],...changes,time:fmt(elapsed())};save(true);
+   }));
   }
   $("notesText").value=draft.text||"";
  }
@@ -48,7 +41,7 @@
   $("notesSummaryCase").textContent=draft.name+" · "+fmt(draft.duration||0);
   const target=$("notesSummaryRows");target.replaceChildren();
   for(const [id,title] of groups){const r=draft.rows[id];if(!r?.mark&&!r?.comment)continue;
-   const line=make("div",undefined,"notes-summary-row");line.append(make("strong",id+" · "+title),make("span",r.mark==="yes"?"✓ Durchgeführt":r.mark==="no"?"✕ Auffällig":"–"),make("span",r.comment||""),make("small",r.time||""));target.append(line);}
+   const line=make("div",undefined,"notes-summary-row");line.append(make("strong",id+" · "+title),make("span",r.mark==="yes"?"✓ Durchgeführt":r.mark==="partial"?"Teilweise":r.mark==="no"?"✕ Auffällig":"–"),make("span",r.comment||""),make("small",r.time||""));target.append(line);}
   if(draft.text)target.append(make("p",draft.text,"notes-summary-text"));
   if(!target.children.length)target.append(make("p","Keine Beobachtungen dokumentiert."));
  }

@@ -165,7 +165,7 @@ export function apply(old,cmd,now=Date.now(),preset){
       const d=s.documentation.at(-1);
       if(!d||d.type!=="measure"||!d.entryId||d.entryId!==cmd.entryId||now-d.at>30000)conflicts("Maßnahme nicht mehr rückgängig zu machen");
       const rules=s.caseDefinition.autoTriggers||[];
-      if(rules.some(t=>t.enabled!==false&&(t.conditions?.length?t.conditions:[t.condition]).some(c=>c?.type==="measure"&&(c.measure===d.id||c.measure===d.label))))conflicts("Maßnahme kann eine Fallautomatik ausgelöst haben und bleibt dokumentiert");
+      if(rules.some(t=>t.enabled!==false&&(t.conditions?.length?t.conditions:[t.condition]).some(c=>c?.type==="measure"&&(c.measure===d.id||c.measure===d.label||s.measureCatalog?.measures?.some(m=>m.id===d.id&&m.aliases?.includes(c.measure))))))conflicts("Maßnahme kann eine Fallautomatik ausgelöst haben und bleibt dokumentiert");
       s.documentation.pop();break;
     }
     case "criticalPatch":needLive();if(s.freeMode&&!s.freeDocumentationEnabled)fail("Dokumentation deaktiviert");criticalPatch(s,cmd,now);break;

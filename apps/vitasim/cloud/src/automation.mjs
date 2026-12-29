@@ -17,7 +17,7 @@ function met(s,c){
  if(!c)return false;
  if(c.type==="time")return s.elapsedMs>=Number(c.seconds)*1000;
  if(c.type==="vital")return compare(s.values[c.vital],c.op,Number(c.value));
- if(c.type==="measure")return s.documentation.some(d=>d.type==="measure"&&(d.id===c.measure||d.label===c.measure));
+ if(c.type==="measure")return s.documentation.some(d=>d.type==="measure"&&(d.id===c.measure||d.label===c.measure||s.measureCatalog?.measures?.some(m=>m.id===d.id&&m.aliases?.includes(c.measure))));
  if(c.type==="event")return s.documentation.some(d=>d.type==="event"&&d.action===c.event);
  return false;
 }

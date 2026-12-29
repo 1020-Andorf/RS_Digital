@@ -218,7 +218,7 @@ export class TrainingRoom {
           if(!own&&rows.length>=16)return err("Beobachterlimit erreicht",409);
           if(!Number.isSafeInteger(b.revision)||b.revision<0)return err("Ungültige Revision",400);
           if(own&&b.revision<=own.revision)return json({ok:true});
-          const groups=["3S","EE","A","B","C","D","E","APP","MASS","KOM","RE"],entries=Object.fromEntries(groups.filter(k=>b.rows?.[k]).map(k=>{const r=b.rows[k];return [k,{mark:["yes","no"].includes(r.mark)?r.mark:"",comment:String(r.comment||"").slice(0,500),time:/^\d{2,3}:\d{2}$/.test(r.time)?r.time:""}];}));
+          const groups=["3S","EE","A","B","C","D","E","APP","MASS","KOM","RE"],entries=Object.fromEntries(groups.filter(k=>b.rows?.[k]).map(k=>{const r=b.rows[k];return [k,{mark:["yes","partial","no"].includes(r.mark)?r.mark:"",comment:String(r.comment||"").slice(0,500),time:/^\d{2,3}:\d{2}$/.test(r.time)?r.time:""}];}));
           const record={device,revision:b.revision,label:own?.label||"Beobachter "+(rows.length+1),rows:entries,text:String(b.text||"").slice(0,4000)};
           await this.ctx.storage.put(key,own?rows.map(r=>r.device===device?record:r):[...rows,record]);return json({ok:true});
         }catch{return err("Beobachtung konnte nicht gespeichert werden",400);}

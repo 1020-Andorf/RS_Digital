@@ -18,6 +18,24 @@
  :is(.portal-shell,.entry-wrap,.admin-shell,.offline-shell,.main,.page,.notes-shell,[data-rs-exam-page]) :is(h1,h2){letter-spacing:-.025em}
  :is(.module,.entry-card,.ac-tile,.ac-panel,.ac-record,.ac-landing-updates,.ac-extra-tile,.panel,.session-card,.notes-card,.case-tile,.editor-card,.cloud-template-panel,.workspace-tile,.remote-section,.card.control-card,.offline-pin-box,.ux-editor-nav,.ac-editor-dialog,dialog){
    border:1px solid var(--rs-edge)!important;border-radius:16px!important;background:#fff!important;color:var(--rs-ink)!important;box-shadow:var(--rs-lift)!important}
+ /* Knowledge lists have one outer frame. Keep the section heading on the page. */
+ body[data-rs-knowledge] #ac-content .ac-landing-updates{
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important
+ }
+ body[data-rs-knowledge] :is(#ac-learning-list .ac-group-list,.ac-landing-updates .ac-update-list){
+  background:white!important;border:1px solid var(--rs-edge)!important;border-radius:14px!important;
+  box-shadow:none!important;overflow:hidden!important;padding:0!important;gap:0!important
+ }
+ body[data-rs-knowledge] :is(#ac-learning-list .ac-group-list>.ac-record,.ac-landing-updates .ac-update-list>.ac-update){
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important
+ }
+ body[data-rs-knowledge] :is(#ac-learning-list .ac-group-list>.ac-record,.ac-landing-updates .ac-update-list>.ac-update):not(:last-child){
+  border-bottom:1px solid var(--rs-edge)!important
+ }
+ body[data-rs-knowledge] :is(#ac-learning-list .ac-record-link,.ac-landing-updates .ac-update):focus-visible{outline-offset:-3px!important}
+ @media(hover:hover){
+  body[data-rs-knowledge] :is(#ac-learning-list .ac-group-list>.ac-record,.ac-landing-updates .ac-update-list>.ac-update):hover{background:#fff6f7!important}
+ }
  :is(.admin-shell,.entry-wrap,.notes-shell,.offline-shell,.page,.ost-academy,[data-rs-exam-page],dialog) :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password]),textarea,select){
    border-color:#cdd4dd!important;border-radius:11px!important;color:var(--rs-ink)!important;background-color:white!important;max-width:100%;box-sizing:border-box}
  :is(.primary,.entry-form button[type=submit],.entry-form button:not([class]),.new-session-button,.home-tabs .active,.ac-tab.is-active,.cloud-template-apply,.ux-editor-nav .active,.ux-editor-nav [aria-current=true],.ux-library-scopes [aria-pressed=true],.workspace-active-actions button:first-child,.ac-button-primary,.offline-pin-box button,.tv-disclaimer ~ button){
@@ -65,12 +83,13 @@
  .rs-nav-links a[href="/"]::after{content:"Start"}
  .rs-nav-links a[href="/vitasim/"]::after{content:"Training"}
  .rs-nav-links a[href="/wissen/"]::after{content:"Wissen"}
- .rs-nav-links a[href="/praxisanleiter/"]::after{content:"Praxis"}
+ .rs-nav-links a[href="/praxisanleiter/"]::after{content:"Ausbildung"}
+ .rs-platform-nav .rs-nav-links a[href="/praxisanleiter/"]:not([hidden]){flex-grow:1.32!important}
  .rs-nav-links a[href="/pruefung/"]::after{content:"Prüfung"}
  body[data-rs-shell]{padding-bottom:var(--rs-bottom)!important}
  html{scroll-padding-bottom:var(--rs-bottom)}
  :is(input:not([type]),input:is([type=text],[type=search],[type=email],[type=password],[type=tel]),textarea,select){font-size:16px!important}
- .ac-practice-tiles{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr))!important;gap:10px!important}
+ .rs-education .ac-practice-tiles{display:block!important}
  .ac-practice-tiles .ac-tile{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:start!important;gap:12px!important;min-height:74px!important;padding:12px!important;font-size:16px!important}
  .ac-practice-tiles .ac-tile-arrow{position:static!important;margin-left:auto!important}
  .ac-practice-tiles .ac-tile-icon{margin:0!important;flex:none}
@@ -108,8 +127,25 @@
 }
 @layer rsDesign {
 @media screen {
- .entry-identity,.free-unified-header,.toolbar:has(.toolbar-actions),body:has(.room-header) header{background:#263548!important;color:#fff!important;border-top:4px solid var(--rs-red)!important}
- .entry-identity svg{stroke:#fff!important}
+ .free-unified-header,.toolbar:has(.toolbar-actions),body:has(.room-header) header{background:#263548!important;color:#fff!important;border-top:4px solid var(--rs-red)!important}
+ .entry-card .entry-identity{background:white!important;color:var(--rs-ink)!important;border-right:1px solid var(--rs-edge)!important}
+ .entry-card .entry-identity svg{stroke:var(--rs-red)!important;color:var(--rs-red)!important}
+ @media(max-width:370px){.entry-card .entry-identity{flex-direction:column!important;gap:8px!important;padding:16px!important}.entry-card .entry-identity h1{font-size:21px!important}}
+ @media(max-width:650px){
+  .entry-card .entry-identity{border-right:0!important;border-bottom:1px solid var(--rs-edge)!important}
+ }
+ #offlineMeasureUi .rs-quick-picker{margin:12px 0;background:white!important;border:1px solid var(--rs-edge);border-radius:12px;overflow:hidden}
+ #offlineMeasureUi .rs-quick-picker summary{cursor:pointer;padding:14px;background:white!important;color:var(--rs-ink)!important;font-weight:700}
+ #offlineMeasureUi .rs-quick-picker[open] summary{border-bottom:1px solid var(--rs-edge)}
+ #offlineMeasureUi .rs-quick-picker p{font-size:14px;margin:6px 12px 12px}
+ #offlineMeasureUi .rs-quick-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:7px;padding:0 12px 12px}
+ #offlineMeasureUi .rs-quick-picker label{display:flex!important;align-items:center;gap:9px;min-height:44px;padding:8px;cursor:pointer;font-size:14px;overflow-wrap:anywhere;margin:0}
+ #offlineMeasureUi .rs-quick-picker input{flex:none;margin:0;accent-color:var(--rs-red)}
+ #offlineMeasureUi .rs-quick-picker>label{margin:4px}
+ #offlineMeasureUi .rs-quick-options label{border:1px solid var(--rs-edge);border-radius:9px}
+ #offlineMeasureUi .rs-quick-options b:empty{display:none}
+ #offlineMeasureUi .rs-quick-options label:has(:checked){background:var(--rs-soft)!important;color:var(--rs-red)!important;border-color:var(--rs-red)}
+ #offlineMeasureUi .rs-quick-options[hidden]{display:none!important}
  .entry-form>a,.admin-shell>p>a,.library-link,.offline-pin-box a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;background:var(--rs-soft)!important;color:var(--rs-red)!important;border-radius:12px;padding:6px 12px;box-sizing:border-box;font:650 14px/1.35 system-ui;text-decoration:none}
  .entry-form>a{width:100%;margin-top:12px}
  .entry-form>a::before{content:"";width:18px;height:12px;border:2px solid;border-radius:3px;margin:0 10px 4px 0;box-shadow:0 6px 0 -3px}
@@ -158,7 +194,7 @@
  .ux-editor-shell{padding-inline:10px!important}
  .ux-editor-shell .editor-tool-group{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
  .ux-editor-shell .editor-tool-group>:is(button,details),.ux-editor-shell .editor-tool-group summary{min-width:0!important;padding-inline:3px!important;font-size:12px!important;white-space:normal!important}
- .ux-editor-shell .editor-tool-group .export-action{grid-column:1/-1}
+ .ux-editor-shell .offline-head .editor-file-menu:first-of-type .editor-menu-items{left:0!important;right:auto!important}
  .ux-editor-shell .editor-menu-items{right:0!important;left:auto!important}
  .ux-editor-shell .editor-window{padding:10px!important}
  .ux-editor-shell :is(.editor-grid,.anam-editor-grid,.anam-editor-columns){grid-template-columns:minmax(0,1fr)!important}
@@ -255,7 +291,7 @@
  .vital-slider-editor input[type=range]{accent-color:var(--rs-red)!important}
  .vital-slider-editor button:not([hidden]),.value-editor-bar button:not([hidden]){min-height:44px!important;border-radius:11px!important}
  :is(.vital-slider-editor,.value-editor-bar) button:is(.active,[aria-pressed=true]),.ux-review-nav button[aria-current=true],.ac-subtabs .is-active{color:var(--rs-red)!important;background:var(--rs-soft)!important;border-color:var(--rs-red)!important}
- #freeApplyVitalBtn:not(:disabled),.free-submodal-save,#vsmSave,.case-start-launch:not(:disabled){background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
+ #freeApplyVitalBtn:not(:disabled),.free-submodal-save,#vsmSave,.case-start-launch button:not(:disabled){background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
  .ux-mobile-dock button svg{display:none!important}
  .ux-mobile-dock button:not([hidden]) span{font:750 clamp(11px,3.15vw,14px)/1.2 system-ui!important}
  .ux-mobile-dock:has(button:nth-child(4):not([hidden])) button span{font-size:11px!important}
@@ -316,5 +352,532 @@
 }
 @media screen and (max-width:450px){
  :is(.remote-patient-controls .vitals,.free-vitals):has([data-vital]:not(.vital-inactive,.vita-pox-hidden,.vita-pox-off,[data-vital=ecg])){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+}
+
+@layer rsDesign {
+@media screen {
+ .portal-shell .modules{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;max-width:820px;margin:auto;width:100%}
+ .portal-shell .module:not([hidden]){display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:space-between!important;gap:16px!important;text-align:left!important;min-height:145px!important;padding:clamp(11px,3.8vw,25px)!important}
+ .portal-shell .module:after{content:none!important}
+ .portal-shell .module p{margin:5px 0 0!important;font:500 13px/1.4 system-ui!important;color:inherit!important}
+ .portal-shell #sim,.portal-shell #pruefung{grid-column:1/-1}
+ .portal-shell #sim{min-height:164px!important;background:radial-gradient(circle at 100% 0%,#ffffff22 0 24%,transparent 24.3% 35%,#ffffff12 35.4% 46%,transparent 46.4%),linear-gradient(115deg,#99122d,#cd173a)!important}
+ .portal-shell #sim h2{font-size:clamp(21px,5.6vw,32px)!important}
+ .portal-shell #wissen .symbol{color:#215579!important;background:#e6f2fb!important}
+ .portal-shell .module .symbol svg{width:32px!important;height:28px!important}
+ .portal-shell #pruefung{min-height:68px!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important}
+ .case-start-lock .rs-platform-nav{display:none!important}
+ #caseStartPreview .case-start-dialog{display:flex!important;flex-direction:column!important;overflow:hidden!important;background:white!important;border-radius:18px!important;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px))!important}
+ #caseStartBody{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;padding:12px!important}
+ #caseStartPreview :is(.case-start-foot,.case-start-head){position:static!important;padding:10px 12px!important;flex:none!important;background:white!important}
+ #caseStartTitle{font-size:clamp(16px,4vw,24px)!important;overflow-wrap:anywhere}
+ #caseStartPreview .case-start-foot{display:grid!important;grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;gap:8px!important}
+ #caseStartStatus{grid-column:1/-1;grid-row:1;margin:0!important}
+ #caseStartStatus:empty{display:none!important}
+ #caseStartPreview .case-start-launch{width:100%!important;margin:0!important;display:block!important;background:none!important;min-width:0!important;padding:0!important}
+ #caseStartPreview .case-start-foot button{width:100%!important;min-width:0!important;min-height:46px!important;border-radius:12px!important;font-size:15px!important;margin:0!important;white-space:normal!important;padding:8px!important}
+ #caseStartRemote{background:var(--rs-red)!important;color:white!important;border:none!important;box-shadow:none!important}
+ #caseStartBack,#caseStartX{background:#f2f4f6!important;color:var(--rs-ink)!important;border:none!important}
+ #caseStartBody .case-start-setup:not([hidden]){padding:0!important;background:white!important;border:none!important;gap:12px!important}
+ #caseStartBody .case-start-setup [hidden],#caseStartBody .case-start-setup[hidden]{display:none!important}
+ #caseStartBody .case-start-steps{display:flex!important;gap:5px!important}
+ #caseStartBody .ux-start-step{flex:1 1 0!important;min-width:0!important;border:none!important;background:#f4f5f7!important;color:#455065!important;box-shadow:none!important;padding:6px 2px!important;font-size:12px!important;white-space:normal!important}
+ #caseStartBody :is(.ux-start-step[aria-current],.case-start-purpose-options label:has(:checked)){background:var(--rs-soft)!important;color:var(--rs-red)!important;border-color:var(--rs-red)!important;box-shadow:none!important}
+ #caseStartBody :is(.ux-start-step[aria-current] .ux-step-number,.case-start-purpose-options input:checked){background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
+ #caseStartBody :is(input,select){min-width:0!important;max-width:100%!important}
+ .notes-shell .notes-head{padding:14px!important;display:flex!important;gap:10px!important;flex-wrap:wrap!important;align-items:center!important;justify-content:space-between!important}
+ .notes-shell .notes-head :is(p,h1){margin:0!important}
+ .notes-shell .notes-head h1{font-size:20px!important}
+ .notes-shell .notes-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+ #notesChecklist,#tnObservations,.rs-trends:not([hidden]){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))!important;gap:7px!important;scroll-margin-top:85px}
+ :is(#notesChecklist,#tnObservations) .obs-tile{display:grid!important;grid-template-columns:minmax(0,1fr) 44px;align-content:stretch;background:var(--tone,#f3f5f8);border:1px solid var(--rs-edge);border-radius:13px;overflow:hidden;color:var(--fg,#253348)}
+ .obs-tile[data-result=yes]{--tone:#def6eb;--fg:#075d40}
+ .obs-tile[data-result=partial]{--tone:#fff1bd;--fg:#775000}
+ .obs-tile[data-result=no]{--tone:#ffe4e9;--fg:#a4102b}
+ :is(#notesChecklist,#tnObservations) .obs-tile button{background:transparent!important;color:inherit!important;border:none!important;box-shadow:none!important;padding:8px!important;min-width:0!important;min-height:60px!important;font:700 13px/1.25 system-ui!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;display:block!important}
+ :is(#notesChecklist,#tnObservations) .obs-tile .obs-comment{font-size:17px!important;text-align:center!important;padding:1px!important}
+ .obs-mark small{display:block!important;margin-top:3px;font:500 12px/1.2 system-ui!important;color:inherit!important}
+ .obs-tile input:not([hidden]){grid-column:1/-1;width:100%!important;min-width:0!important;font-size:16px!important}
+ .obs-tile input[hidden],#remoteSecondaryWrap.is-hidden,.rs-tools [hidden],.rs-trends[hidden]{display:none!important}
+ .rs-trends:not([hidden]){grid-column:1/-1;margin:8px 0}
+ .rs-trends small{color:#475569}
+ dialog.rs-tools{margin:auto!important;width:min(92vw,400px);background:white;border:0;border-radius:20px;padding:16px;box-shadow:0 12px 50px #12203230}
+ dialog.rs-tools::backdrop{background:#14233388}
+ dialog.rs-tools[open]{display:grid;gap:8px}
+ dialog.rs-tools button:not([hidden]){min-height:48px!important;background:#f3f5f8!important;border:0!important;color:var(--rs-ink)!important;border-radius:12px!important}
+ dialog.rs-tools button svg{display:none}
+}
+@media screen and (max-width:1024px){
+ body[data-rs-shell] .rs-platform-nav .rs-nav-links,body.ux-live-dock .ux-mobile-dock:not([hidden]){inset:auto 0 0!important;max-width:none!important;border-radius:0!important;padding:5px 5px calc(5px + env(safe-area-inset-bottom,0px))!important;height:auto!important;box-shadow:0 -4px 16px #1726380b!important}
+ body.ux-live-dock .training-controls{display:none!important}
+ body.ux-live-dock .ux-mobile-dock:not([hidden]) button span{font-size:clamp(11px,3vw,14px)!important;white-space:normal!important}
+ body.ux-live-dock .ux-mobile-dock:not([hidden]) button:nth-child(4){color:var(--rs-ink)!important;background:#f3f5f8!important}
+ body.ux-live-dock .ux-mobile-dock:not([hidden]) button.rs-stop{background:var(--rs-red)!important;color:white!important}
+ body.ux-live-dock .ux-mobile-dock:not([hidden]) button.rs-measures{background:white!important;color:var(--rs-ink)!important}
+ .remote-patient-controls,#vitaMeasureSearch{scroll-margin-top:75px}
+ .workspace-tile .workspace-icon{display:none!important}
+ .workspace-tiles .workspace-tile{min-height:46px!important;overflow-wrap:anywhere;white-space:normal!important}
+}
+@media screen and (max-width:500px){
+ #caseStartBody .ux-start-step:not([aria-current]) span:last-child{display:none!important}
+ #caseStartBody .ux-start-step[aria-current]{flex:3 1 0!important}
+ #caseStartBody .case-start-trainees>label{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:5px!important}
+ #caseStartBody .case-start-trainees input{grid-column:1}
+ #caseStartBody .case-start-trainees select{grid-column:2}
+ .notes-shell .notes-card{padding:9px!important}
+ #notesChecklist,#tnObservations{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .portal-shell .module:not(#sim) h2{font-size:clamp(14px,4vw,18px)!important;overflow-wrap:anywhere}
+}
+}
+@layer rsDesign {
+@media screen and (max-width:1024px){
+ #newCase.workspace-tile.editor:not([hidden]){display:flex!important;justify-content:center!important;align-items:center!important}
+ .portal-shell .modules{margin:0 auto!important}
+ #caseStartBody .ux-start-step{overflow-wrap:anywhere!important}
+ .notes-shell .notes-head h1{margin-top:5px!important}
+}
+}
+
+@layer rsDesign {
+@media screen {
+ .rs-education-list{border:1px solid var(--rs-edge);border-radius:15px;background:white;overflow:hidden}
+ .rs-education-list a{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px;box-sizing:border-box;text-decoration:none!important;color:var(--rs-ink)!important;font:700 15px/1.35 system-ui}
+ .rs-education-list a+a{border-top:1px solid var(--rs-edge)}
+ .rs-education-list a:hover{background:var(--rs-soft)}
+ .rs-education-list a:focus-visible{outline:2px solid var(--rs-red);outline-offset:-3px}
+ .rs-education-list span{display:grid;place-items:center;flex:none;width:36px;height:36px;background:var(--rs-soft);border-radius:11px;color:var(--rs-red)}
+ .rs-education-list svg{width:20px;height:20px}
+ .rs-education-list a>svg{margin-left:auto;flex:none;color:var(--rs-red);width:18px;height:18px}
+ .rs-education strong{overflow-wrap:anywhere}
+ @media(min-width:1025px){
+  body[data-rs-practice]:has(.rs-education) :is(main.main,#ac-content,.rs-education){max-width:1240px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
+  .rs-education .ac-practice-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px!important}
+ }
+ .rs-knowledge{max-width:900px;margin:0 auto 18px}
+ .rs-knowledge h1{font-size:26px!important;margin:0 0 12px!important}
+ .rs-knowledge h2{font-size:17px!important;color:var(--rs-ink)!important;margin:15px 0 8px!important}
+ .rs-knowledge :is(.rs-resume,.rs-abc a,.rs-reference a,.ac-extra-tile){display:flex!important;align-items:center!important;gap:12px!important;text-decoration:none!important;color:var(--rs-ink)!important;font:700 15px/1.25 system-ui!important;overflow-wrap:anywhere}
+ .rs-knowledge :is(.rs-resume,.rs-abc a,.rs-reference a,.ac-extra-tile) svg:last-child{margin-left:auto!important;width:18px!important;height:18px!important;flex:none}
+ .rs-knowledge a small{display:block;font:500 12px/1.45 system-ui;color:#566578}
+ .rs-knowledge .rs-resume{background:#243349!important;color:white!important;margin:12px 0!important;border-radius:16px;padding:14px 16px;font-size:17px!important}
+ .rs-knowledge .rs-resume :is(span,strong,svg){color:white!important}
+ .rs-resume small{color:#ffd9e2!important;text-transform:uppercase;letter-spacing:.6px;margin-bottom:3px}
+ .rs-knowledge :is(.rs-abc,.ac-extra-grid,.rs-reference a){border:1px solid var(--rs-edge);border-radius:15px;background:white;overflow:hidden}
+ .rs-knowledge :is(.rs-abc a,.ac-extra-grid .ac-extra-tile){min-height:50px!important;padding:7px 13px!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+ .rs-knowledge :is(.rs-abc a,.ac-extra-grid .ac-extra-tile)+a{border-top:1px solid #e8ebef!important}
+ .rs-abc b{display:grid;place-items:center;width:36px!important;flex:0 0 36px!important;min-width:36px!important;height:36px!important;font-size:18px;border-radius:11px;background:#eaf0fb;color:#385b9a}
+ .rs-abc a:nth-child(2) b{background:#daf5ef;color:#147464}
+ .rs-abc a:nth-child(3) b{background:#ffe5eb;color:#ad1638}
+ .rs-abc a:nth-child(4) b{background:#efeafa;color:#6947a5}
+ .rs-abc a:nth-child(5) b{background:#fcf0dc;color:#865911}
+ .rs-reference{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .rs-knowledge .rs-reference a{min-height:46px;padding:9px 10px;font-size:14px!important;gap:4px!important}
+ .rs-knowledge .rs-reference a:first-child{color:var(--rs-red)!important;background:var(--rs-soft)}
+ .rs-knowledge .ac-extra-grid{display:block!important}
+ .rs-knowledge .ac-extra-categories,.rs-knowledge .ac-toolbar{margin:0!important;gap:0!important}
+ .rs-knowledge .ac-extra-tile svg:first-child{display:none!important}
+ .rs-knowledge a:hover{filter:brightness(.96)}
+ .rs-arrow{display:inline-block!important;width:23px!important;height:21px!important;vertical-align:middle;stroke:currentColor!important;fill:none!important;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6;color:#415673!important;flex:none}
+ .rs-arrow.up{color:#08775e!important}
+ .rs-arrow.down{color:#b51230!important}
+ .rs-symbol .rs-short{white-space:normal!important;overflow-wrap:anywhere;max-width:100%}
+ .rs-short .rs-arrow{margin-right:5px}
+ .rs-trends:not([hidden]) button{display:grid!important;grid-template-columns:auto minmax(0,1fr);align-content:center!important;align-items:center!important;gap:3px 9px!important;min-height:62px!important;min-width:0!important;padding:10px!important;border:1px solid #d5dee6!important;background:white!important;color:var(--rs-ink)!important;border-radius:14px!important;font:700 14px/1.25 system-ui!important;text-align:left!important;white-space:normal!important;overflow-wrap:anywhere;cursor:pointer}
+ .rs-trends button>*{grid-column:2}
+ .rs-trends button .rs-arrow{grid-column:1;grid-row:1/3}
+ .rs-trends button small{font:500 12px/1.3 system-ui!important}
+ .rs-trends button:is(:active,.active,.action-success){border-color:#128169!important;background:#e4f6ef!important}
+ .rs-trends button.action-error{background:var(--rs-soft)!important}
+ .rs-log-only>:is(.vita-scenarios-wrap,h2),.rs-log-only .vita-chrono-row :is(small,span[aria-hidden]){display:none!important}
+ .rs-log-only .vita-chronology-wrap{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+ .rs-log-only .vita-chrono-row{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;gap:10px!important;background:white!important;padding:7px 0!important;border:0!important;border-top:1px solid var(--rs-edge)!important;border-radius:0!important}
+ .rs-log-only .vita-chrono-row b{font-size:14px!important}
+ .rs-log-only .vita-chronology-heading h3{font-size:15px!important}
+ .ux-editor-shell .editor-card{background:white!important;border:1px solid var(--rs-edge)!important;border-radius:16px!important;overflow-wrap:anywhere;box-shadow:var(--rs-lift)!important}
+ .ux-editor-shell .editor-card .fall-editor-subtitle{border:0!important;border-left:4px solid var(--rs-red)!important;background:#fff2f4!important;color:var(--rs-ink)!important;font:750 17px/1.3 system-ui!important;padding:12px!important}
+ .ux-editor-shell .editor-card :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){border:1px solid #cdd6df!important;color:var(--rs-ink)!important;background:white!important;min-height:44px!important;padding:9px!important;border-radius:11px!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;font:400 16px/1.35 system-ui!important}
+ .ux-editor-shell .editor-card :is(button,summary){border-radius:11px!important;min-height:42px!important;white-space:normal!important;overflow-wrap:anywhere}
+ .ux-editor-shell :is(#cloudMeasureSave,.cloud-measure-edit,.editor-card button.primary,.editor-card button.save){color:white!important;background:var(--rs-red)!important;border-color:var(--rs-red)!important}
+ .ux-editor-shell :is(.cloud-measure-create,.cloud-measure-tile,.cloud-measure-field){background:#f7f8fa!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;border-radius:12px!important}
+ .ux-editor-shell .editor-card input{accent-color:var(--rs-red)!important}
+ .ux-editor-shell #cloudMeasureForm>label{min-width:0;display:grid;gap:5px}
+ .ux-editor-shell #cloudMeasureSummary{color:var(--rs-red)!important;background:var(--rs-soft)!important}
+}
+@media screen and (max-width:680px){
+ .ux-editor-shell :is(.unified-event-meta,#cloudMeasureForm,.cloud-measure-option-grid,.case-measure-visibility){grid-template-columns:minmax(0,1fr)!important}
+ .ux-editor-shell .editor-card :is(label,.field){min-width:0!important}
+}
+}
+@layer rsDesign {
+@media screen {
+ .ux-editor-shell .offline-head{position:static!important;background:white!important;backdrop-filter:none!important;border-radius:14px!important;padding:10px!important}
+ .ux-editor-shell .editor-card .primary-action,.ux-editor-shell #saveCloudCase{background:var(--rs-red)!important;border-color:var(--rs-red)!important;color:white!important}
+ .ux-editor-shell :is(.fall-editor-subtitle,.cloud-template-panel,input,select,textarea,button){scroll-margin-top:135px!important;scroll-margin-bottom:90px!important}
+ .ux-editor-shell .ux-editor-nav select{background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;border-radius:11px!important;min-height:44px!important}
+ .rs-trends button:not(:has(svg))>*{grid-column:1/-1}
+}
+}
+@layer rsDesign {
+@media screen {
+ .rs-log-only .vita-chronology-heading{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px!important}
+ .rs-log-only .vita-chronology-heading h3{margin:0!important}
+ .rs-log-only #vitaChronologyFilter{width:auto!important;min-width:0!important;max-width:70%!important;min-height:44px!important;font-size:14px!important}
+ .ux-editor-shell .editor-card .cloud-measure-edit{background:white!important;color:var(--rs-red)!important;border:1px solid #e6d4da!important}
+}
+}
+
+@layer rsDesign {
+@media screen {
+ .rs-platform-nav .rs-shortcuts{display:flex;gap:2px;flex:none}
+ .rs-platform-nav .rs-shortcuts :is(button,a){
+  display:grid!important;place-items:center;width:42px!important;height:42px!important;min-height:0!important;
+  border:none!important;background:white!important;color:var(--rs-ink)!important;
+  padding:0!important;box-shadow:none!important;border-radius:10px!important;cursor:pointer
+ }
+ .rs-shortcuts button:disabled{opacity:.35;cursor:default!important}
+ .rs-platform-nav .rs-shortcuts :is(button:enabled,a):hover{background:var(--rs-soft)!important;color:var(--rs-red)!important}
+ body.rs-has-shortcuts :is(.ac-back,.admin-heading a.back,.top-actions #back:has(.rs-back-icon)){display:none!important}
+ body.rs-has-shortcuts .ac-title-row{display:block!important}
+ html:has(.rs-platform-nav){scroll-padding-top:calc(var(--rs-nav-height,56px) + 10px)}
+ @media(min-width:1025px){
+  .rs-platform-nav .rs-nav-links a[href="/"]{display:none!important}
+  .rs-platform-nav .rs-nav-inner{gap:12px!important}
+  body[data-rs-knowledge][data-page="home"] :is(#ac-content,.ac-recent-section){max-width:900px!important;margin-inline:auto!important;padding-top:16px!important}
+  body[data-rs-knowledge] .rs-knowledge{width:100%!important}
+ }
+ @media(max-width:600px){
+  .rs-platform-nav .rs-nav-inner{gap:4px!important;padding-inline:6px!important}
+  .rs-platform-nav .rs-nav-brand b{font-size:clamp(15px,4.4vw,18px)!important}
+  .rs-platform-nav .rs-nav-brand b:before{display:none}
+ }
+ #caseStartBody :is(.brief-info-card,.brief-info-card h4,.brief-situation-grid>*,.brief-anam-list>div,.brief-anam-list dt b){
+  background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important;box-shadow:none!important
+ }
+ #caseStartBody .brief-info-card{border:1px solid var(--rs-edge)!important;border-radius:12px!important;padding:4px 12px 9px!important}
+ #caseStartBody .brief-info-card h4{padding:9px 0!important;margin:0 0 5px!important;border-bottom:1px solid var(--rs-edge)!important;font:750 15px/1.35 system-ui!important}
+ #caseStartBody .brief-info-card :is(dt b,.brief-situation-grid b){color:var(--rs-red)!important}
+ #caseStartBody .brief-info-card :is(dt,dd,.brief-situation-grid>*){line-height:1.45!important;overflow-wrap:anywhere;min-width:0}
+ #caseStartBody .brief-info-card .brief-anam-list>div{padding-block:5px!important}
+ body[data-rs-shell]:has(.ux-editor-shell),.ux-editor-shell,.ux-editor-shell :is(.ux-editor-nav,.fall-variants-window,.variant-quickbar,.editor-window,.fall-editor-window,.anam-editor-card,.auto-condition-card,.auto-trigger-card,.unified-event-editor,.cloud-measure-create,.cloud-measure-field,.cloud-measure-tile,.cloud-editor-toolbar,.editor-tool-group,.cloud-template-panel,.cloud-template-tile,.editor-media-upload,.editor-file-menu,.editor-menu-items,.ux-editor-nav-list){
+  background:white!important;color:var(--rs-ink)!important;box-shadow:none!important;border-color:var(--rs-edge)!important
+ }
+ .ux-editor-shell .editor-heading{display:flex!important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .ux-editor-shell .editor-heading h1{margin:0!important;font-size:22px!important}
+ .ux-editor-shell .editor-card .fall-editor-subtitle{background:white!important;border-bottom:1px solid var(--rs-edge)!important;padding:6px 12px!important;margin-block:22px 14px!important}
+ .ux-editor-shell :is(button,summary,.editor-upload-action),.ux-editor-shell :is(#backToLibrary,#cloudMeasureSummary){
+  box-sizing:border-box!important;max-width:100%!important;width:auto!important;min-height:42px!important;height:auto!important;
+  background:white!important;color:var(--rs-ink)!important;border:1px solid #d5d9df!important;border-radius:10px!important;
+  padding:9px 12px!important;box-shadow:none!important;font:650 14px/1.3 system-ui!important;cursor:pointer
+ }
+ .ux-editor-shell .editor-card :is(button,summary,.editor-upload-action){border-radius:10px!important}
+ .ux-editor-shell .ux-editor-nav-list{padding:7px!important;gap:2px;overscroll-behavior:contain}
+ .ux-editor-shell .ux-editor-nav-list button[data-section]{border-color:transparent!important;min-height:36px!important;font-size:13px!important;padding:8px!important;text-align:left}
+ .ux-editor-shell :is(button,summary,#backToLibrary):hover,.ux-editor-shell .ux-editor-nav-list button[data-section][aria-current],.ux-editor-shell :is(#cloudMeasureSummary:hover,button.active,button[aria-pressed=true],.cloud-template-tile.selected){
+  color:var(--rs-red)!important;background:var(--rs-soft)!important
+ }
+ .ux-editor-shell :is(#saveCloudCase,#cloudMeasureSave,.primary-action,.primary,.save,.cloud-template-apply):not(:disabled){
+  background:var(--rs-red)!important;border-color:var(--rs-red)!important;color:white!important
+ }
+ .ux-editor-shell #caseMeasureVisibility .cloud-measure-tile button.cloud-measure-edit{
+  display:grid;place-items:center;min-height:30px!important;min-width:30px!important;width:30px!important;height:30px!important;
+  padding:0!important;color:var(--rs-red)!important;background:transparent!important;border:0!important
+ }
+ .ux-editor-shell #caseMeasureVisibility .cloud-measure-edit svg{width:15px!important;height:15px!important}
+ .ux-editor-shell #caseMeasureVisibility .cloud-measure-tile button.cloud-measure-edit:hover{background:var(--rs-soft)!important}
+ @media(pointer:coarse){.ux-editor-shell #caseMeasureVisibility .cloud-measure-tile button.cloud-measure-edit{min-width:42px!important;min-height:42px!important}}
+}
+}
+
+@layer rsDesign {
+@media screen {
+ .ux-editor-shell .editor-card .fall-editor-subtitle{
+  border-left:0!important;border-radius:0!important;box-shadow:none!important;padding:8px 0!important
+ }
+ .ux-editor-shell .offline-head .editor-heading{flex:1 1 270px;min-width:0}
+ .ux-editor-shell #editorCaseTitle{overflow-wrap:anywhere;line-height:1.25;color:var(--rs-ink)!important}
+ .ux-editor-shell .offline-head .editor-save-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+ .ux-editor-shell #status:empty{display:none!important}
+ .ux-editor-shell #caseTemplates{background:white;border:1px solid var(--rs-edge);border-radius:14px;padding:clamp(12px,2vw,18px);margin:12px 0 20px}
+ .ux-editor-shell #caseTemplates[hidden]{display:none!important}
+ .ux-editor-shell #templateToggle::after{content:"";display:inline-block;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-left:9px}
+ .ux-editor-shell #templateToggle[aria-expanded=true]{background:var(--rs-soft)!important;color:var(--rs-red)!important}
+ .ux-editor-shell #templateToggle[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
+ @media(max-width:740px){
+  .ux-editor-shell .offline-head .cloud-editor-toolbar,.ux-editor-shell .offline-head .editor-tool-group{width:100%!important}
+  .ux-editor-shell .offline-head .editor-tool-group{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  .ux-editor-shell .offline-head .editor-save-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-column:1/-1;gap:7px}
+  .ux-editor-shell .offline-head .editor-tool-group :is(button,summary,#backToLibrary,#saveCloudCase){min-width:0!important;width:100%!important;padding-inline:5px!important;font-size:13px!important}
+  .ux-editor-shell .offline-head .editor-file-menu:last-of-type .editor-menu-items{right:0!important;left:auto!important}
+ }
+ main.remote>.rh{background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;border-radius:16px!important;box-shadow:var(--rs-lift)!important;padding:14px!important}
+ main.remote>.rh .remote-title-row{display:flex!important;align-items:center!important;gap:12px!important;justify-content:space-between}
+ main.remote>.rh #caseName{color:var(--rs-ink)!important;font:750 clamp(18px,2.1vw,25px)/1.25 system-ui!important;overflow-wrap:anywhere;white-space:normal!important;min-width:0}
+ main.remote>.rh #timer{font:750 clamp(18px,2vw,24px)/1.2 system-ui!important;font-variant-numeric:tabular-nums!important;color:var(--rs-red)!important;white-space:nowrap;flex:none}
+ main.remote>.rh .remote-top{border-top:1px solid var(--rs-edge);margin-top:10px!important;padding-top:10px!important;gap:8px!important;flex-wrap:wrap!important}
+ main.remote>.rh .remote-top .remote-top-links :is(a,button,#presentationOpen):not([hidden]){
+  background:white!important;color:var(--rs-ink)!important;border:1px solid #d5d9df!important;border-radius:10px!important;font:650 13px/1.2 system-ui!important;padding:8px 12px!important
+ }
+ main.remote>.rh .remote-top-links :is(span,svg){color:inherit!important}
+ main.remote>.rh .remote-top .remote-top-links #presentationOpen:not([hidden]){background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
+ main.remote>.rh :is(#conn,#topTrainingState,#cloudDeviceStatus,.remote-role-badge){
+  background:white!important;color:#374459!important;border-color:var(--rs-edge)!important;box-shadow:none!important
+ }
+ main.remote>.rh #cloudDeviceStatus .ux-device-button{background:transparent!important;color:inherit!important}
+ main.remote>.rh #cloudDeviceStatus .ux-device{color:#536277!important}
+ main.remote>.rh #cloudDeviceStatus .ux-device.lost,main.remote>.rh #conn[data-connection=lost]{color:var(--rs-red)!important}
+ main.remote>.rh #conn[data-connection=ok]{color:#10664f!important}
+ .remote .remote-patient-controls .value-editor-bar{background:white!important;border-color:var(--rs-edge)!important}
+ .remote .value-editor-bar :is(select,output){background:white!important;color:var(--rs-ink)!important}
+ .remote .value-editor-apply #remoteApplyVitalBtn{width:100%!important;background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important;border-radius:10px!important}
+ @media(max-width:620px){
+  main.remote>.rh{padding:10px!important}
+  main.remote>.rh .remote-top .remote-top-links :is(a,button,#presentationOpen):not([hidden]){padding:6px!important;font-size:12px!important}
+  main.remote>.rh .remote-top .remote-top-status{margin:0!important;justify-content:flex-start!important}
+ }
+ body[data-rs-exam-page]:has(#workspace:not([hidden])) .exam-legacy-header:has(h1):not(:has(#context)){display:none!important}
+ body[data-rs-exam-page] #workspace .top-actions{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:6px 16px!important;flex-wrap:wrap!important;min-height:58px;margin:0 0 12px!important;padding:6px 0!important}
+ body[data-rs-exam-page] #context{font:780 clamp(20px,2vw,28px)/1.25 system-ui;margin:0;color:var(--rs-ink);overflow-wrap:anywhere}
+ body[data-rs-exam-page] #lastSync{margin:0!important;color:#586577!important}
+ body[data-rs-exam-page] #tabs{display:flex;flex-wrap:wrap;gap:7px;border-color:var(--rs-edge)}
+ body[data-rs-exam-page] main :is(button,.stat,.person,.rowitem,.admin-section,.station-scan,.grade-grid label,.score-columns>div,.session-card,.panel,.simulation-score,.account-elevation){
+  border-radius:11px!important;box-shadow:none!important
+ }
+ body[data-rs-exam-page] main :is(.stat,.person,.rowitem,.admin-section,.station-scan,.grade-grid label,.score-columns>div,.session-card,.panel,.simulation-score,.account-elevation):not(.negative){
+  background:white!important;border:1px solid var(--rs-edge)!important;color:var(--rs-ink)!important
+ }
+ body[data-rs-exam-page] main :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]),select,textarea){
+  border:1px solid #ced5de!important;background:white!important;color:var(--rs-ink)!important;border-radius:10px!important;min-height:42px;padding:9px;min-width:0;max-width:100%;box-sizing:border-box;font:400 16px/1.3 system-ui
+ }
+ body[data-rs-exam-page] main button{background:var(--rs-red)!important;color:white!important;border:1px solid var(--rs-red)!important;min-height:40px;padding:9px 12px;font-weight:650;white-space:normal}
+ body[data-rs-exam-page] main :is(nav button,.secondary,.cancel,.rowitem button,.person button,.close-session):not(.active,.new-session-button,.danger-button){
+  background:white!important;color:var(--rs-ink)!important;border:1px solid #d5d9df!important
+ }
+ body[data-rs-exam-page] main button:enabled:hover{box-shadow:inset 0 0 0 1px var(--rs-red)!important}
+ body[data-rs-exam-page] main :is(button,input,select,textarea):disabled{opacity:.6}
+ body[data-rs-exam-page] main .pill:not(.bad,.good){background:#f2f3f5;color:var(--rs-ink)}
+ @media(max-width:680px){
+  body[data-rs-exam-page] #tabs{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  body[data-rs-exam-page] #tabs button{white-space:normal!important;overflow-wrap:anywhere;min-width:0!important;font-size:13px!important;padding:8px 4px!important;line-height:1.25!important}
+ }
+}
+}
+
+/* Training, review and knowledge. Preserve printed reports and semantic status colours. */
+@layer rsDesign {
+@media screen {
+ :is(#eveningPanel,.evening-dialog,#freeSetup,.free-unified-header,.free-header-shell,#freeSliderEditor,#freeProcessStatus,
+ .debrief-modal,.debrief-content,.vitasim-finish-box,dialog.rs-dialog,.rs-modal,.fg-dialog,.presentation-dialog,.vsm-card,.final-doc-card,.free-submodal){
+  background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important;border-radius:16px!important
+ }
+ :is(#eveningPanel,.evening-dialog,#freeSetup,#freeSliderEditor,#guidedAssessmentPanel,.rs-dialog,.rs-modal,.fg-dialog,.free-submodal,.final-doc-card,.cloud-review)
+ :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=color]),textarea,select){
+  background:white!important;color:var(--rs-ink)!important;border:1px solid #d5d9df!important;border-radius:10px!important;
+  font:500 16px/1.35 system-ui!important;padding:9px!important;min-height:42px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important
+ }
+ :is(#eveningPanel,.evening-dialog,#freeSetup,.rs-dialog,.rs-modal,.rs-modal-actions,.vitasim-finish-box,.fg-dialog,.presentation-dialog,.final-doc-actions,.free-submodal-foot,#freeProcessStatus,.debrief-modal,.cloud-review)
+ :is(button,.debrief-btn):not(.rs-cycle,.algo-check-top,.debrief-point-btn,.rating-btn,.fg-choice,[data-round-index],.ux-observe){
+  background:white!important;color:var(--rs-ink)!important;border:1px solid #d5d9df!important;box-shadow:none!important;
+  border-radius:10px!important;padding:9px 13px!important;min-height:42px!important;max-width:100%!important;
+  white-space:normal!important;overflow-wrap:anywhere;font:650 14px/1.3 system-ui!important
+ }
+ body :is(#eveningPanel,.evening-dialog,#freeSetup,.rs-dialog,.rs-modal,.vitasim-finish-box,.fg-dialog,.final-doc-actions,.free-submodal-foot,.debrief-modal,.cloud-review)
+ :is(button.evening-primary,button[type=submit],#freeSetupStart,.debrief-btn.primary,.debrief-btn.success,button.primary,button.complete,.free-submodal-save,.btn.success,.rs-modal-actions button:last-child){
+  background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important
+ }
+ body :is(#eveningPanel,.evening-dialog) :is(.evening-danger,.evening-list-tabs [aria-pressed=true]){
+  color:var(--rs-red)!important;background:var(--rs-soft)!important;border-color:#eccbd0!important
+ }
+ :is(#eveningPanel,.evening-dialog,.debrief-modal,#freeSetup,.free-unified-header) button:disabled{opacity:.5!important}
+ :is(.evening-dialog,.rs-dialog,.presentation-dialog,.rs-tools,dialog.fg-dialog)::backdrop{background:#17243888!important;backdrop-filter:blur(3px)}
+ dialog.rs-dialog,.rs-modal{padding:22px!important;border:1px solid var(--rs-edge)!important;box-shadow:0 15px 64px #16203026!important}
+ dialog.rs-dialog h2,.rs-modal h2{color:var(--rs-ink)!important;font:750 21px/1.3 system-ui!important}
+ dialog.rs-dialog .rs-dialog-actions,.rs-modal-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px!important;margin-top:18px}
+ .rs-dialog-actions button:focus-visible{outline:2px solid var(--rs-red)!important}
+ :is(.evening-dialog-head,.evening-dialog-foot,.debrief-head,.debrief-footer,.finish-header,.free-submodal-head,.free-submodal-foot,.vitals-window-head,.presentation-dialog header,.final-doc-card header){
+  background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important;box-shadow:none!important
+ }
+ :is(.evening-dialog-head,.debrief-head,.finish-header,.vitals-window-head,.free-submodal-head,.presentation-dialog header){border-bottom:1px solid var(--rs-edge)!important;padding:14px 18px!important}
+ :is(.evening-dialog-head,.debrief-head,.finish-header,.free-submodal-head,.vitals-window-head,.presentation-dialog header,.final-doc-card header) :is(h1,h2,h3,b,strong,p,small,.evening-dialog-sub){
+  color:var(--rs-ink)!important;overflow-wrap:anywhere
+ }
+ :is(.evening-panel,.evening-dialog) :is(.evening-item,.evening-step-edit,.evening-progress,.evening-empty,.evening-current-banner,.evening-agenda li,.evening-steps-head,.evening-add),
+ #freeSetup .free-setup-field,#guidedAssessmentPanel :is(.rs-row,.rs-bank,.rs-sub,.rs-main,.rs-diagnosis,.vitasim-guided-card),
+ .debrief-content :is(.practice-measures,.practice-measure-row,.tn-summary-head,.tn-summary-body,.trainer-assessment-notes,.tn-review-group,.tn-review-table th){
+  background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important;box-shadow:none!important
+ }
+ #eveningPanel .evening-date,.evening-dialog .evening-agenda li.current .evening-marker,.evening-dialog .evening-agenda li.current .evening-step-status{
+  color:var(--rs-red)!important;background:var(--rs-soft)!important;border-color:transparent!important
+ }
+ .evening-dialog .evening-agenda li.current{border-color:var(--rs-red)!important;box-shadow:none!important}
+ .evening-dialog .evening-progress :is(i,span[style]){background:var(--rs-red)!important}
+ .evening-dialog .evening-progress-top b{color:var(--rs-red)!important}
+ .evening-dialog .evening-step-edit,.evening-panel .evening-item{padding:12px!important;border:1px solid var(--rs-edge)!important;border-radius:12px!important}
+ #eveningPanel .evening-list-tabs{display:flex;flex-wrap:wrap;gap:6px;border:0!important;background:white!important}
+ #eveningPanel .evening-list-tabs button{font-size:13px!important;padding-inline:9px!important}
+ #eveningPanel .evening-item-info,.evening-dialog .evening-agenda-desc{min-width:0;overflow-wrap:anywhere}
+ #freeSetup :is(.free-setup-heading,.free-setup-actions){background:white!important;border-color:var(--rs-edge)!important}
+ #freeSetup .free-setup-field input{font-size:20px!important;font-weight:650!important}
+ #freeSetup .free-setup-field>div{background:white!important;border:0!important}
+ body:has(.free-unified-header) .wrap :is(.control-card,.doc-block,.free-ob-row,.doc-empty,.doc-summary-row){background:white!important;border-color:var(--rs-edge)!important;box-shadow:none!important}
+ body .free-unified-header{box-sizing:border-box!important;border:1px solid var(--rs-edge)!important;box-shadow:var(--rs-lift)!important;padding:14px!important}
+ body .free-unified-header .free-header-shell{display:flex!important;flex-direction:column!important;gap:9px!important;padding:0!important;align-items:stretch!important}
+ .free-header-shell .remote-title-row{display:flex!important;order:-1!important;align-items:center!important;justify-content:space-between!important;gap:8px;flex-wrap:wrap}
+ .free-header-shell .remote-title-row h1{font:750 clamp(18px,2.1vw,25px)/1.25 system-ui!important;color:var(--rs-ink)!important;margin:0!important}
+ .free-header-shell #freeTimer{font:750 clamp(18px,2vw,24px)/1.2 system-ui!important;font-variant-numeric:tabular-nums!important;color:var(--rs-red)!important}
+ .free-unified-header .free-header-shell .remote-top{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;flex-wrap:wrap!important;border-top:1px solid var(--rs-edge);padding-top:10px!important}
+ .free-unified-header .free-header-shell :is(.remote-top-links,.remote-top-status){display:flex!important;gap:6px!important;flex-wrap:wrap!important;align-items:center!important}
+ .free-unified-header .free-header-shell .remote-top .remote-top-links button.cockpit-link:not([hidden]),.free-header-shell #presentationOpen{
+  border-radius:10px!important;min-height:40px!important;font:650 13px/1.2 system-ui!important;color:var(--rs-ink)!important;background:white!important;border:1px solid #d5d9df!important;padding:8px 11px!important;box-shadow:none!important
+ }
+ .free-header-shell #presentationOpen:not([hidden]){background:var(--rs-red)!important;border-color:var(--rs-red)!important;color:white!important}
+ .free-header-shell .cockpit-link span,.free-header-shell #presentationOpen :is(svg,span){color:inherit!important}
+ .free-header-shell :is(#freeConn,#freeTopTrainingState,#freeRoleBadge,#cloudDeviceStatus,.ux-device-button){
+  background:white!important;border-color:var(--rs-edge)!important;color:#465367!important;box-shadow:none!important
+ }
+ .free-header-shell #freeRoleBadge{justify-self:start;align-self:flex-start!important;margin:0!important}
+ .free-header-shell #freeConn[data-connection=ok]{color:#10664f!important}
+ #freeSliderEditor .free-value-field.is-hidden,#freeSliderEditor .slider-label:has(input[type=number]:not([hidden])) output{display:none!important}
+ #freeSliderEditor .slider-label{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;align-items:center!important;gap:6px!important}
+ #freeSliderEditor .free-value-field .slider-label input[type=number]{width:76px!important;min-height:36px!important;text-align:center;padding:5px!important}
+ #freeSliderEditor output{color:var(--rs-ink)!important;background:#f5f6f8!important}
+ #freeSliderEditor #freeApplyVitalBtn,.free-submodal .free-submodal-save{background:var(--rs-red)!important;color:white!important;min-height:44px!important;border-radius:10px!important;border-color:var(--rs-red)!important}
+ #documentationCard .measure-tab{color:var(--rs-ink)!important;background:white!important;border:1px solid var(--rs-edge)!important}
+ #documentationCard .measure-tab.active{color:var(--rs-red)!important;background:var(--rs-soft)!important;border-color:#eccbd0!important}
+ #freeProcessStatus .fg-process-top{background:white!important;color:var(--rs-ink)!important}
+ #debriefBackdrop,.vitasim-finish-backdrop,.final-doc-overlay,.fg-overlay,.rs-modal-overlay{background:#17243899!important}
+ #debriefBackdrop .debrief-modal{display:flex!important;flex-direction:column!important;max-height:calc(100dvh - 24px)!important;width:min(1240px,calc(100vw - 24px))!important;overflow:hidden!important;border:1px solid var(--rs-edge)!important}
+ #debriefBackdrop .debrief-head,#debriefBackdrop .debrief-footer{flex:none!important;flex-wrap:wrap!important;gap:8px!important;align-items:center!important}
+ #debriefBackdrop .debrief-content.tn-assessment-layout{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;
+  overflow:auto!important;overscroll-behavior:contain;min-height:0!important;padding:16px!important;border-radius:0!important
+ }
+ #debriefBackdrop .tn-assessment-layout :is(#guidedAssessmentPanel,#trainerAssessmentNotes,#practiceMeasures):not([hidden]){
+  position:static!important;inset:auto!important;order:0!important;flex:none!important;min-width:0!important;
+  width:100%!important;height:auto!important;max-height:none!important;margin:0!important;box-sizing:border-box!important;overflow:visible!important
+ }
+ #debriefBackdrop #guidedAssessmentPanel{background:white!important;padding:0!important;border:none!important;box-shadow:none!important}
+ #debriefBackdrop :is(#guidedAssessmentContent,.rs-review,.tn-summary-body){height:auto!important;max-height:none!important;overflow:visible!important;min-width:0!important}
+ #debriefBackdrop :is(.rs-header-score,.rs-header-state.open,.rs-cycle[data-level=unrated] .rs-cycle-status,.vitasim-guided-eyebrow){
+  color:var(--rs-red)!important;background:var(--rs-soft)!important;border-color:transparent!important
+ }
+ #debriefBackdrop :is(.rs-review-heading,.rs-row h4,.rs-bank strong,.tn-summary-head b,.rs-cycle[data-level=unrated],.rs-cycle[data-level=unrated] .rs-cycle-label,.vita-training-round h4,#practiceMeasuresTitle){
+  color:var(--rs-ink)!important;overflow-wrap:anywhere
+ }
+ #debriefBackdrop .rs-cycle[data-level=unrated],#debriefBackdrop .rs-row header{background:white!important;border-color:var(--rs-edge)!important}
+ #debriefBackdrop :is(.rs-row,.trainer-assessment-notes,.practice-measures,.vita-training-round){border:1px solid var(--rs-edge)!important;border-radius:13px!important}
+ #debriefBackdrop .rs-row{padding:14px!important}
+ #debriefBackdrop .rs-bank{border:0!important;padding:5px 0!important}
+ #debriefBackdrop .rs-row h4{font-size:17px!important}
+ #debriefBackdrop #guidedAssessmentStepper:not(:empty){display:flex!important;gap:6px!important;flex-wrap:wrap!important;justify-content:flex-start!important}
+ #debriefBackdrop [data-round-index]{border:1px solid var(--rs-edge)!important;min-height:38px!important;width:40px!important;border-radius:10px!important;background:white!important;color:var(--rs-ink)!important}
+ #debriefBackdrop [data-round-index].current{color:white!important;background:var(--rs-red)!important;border-color:var(--rs-red)!important}
+ #debriefBackdrop .vita-training-round{padding:clamp(16px,3vw,34px)!important;min-height:165px!important;border-radius:14px!important}
+ #debriefBackdrop .vita-training-round h4{font:730 clamp(20px,2.1vw,28px)/1.35 system-ui!important;margin:10px 0!important;max-width:60ch}
+ #debriefBackdrop .vita-training-round .vitasim-guided-eyebrow{display:inline-block!important;width:fit-content!important;border-radius:7px;padding:5px 9px;font:700 13px/1.3 system-ui!important}
+ #debriefBackdrop #guidedFixedNav{position:static!important;background:white!important;box-shadow:none!important;border:none!important;padding:8px 0!important}
+ #debriefBackdrop #guidedFixedNav:has(#trainingRoundNext){display:grid!important;grid-template-columns:auto 1fr auto!important;gap:8px!important}
+ #debriefBackdrop #trainingRoundSkip{justify-self:center}
+ #debriefBackdrop #guidedFixedNav:empty,#debriefBackdrop #guidedAssessmentStepper:empty{display:none!important}
+ .vitasim-finish-box .finish-options .finish-option{background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important}
+ .vitasim-finish-box .finish-options .finish-option.complete{background:var(--rs-red)!important;color:white!important}
+ .vitasim-finish-box .finish-options .finish-option :is(strong,b,span,small){color:inherit!important}
+ .vitasim-finish-box .finish-option-icon{background:transparent!important}
+ @media(max-width:720px){
+  #eveningPanel .evening-head,#eveningPanel .evening-item{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+  #eveningPanel .evening-head .evening-actions{justify-content:flex-start!important}
+  #eveningPanel .evening-list-tabs{display:grid!important;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+  #eveningPanel .evening-item .evening-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+  #eveningPanel :is(.evening-item,.evening-list-tabs) button{padding-inline:6px!important;font-size:13px!important}
+  .evening-dialog :is(.evening-dialog-body,.evening-dialog-head,.evening-dialog-foot){padding:12px!important}
+  body .free-unified-header{padding:10px!important}
+  body .free-unified-header .free-header-shell .remote-top-status{margin:0!important;justify-content:flex-start!important}
+  #freeSliderEditor{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important}
+  #freeSliderEditor .free-value-field:first-child,#freeSliderEditor .free-value-apply,#freeSliderEditor:has(#freeSecondaryWrap:not(.is-hidden)) .free-value-field:nth-child(2){grid-column:1/-1!important}
+  #freeSliderEditor .free-value-field{min-width:0!important}
+  #freeSliderEditor .free-value-field .slider-label{min-height:42px}
+  #debriefBackdrop{padding:6px!important}
+  #debriefBackdrop .debrief-modal{width:100%!important;max-height:calc(100dvh - 16px)!important}
+  #debriefBackdrop :is(.debrief-head,.debrief-content.tn-assessment-layout,.debrief-footer,.rs-row){padding:10px!important}
+  #debriefBackdrop .debrief-head :is(h2,.rs-header-score){font-size:16px!important}
+  #debriefBackdrop .rs-banks.split{grid-template-columns:minmax(0,1fr)!important}
+  #debriefBackdrop #guidedAssessmentStepper:not(:empty){display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px!important}
+  #debriefBackdrop [data-round-index]{width:100%!important;min-width:0!important;padding:3px!important}
+  #debriefBackdrop #guidedFixedNav:has(#trainingRoundNext){grid-template-columns:1fr 1fr!important}
+  #debriefBackdrop #guidedFixedNav #trainingRoundSkip{grid-row:2;grid-column:1/-1;justify-self:stretch;color:#526174!important;border:0!important}
+ }
+ body[data-rs-knowledge] .rs-knowledge a.rs-resume{background:var(--rs-red)!important;border-radius:14px!important;padding:15px 18px!important;box-shadow:none!important}
+ .rs-knowledge a.rs-resume small{color:white!important}
+ .rs-knowledge :is(.rs-abc,.ac-extra-grid,.rs-reference) a svg:last-child{color:var(--rs-red)!important}
+ .rs-knowledge .rs-reference a:first-child{background:white!important;color:var(--rs-ink)!important}
+ .rs-knowledge :is(.rs-abc,.ac-extra-grid,.rs-reference) a:hover{background:var(--rs-soft)!important}
+ .rs-knowledge .ac-search{background:white!important;box-shadow:none!important;border-color:var(--rs-edge)!important}
+ @media(min-width:1025px){
+  body[data-rs-knowledge][data-page=home]:has(.rs-knowledge) :is(main.main,#ac-content,.ac-recent-section,.rs-knowledge){max-width:1240px!important;width:100%!important;margin-inline:auto!important;box-sizing:border-box}
+  .rs-knowledge{display:grid!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:24px;align-items:start}
+  .rs-knowledge>*{grid-column:1/-1;min-width:0}
+  .rs-knowledge>h2:first-of-type{grid-column:1;grid-row:5}
+  .rs-knowledge>.rs-abc{grid-column:1;grid-row:6/9}
+  .rs-knowledge>h2:nth-of-type(2){grid-column:2;grid-row:5}
+  .rs-knowledge>.rs-reference{grid-column:2;grid-row:6}
+  .rs-knowledge>.ac-extra-categories{grid-column:2;grid-row:7/9}
+  .rs-knowledge .rs-abc a{min-height:52px!important}
+  .rs-knowledge .ac-extra-categories .ac-toolbar{margin:0 0 8px!important}
+  .rs-knowledge .ac-extra-categories .ac-toolbar h2{margin-bottom:0!important}
+  .rs-knowledge .ac-extra-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+ }
+ .free-unified-header .free-header-shell :is(.remote-title-row,.remote-top){flex-direction:row!important;align-items:center!important;width:100%!important}
+ .free-unified-header .free-header-shell :is(.remote-top-links,.remote-top-status){width:auto!important;flex-direction:row!important}
+ .free-unified-header .free-header-shell .remote-top-links{justify-content:flex-start!important}
+ .free-unified-header .free-header-shell .remote-top-status{justify-content:flex-end!important}
+ .free-unified-header .free-header-shell .remote-title-row{justify-content:space-between!important}
+ .free-unified-header .free-header-shell #freeRoleBadge{background:#f6f7f9!important;font-size:12px!important;padding:5px 9px!important;border-radius:8px!important}
+ .free-unified-header .free-header-shell #cloudDeviceStatus :is(.ux-device,.ux-device-button){color:#475569!important}
+ .free-unified-header~main .training-controls :is(#pauseFreeBtn,#endFreeBtn){border-radius:11px!important;min-height:44px!important;font:650 15px system-ui!important}
+ .free-unified-header~main .training-controls #pauseFreeBtn{background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important}
+ .free-unified-header~main .training-controls #endFreeBtn{background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
+ #freeReviewOverlay :is(.fg-dialog>header,.fg-subtitle,.fg-dialog>header h2,.free-review-observations,.fg-card,.fg-nav,.fg-sub){
+  background:white!important;color:var(--rs-ink)!important;border-color:var(--rs-edge)!important
+ }
+ #freeReviewOverlay :is(#freeReviewStage,.fg-steps .current){background:var(--rs-soft)!important;color:var(--rs-red)!important}
+ body:has(.cloud-review) .toolbar{background:white!important;color:var(--rs-ink)!important;border-bottom:1px solid var(--rs-edge);top:var(--rs-nav-height,0px)!important;gap:8px;flex-wrap:wrap}
+ body:has(.cloud-review) :is(.toolbar .btn:not(.success),.report .case-box,.report .decision-cell,.report .meta-grid>div,.cloud-review form,.cloud-review details,.cloud-review summary,.report th,.report .neutral-note){
+  color:var(--rs-ink)!important;background:white!important;border-color:var(--rs-edge)!important
+ }
+ body:has(.cloud-review) :is(.report-head,.report .section,.report h2,.report h3,.cloud-review h2){color:var(--rs-ink)!important;border-color:var(--rs-edge)!important}
+ body:has(.cloud-review) .report .doc-badge{background:var(--rs-soft)!important;color:var(--rs-red)!important}
+ .cloud-review summary{font-weight:700;cursor:pointer;padding:12px 0}
+ .cloud-review details{border-top:1px solid var(--rs-edge)}
+ .cloud-review form{gap:9px;min-width:0}
+ .cloud-review form button:not([disabled]){background:var(--rs-red)!important;color:white!important}
+ body :is(#vitasimMeasureDialog,#vitasimMeasureRepeatDialog) .vsm-card :is(button,.vsm-option,.vsm-comment textarea){background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;border-radius:10px!important}
+ body :is(#vitasimMeasureDialog,#vitasimMeasureRepeatDialog) .vsm-card :is(#vsmSave,#vsmRepeatAppend,.vsm-option.selected,.vsm-option:has(input:checked)){background:var(--rs-red)!important;color:white!important;border-color:var(--rs-red)!important}
+ .evening-dialog .evening-progress progress{accent-color:var(--rs-red)}
+ .evening-dialog .evening-progress progress::-webkit-progress-value{background:var(--rs-red)!important}
+ .evening-dialog .evening-progress-top span{color:var(--rs-ink)!important}
+ body .vitasim-finish-backdrop .vitasim-finish-box .finish-options button.finish-option.complete{background:var(--rs-red)!important;color:white!important}
+ body .vitasim-finish-box :is(h3,p){color:var(--rs-ink)!important}
+ body .free-unified-header .free-header-shell{max-width:none!important;width:100%!important}
+ body:has(.free-unified-header) main.wrap{padding-bottom:calc(var(--rs-bottom) + 24px)!important}
+ body .free-unified-header~main .free-observation-rail :is(textarea,input[type=text]){background:white!important;border-color:var(--rs-edge)!important}
+ .free-unified-header~main #documentationCard :is(.doc-head,.doc-switch,.doc-summary){background:white!important;color:var(--rs-ink)!important}
+ .free-unified-header~main #documentationCard .measure-btn:not(.documented,.active){border-color:var(--rs-edge)!important}
+ body .rs-modal .rs-modal-actions button:last-child{background:var(--rs-red)!important;color:white!important}
+ body .vitasim-finish-box .finish-options .finish-option.return .finish-option-icon{color:var(--rs-red)!important}
+ #debriefBackdrop .rs-cycle{min-height:44px!important;height:auto!important;white-space:normal!important}
+ #debriefBackdrop .rs-cycle-label{word-break:normal!important}
+ #debriefBackdrop .rs-row .rs-bank .rs-main,#debriefBackdrop .rs-sub{min-width:0}
+ @media(max-width:720px){
+  .free-unified-header .free-header-shell .remote-top-links{width:100%!important}
+  .free-unified-header .free-header-shell .remote-top .remote-top-status{justify-content:flex-start!important}
+  .cloud-review form{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+  .cloud-review,.report .section{overflow-x:auto}
+  #debriefBackdrop .rs-banks.split .rs-bank{border-top:1px solid var(--rs-edge)!important}
+ }
+ @media(max-width:385px){
+  #debriefBackdrop .rs-row .rs-main{grid-template-columns:minmax(0,1fr)!important}
+  #debriefBackdrop .rs-row .rs-points{justify-self:end}
+  #debriefBackdrop .rs-row .rs-cycle{flex-wrap:wrap!important;gap:5px!important}
+ }
 }
 }

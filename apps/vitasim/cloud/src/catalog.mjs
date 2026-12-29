@@ -51,7 +51,7 @@ function validateRules(p,measureCatalog){
   for(const c of cs){
    if(!obj(c))err("Trigger-Bedingung fehlt");
    if(c.type==="time"){if(!Number.isFinite(c.seconds)||c.seconds<0||c.seconds>7200)err("Trigger: Zeit ungültig");}
-   else if(c.type==="measure"){if(!measureCatalog.measures.some(m=>m.id===c.measure||m.label===c.measure))err("Trigger: unbekannte Maßnahme "+c.measure);}
+   else if(c.type==="measure"){if(!measureCatalog.measures.some(m=>m.id===c.measure||m.label===c.measure||m.aliases?.includes(c.measure)))err("Trigger: unbekannte Maßnahme "+c.measure);}
    else if(c.type==="event"){if(!refs.has(c.event))err("Trigger: unbekanntes Fallereignis");}
    else if(c.type==="vital"){if(!Object.hasOwn(bounds,c.vital)||!["lt","lte","gt","gte","eq"].includes(c.op)||!Number.isFinite(c.value)||c.value<bounds[c.vital][0]||c.value>bounds[c.vital][1])err("Trigger: ungültige Vitalwertbedingung");}
    else err("Trigger: unbekannte Bedingung");
@@ -131,10 +131,17 @@ export class Catalogue{
   if(!obj(m)||!idOK(m.id)||typeof m.label!=="string"||!m.label.trim()||m.label.length>120||!c.groups.some(g=>g.key===m.group)||!["RS","NFS","all"].includes(m.level)||!Array.isArray(m.fields)||m.fields.length>5||m.fields.some(f=>!obj(f)||typeof f.label!=="string"||!f.label.trim()||f.label.length>80||!Array.isArray(f.options)||f.options.length>20||f.options.some(x=>typeof x!=="string"||!x.trim()||x.length>120)))err("Ungültige Maßnahme");
   const old=c.measures.find(x=>x.id===m.id);
   if(createOnly&&old)err("Maßnahmen-ID bereits vorhanden",409);
-  if(old&&old.label!==m.label)err("Bestehende Bezeichnungen bleiben wegen Falltriggern unverändert.");
-  if(!old&&(c.measures.length>=150||c.measures.some(x=>x.label.trim().toLocaleLowerCase("de")===m.label.trim().toLocaleLowerCase("de"))))err("Doppelter Name oder Kataloglimit erreicht");
+  const label=m.label.trim(),fold=x=>x.trim().toLocaleLowerCase("de");
+  if(!old&&c.measures.length>=150)err("Kataloglimit erreicht");
+  // Historic labels still identify measures in saved trigger conditions.
+  if(label!==old?.label&&c.measures.some(x=>x.id!==m.id&&[x.id,x.label,...(x.aliases||[])].some(n=>fold(n)===fold(label)||n===m.id)))err("Name oder ID bereits für eine Maßnahme vergeben");
   if(b.revision!==(c.revision||0))err("Katalog wurde geändert – neu laden",409);
-  const next={id:m.id,label:old?old.label:m.label.trim(),group:m.group,level:m.level,fields:m.fields.map(f=>({label:f.label,options:f.options}))};
+  const next={id:m.id,label,group:m.group,level:m.level,fields:m.fields.map(f=>({label:f.label,options:f.options}))};
+  const aliases=[...new Set([...(old?.aliases||[]),old?.label].filter(n=>n&&n!==label))];
+  if(aliases.length)next.aliases=aliases;
+  const displayName=m.displayName??old?.displayName??"";
+  if(typeof displayName!=="string"||displayName.length>40)err("Anzeigename ungültig");
+  if(displayName.trim())next.displayName=displayName.trim();
   c.measures=old?c.measures.map(x=>x.id===m.id?next:x):[...c.measures,next];c.revision=(c.revision||0)+1;
   if(new TextEncoder().encode(JSON.stringify(c)).length>96000)err("Maßnahmenkatalog zu groß",413);await this.storage.put("measure-catalog",c);return c;
  }
