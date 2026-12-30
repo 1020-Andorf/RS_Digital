@@ -12,4 +12,15 @@
 <a class="module" id="pruefung" href="/pruefung/" data-rs-exam hidden><div class="symbol" aria-hidden="true"><svg viewBox="0 0 64 48"><rect x="15" y="4" width="34" height="40" rx="4"/><path d="m22 17 4 4 8-8m3 8h5m-20 8 4 4 8-8m3 8h5"/></svg></div><div><h2>Digitale RS Prüfung</h2></div></a>
 </section>
 </main>
+<div class="rs-report"><button type="button" id="rs-report-open">Fehler melden</button></div>
+<dialog id="rs-report" aria-labelledby="rs-report-heading">
+ <form>
+  <h2 id="rs-report-heading">Fehler melden</h2>
+  <p>Bitte keine personenbezogenen Patientendaten eingeben.</p>
+  <label>Thema<input required name="title" minlength="3" maxlength="160" placeholder="Bereich oder Artikel"></label>
+  <label>Beschreibung<textarea required name="message" rows="4" minlength="10" maxlength="3000"></textarea></label>
+  <div role="status"></div>
+  <div class="rs-report-actions"><button type="button">Schließen</button><button type="submit">Meldung senden</button></div>
+ </form>
+</dialog>
 </body></html>

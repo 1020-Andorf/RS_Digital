@@ -1280,6 +1280,7 @@
       if(await ost574Pin()){sessionStorage.setItem('ost1020-edit-unlocked','1');ost576SyncEdit();}
     }
     function ost576InstallSwitch(){
+      if(window.WISSEN_PLATFORM_AUTH)return;
       const home=/^(index\.html)?$/.test(location.pathname.split('/').pop());
       if(!home){document.querySelector('[data-ost576-edit-switch]')?.remove();ost576SyncEdit();return;}
       const area=document.querySelector('[data-main]');
@@ -3943,7 +3944,14 @@
     // Anwendungsstart und Routing
     // ------------------------------------------------------------------------
     async function init() {
-        if(window.WISSEN_PLATFORM_AUTH&&ost576IsEditing()&&!await verifyEditorPin('')){sessionStorage.removeItem('ost1020-edit-unlocked');sessionStorage.removeItem('ost1020-editor-pin');}
+        if(window.WISSEN_PLATFORM_AUTH){
+            sessionStorage.removeItem('ost1020-edit-unlocked');
+            sessionStorage.removeItem('ost1020-editor-pin');
+            if(await verifyEditorPin('')){
+                sessionStorage.setItem('ost1020-editor-pin','platform-session');
+                sessionStorage.setItem('ost1020-edit-unlocked','1');
+            }
+        }
         ost576SyncEdit();
         if (academyActive) {
             chrome();

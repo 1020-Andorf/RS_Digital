@@ -134,9 +134,9 @@
     async function load(names){const vals=await Promise.all(names.map(read));const data=Object.fromEntries(names.map((n,i)=>[n,vals[i]]));const custom=list(data.knowledgeModules).find(x=>x.id==='academy-category-settings');for(const c of list(custom?.categories)){if(c&&/^custom-[a-z0-9-]+$/.test(c.id)&&typeof c.title==='string'&&!chapters.some(a=>a[0]===c.id))chapters.push([c.id,c.title,c.title]);}return data;}
     async function mutate(name,base,transform){
       // Niemals einen statischen Fallback als vollständigen Worker-Datensatz zurückschreiben.
-      if(!isEditing())throw Error('Bitte Bearbeitung freigeben.');
+      if(!isEditing())throw Error('Bearbeitungsrecht erforderlich.');
       const pin=sessionStorage.getItem('ost1020-editor-pin')||'';
-      if(!pin)throw Error('Redaktions-PIN fehlt. Bearbeitung erneut freigeben.');
+      if(!pin)throw Error('Sitzung abgelaufen. Bitte erneut anmelden.');
       let latest;try{latest=await remote(name);}catch(e){throw Error('Aktueller Worker-Bestand konnte nicht geladen werden. Nichts gespeichert. '+e.message);}
       if(base){const row=latest.find(x=>String(x.id)===String(base.id));
         if(base._template){if(row)throw Error('Der Lernentwurf wurde inzwischen übernommen. Seite neu laden.');}
@@ -157,11 +157,13 @@
       const head=document.createElement('header');head.className='ac-header';
       head.innerHTML=`<div class="ac-header-inner"><a class="ac-brand" href="index.html"><span class="ac-brand-mark">${icon('book')}</span><span><strong>Wissenssammlung 1020</strong></span></a><nav class="ac-nav" aria-label="Hauptnavigation">${links.map(([id,label,ico])=>`<a href="${routes[id]}"${id===active?' class="is-active" aria-current="page"':''}>${icon(ico)}<span>${label}</span></a>`).join('')}</nav></div>`;
       if(!$('.rs-platform-nav'))root.before(head);
-      const sharedFooter=$('.rs-content-disclaimer');const foot=document.createElement(sharedFooter?'div':'footer');foot.className='ac-footer';
-      foot.innerHTML=`<div class="ac-footer-inner"><div class="ac-footer-actions"><button class="ac-text-button" id="ac-feedback" type="button">Fehler melden</button><button class="ac-text-button" id="ac-toggle" type="button" aria-pressed="${isEditing()}">${icon('edit')} ${isEditing()?'Bearbeitung beenden':'Bearbeitung freigeben'}</button></div></div>`;
-      if(sharedFooter){sharedFooter.classList.add("rs-footer-combined");sharedFooter.append(foot);}else {root.after(foot);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{const footer=$('.rs-content-disclaimer');if(footer&&foot.isConnected){footer.classList.add("rs-footer-combined");footer.append(foot);}},{once:true});}
-      $('#ac-feedback').onclick=showFeedback;
-      $('#ac-toggle').onclick=async()=>{const was=isEditing();await ost576ToggleEdit();if(was!==isEditing())reload();};
+      if(!window.WISSEN_PLATFORM_AUTH){
+        const sharedFooter=$('.rs-content-disclaimer');const foot=document.createElement(sharedFooter?'div':'footer');foot.className='ac-footer';
+        foot.innerHTML=`<div class="ac-footer-inner"><div class="ac-footer-actions"><button class="ac-text-button" id="ac-feedback" type="button">Fehler melden</button><button class="ac-text-button" id="ac-toggle" type="button" aria-pressed="${isEditing()}">${icon('edit')} ${isEditing()?'Bearbeitung beenden':'Bearbeitung freigeben'}</button></div></div>`;
+        if(sharedFooter){sharedFooter.classList.add("rs-footer-combined");sharedFooter.append(foot);}else {root.after(foot);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>{const footer=$('.rs-content-disclaimer');if(footer&&foot.isConnected){footer.classList.add("rs-footer-combined");footer.append(foot);}},{once:true});}
+        $('#ac-feedback').onclick=showFeedback;
+        $('#ac-toggle').onclick=async()=>{const was=isEditing();await ost576ToggleEdit();if(was!==isEditing())reload();};
+      }
       document.title=`RS-Ausbildung – ${links.find(x=>x[0]===active)?.[1]||'Ausbildungsportal'}`;
       root.innerHTML='<div id="ac-source" class="ac-source" role="status" hidden></div><div id="ac-content"><p class="ac-loading" role="status">Inhalte werden geladen …</p></div>';
       root.onclick=async e=>{const b=e.target.closest('[data-ac-action]');if(!b)return;e.preventDefault();e.stopPropagation();if(!isEditing())return;try{await handleAction(b.dataset.acAction,b.dataset.acId,b);}catch(err){window.RSDialog.notice(err.message||'Aktion fehlgeschlagen.');}};
@@ -202,17 +204,18 @@
     const topicUrl=id=>'index.html?bereich='+encodeURIComponent(id);
     function topicPage(topic,records){
       const rows=records.filter(r=>topicOf(r.x)===topic[0]||topic[0]==='werte'&&r.store==='algorithms'&&!r.x.rsTopic).sort((a,b)=>learningTitle(a).localeCompare(learningTitle(b),'de'));
-      content().innerHTML=backLink(routes.home)+heading('',topic[1],'')+
-        '<div class="ac-toolbar">'+search('Thema suchen …')+addButton('add-learning','Lerneinheit hinzufügen')+'</div><div class="rs-topic-list" data-topic="'+topic[0]+'"></div>';
+      content().innerHTML=backLink(routes.home)+
+        `<div class="ac-page-heading rs-topic-heading"><h1>${esc(topic[1])}</h1>${isEditing()?addButton('add-learning','Lerneinheit hinzufügen'):''}</div>`+
+        '<div class="ac-toolbar">'+search('Thema suchen …')+'</div><div class="rs-topic-list" data-topic="'+topic[0]+'"></div>';
       const render=()=>{
         const term=norm($('#ac-search').value.trim());
         const filtered=rows.filter(r=>norm([learningTitle(r),r.x.synonyms,summaryFor(r)].join(' ')).includes(term));
         const links=items=>items.map(r=>
-          `<a href="${esc(knowledgeUrl(r.chapter,r.store,r.x.id)+'&bereich='+topic[0])}"><span>${icon(topic[2])}</span><strong>${esc(learningTitle(r))}${r.draft?' · Entwurf':''}</strong>${icon('arrow')}</a>`).join('')||empty(term?'Keine passenden Einträge.':'Hier sind noch keine Artikel freigegeben.');
+          `<a href="${esc(knowledgeUrl(r.chapter,r.store,r.x.id)+'&bereich='+topic[0])}"><span>${icon(topic[2])}</span><strong>${esc(learningTitle(r))}${r.draft?' · Entwurf':''}</strong>${topic[0]==='werte'?'':icon('arrow')}</a>`).join('')||empty(term?'Keine passenden Einträge.':'Hier sind noch keine Artikel freigegeben.');
         $('.rs-topic-list').innerHTML=topic[0]==='werte'?[...chapters.slice(0,5),['X','','Übergreifend']].map(([key,,label])=>{
           const items=filtered.filter(r=>key==='X'?!['A','B','C','D','E'].includes(r.chapter):r.chapter===key);
           if(!items.length&&(term||key==='X'))return '';
-          return `<section><h2>${key==='X'?'':key+' · '}${esc(label)}</h2>${items.length?links(items):empty('Noch keine Einträge.')}</section>`;
+          return `<section><h2>${key==='X'?'':`<span class="rs-vital-letter">${esc(key)}</span>`}${esc(label)}</h2>${items.length?links(items):empty('Noch keine Einträge.')}</section>`;
         }).join('')||empty('Keine Treffer.'):links(filtered);
       };
       $('#ac-search').oninput=render;render();updateStatus();
@@ -241,7 +244,7 @@
       const matches=groups.flatMap((g,gi)=>list(g.skills).map((s,si)=>({g,s,gi,si}))).filter(({g,s})=>stationId(g,s)===params.get('station'));
       const back=backLink(routes.practice+'?tab=skills');
       if(matches.length!==1){content().innerHTML=back+empty('Station nicht eindeutig gefunden. Bitte die Skillübersicht öffnen.')+nav('Zurück zur Skillübersicht','graduation',routes.practice+'?tab=skills');return;}
-      const editor=window.WISSEN_PLATFORM_AUTH?await fetch('/api/platform/me',{cache:'no-store'}).then(async response=>response.ok&&(await response.json()).permissions?.redaktion===true).catch(()=>false):isEditing();
+      const editor=isEditing();
       const {g,s,gi,si}=matches[0],url=new URL(stationLink(g,s),document.baseURI).href;
       const device=list(currentData.knowledgeModules).find(x=>x.id===s.deviceId&&!isArchived(x)&&!isDraft(x,'knowledgeModules'));
       const video=String(s.videoUrl||'').startsWith('https://')&&safeUrl(s.videoUrl),parts=list(s.sections).length?s.sections:[{title:'Ablauf',items:list(s.items)}];
@@ -402,11 +405,11 @@
         const accountRequest=fetch('/api/platform/me',{cache:'no-store'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
         [state,account]=await Promise.all([request('/progress'),accountRequest]);
       }catch(e){host.innerHTML=empty('Kurse nicht verfügbar: '+e.message);return;}
-      const canEdit=()=>!!account?.permissions?.redaktion&&isEditing();
+      const canEdit=()=>(account?.permissions?.redaktion||account?.permissions?.admin)&&isEditing();
       const courses=()=>state.items;
       const button=(action,label,course='',point='')=>`<button class="ac-button ac-button-outline" type="button" data-progress-action="${action}" data-course="${esc(course)}" data-point="${esc(point)}">${esc(label)}</button>`;
       async function save(next){
-        if(!canEdit())throw Error('Bitte Bearbeitung freigeben.');
+        if(!canEdit())throw Error('Bearbeitungsrecht erforderlich.');
         const items=model.validateCourses(next);
         state=await request('/progress',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({sha:state.sha,items})},20000);
       }
@@ -416,7 +419,7 @@
         displayedDay=model.localToday();
         const rows=courses().slice().sort((a,b)=>a.exam.localeCompare(b.exam)||a.name.localeCompare(b.name,'de'));
         const edit=canEdit();
-        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('manage','Kurse & Zeitstrahl bearbeiten'):account?.permissions?.redaktion?button('unlock','Bearbeitung freigeben'):''}</div></div>`;
+        const toolbar=`<div class="ac-progress-overview-head"><span class="ac-timebar-countdown">Stand ${fmtDate(displayedDay)}</span><div class="ac-progress-actions">${edit?button('manage','Kurse & Zeitstrahl bearbeiten'):''}</div></div>`;
         if(!rows.length){host.innerHTML=toolbar+'<div class="ac-panel ac-progress-empty"><h2>Noch kein Kurs angelegt</h2>'+ (edit?'<p>Lege einen Kurs mit Ausbildungsbeginn und Prüfungstermin an.</p>':'')+'</div>';return;}
         const countdown=(days,label)=>days===0?label+' heute':days>0?(days===1?'Noch 1 Tag':'Noch '+days+' Tage'):Math.abs(days)+(days===-1?' Tag':' Tage')+' vergangen';
         const number=n=>new Intl.NumberFormat('de-AT',{maximumFractionDigits:1}).format(n);
@@ -544,7 +547,7 @@
       host.onclick=async e=>{
         const b=e.target.closest('[data-progress-action]');if(!b)return;
         const action=b.dataset.progressAction;
-        if(action==='unlock'){await ost576ToggleEdit();reload();return;}
+
         if(!canEdit())return;
         try{if(action==='manage')manageCourses();}catch(e){errorMessage(e);}
       };

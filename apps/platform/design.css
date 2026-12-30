@@ -84,7 +84,8 @@
  .rs-nav-links a[href="/vitasim/"]::after{content:"Training"}
  .rs-nav-links a[href="/wissen/"]::after{content:"Wissen"}
  .rs-nav-links a[href="/praxisanleiter/"]::after{content:"Ausbildung"}
- .rs-platform-nav .rs-nav-links a[href="/praxisanleiter/"]:not([hidden]){flex-grow:1.32!important}
+ .rs-platform-nav .rs-nav-links a[hidden]{display:none!important}
+ .rs-platform-nav .rs-nav-links a:not([hidden]){flex:1 1 0!important;margin:0!important;box-sizing:border-box!important}
  .rs-nav-links a[href="/pruefung/"]::after{content:"Prüfung"}
  body[data-rs-shell]{padding-bottom:var(--rs-bottom)!important}
  html{scroll-padding-bottom:var(--rs-bottom)}
@@ -1229,7 +1230,7 @@ body #rs-schedule .rs-education-list a{background:white;border:1px solid #dde2e8
 @media(max-width:550px){body #rs-schedule .rs-education-list a{grid-template-columns:auto minmax(0,1fr)}#rs-schedule a>b{grid-column:1/-1;width:100%;text-align:center;box-sizing:border-box}}
 
 /* Wissen und RD Kenntnisse */
-.rs-topic-list:is([data-topic="geraete"],[data-topic="krankheiten"]){
+.rs-topic-list[data-topic]{
   width:100%;max-width:none;box-sizing:border-box;grid-template-columns:minmax(0,1fr)
 }
 body #ac-skills .rs-skills:has(>details){
@@ -1256,3 +1257,26 @@ body #ac-skills details[open] .rd-chevron{background:#ad1230;color:white}
 @media(prefers-reduced-motion:no-preference){
   #ac-skills .rd-chevron svg{transition:transform .16s ease}
 }
+
+body[data-rs-knowledge] #ac-content .rs-topic-list[data-topic="werte"]{gap:22px;margin-top:20px}
+body[data-rs-knowledge] #ac-content .rs-topic-list[data-topic="werte"] h2{
+ display:flex;align-items:center;gap:10px;font-size:18px!important;line-height:1.3;
+ margin:0 0 10px!important;padding:0!important;border:0!important;color:var(--rs-ink)
+}
+.rs-vital-letter{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;
+ background:var(--rs-soft);color:var(--rs-red);font-size:16px;font-weight:800}
+.rs-topic-list[data-topic="werte"] section>a+a{margin-top:10px}
+.rs-report{text-align:center;padding:12px 0 0}
+.rs-report button,#rs-report button{font:600 14px system-ui;color:var(--rs-red);background:white;
+ border:1px solid var(--rs-edge);padding:10px 14px;border-radius:10px;cursor:pointer}
+#rs-report{width:min(440px,92vw);box-sizing:border-box;border:0;border-radius:18px;padding:24px;color:var(--rs-ink)}
+#rs-report::backdrop{background:#15253870}
+#rs-report form,#rs-report label{display:grid;gap:12px}
+#rs-report :is(h2,p){margin:0}
+#rs-report label{gap:5px;font-weight:600}
+#rs-report :is(input,textarea){font:400 16px system-ui;width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd4dc;border-radius:8px}
+.rs-report-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#rs-report button[type=submit]{color:white;background:var(--rs-red)}
+body #ac-content .rs-topic-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+body[data-rs-knowledge] #ac-content .rs-topic-heading :is(h1,.ac-title-row h1){margin:0!important}
+body #ac-content .rs-topic-heading .ac-title-row{min-width:0;margin:0!important}

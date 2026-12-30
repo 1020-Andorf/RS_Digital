@@ -16,7 +16,7 @@ const nav=(current,file)=>{
 const disclaimer="Die Inhalte dieser Plattform dienen ausschließlich der Aus- und Fortbildung sowie der Simulation. Sie ersetzen oder ergänzen weder die geltende Lehrmeinung noch lokale SOPs, Dienstanweisungen oder sonstige lokale Vorgaben. Maßgeblich sind die jeweils freigegebenen Vorgaben der zuständigen Organisation.";
 function withNav(file,current,change=x=>x){
  let s=readFileSync(file,"utf8");s=change(s);s=s.replace(/<\/head>/i,'<link rel="stylesheet" href="/rs-nav.css"><script src="/rs-dialog.js"></script><script defer src="/rs-nav.js"></script></head>');s=s.replace(/<body\b[^>]*>/i,x=>x.replace(/>$/, current==="home"?" data-rs-shell data-rs-portal>":" data-rs-shell>")+nav(current,basename(file)));
- s=s.replace(/<\/body>/i,'<footer class="rs-content-disclaimer" aria-label="Nutzungshinweis"><p>'+disclaimer+'</p></footer></body>');
+ if(current==="home")s=s.replace(/<\/body>/i,'<footer class="rs-content-disclaimer" aria-label="Nutzungshinweis"><p>'+disclaimer+'</p></footer></body>');
  writeFileSync(file,s);
 }
 withNav(join(out,"index.html"),"home");

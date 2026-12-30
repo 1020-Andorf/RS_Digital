@@ -5,6 +5,7 @@ import sim,{TrainingRoom} from "../../vitasim/cloud/src/index.mjs";
 import {verify} from "../../vitasim/cloud/src/auth.mjs";
 const host="https://platform.example";
 const users=new Map([
+ ["adminonly@example.org",{id:"adminonly",email:"adminonly@example.org",active:1,role:"admin",pruefung:0,redaktion:0}],
  ["admin@example.org",{id:"original-id",email:"admin@example.org",display_name:"Admin",active:1,role:"admin",pruefung:1,redaktion:1}],
  ["examiner@example.org",{id:"examiner-id",email:"examiner@example.org",display_name:"Prüfer",active:1,role:"examiner",pruefung:1,redaktion:0}],
  ["editor@example.org",{id:"editor-id",email:"editor@example.org",display_name:"Redaktion",active:1,role:"reader",pruefung:0,redaktion:1}],
@@ -104,6 +105,12 @@ test("Wissen bleibt öffentlich, Redaktion benötigt Anmeldung und eigene Freiga
  assert.equal((await request("/api/wissen/content/articles",{method:"PUT",body:[]})).status,403);
  assert.equal((await request("/api/wissen/admin/history",{cookie:session("examiner@example.org")})).status,403);
  assert.equal((await request("/wissen/administration.html")).status,403);
+ for(const email of ["adminonly@example.org","editor@example.org"]){
+  const cookie=session(email);
+  assert.equal((await request("/api/wissen/auth",{cookie,body:{pin:""}})).status,200);
+  assert.equal((await request("/api/wissen/content/articles",{cookie,method:"PUT",body:[]})).status,200);
+ }
+ assert.equal((await request("/api/wissen/auth",{cookie:session("examiner@example.org"),body:{pin:""}})).status,403);
  const edit=await request("/api/wissen/content/articles",{cookie:session("editor@example.org"),method:"PUT",body:[],headers:{"X-Admin-Pin":"untrusted"}});assert.equal(edit.status,200);
  assert.deepEqual(await edit.json(),{path:"/content/articles",origin:host,platform:true,editor:"editor@example.org",pin:null});
  assert.equal((await request("/api/wissen/auth",{body:{pin:"untrusted"}})).status,403);

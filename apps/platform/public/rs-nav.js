@@ -88,3 +88,30 @@
    elapsed.hidden=!entry.boundingClientRect.width||entry.boundingClientRect.bottom>0;
  }).observe(clock);
 })();
+
+// Feedback is available from the central home page only.
+(()=>{
+ const dialog=document.getElementById("rs-report");
+ if(!dialog)return;
+ const form=dialog.querySelector("form"),status=form.querySelector("[role=status]");
+ const send=form.querySelector("[type=submit]");
+ document.getElementById("rs-report-open").onclick=()=>dialog.showModal();
+ form.querySelector("[type=button]").onclick=()=>dialog.close();
+ form.oninput=()=>{status.textContent="";};
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(send.disabled)return;
+  const title=form.elements.namedItem("title").value.trim();
+  const message=form.elements.namedItem("message").value.trim();
+  if(title.length<3||message.length<10){status.textContent="Bitte Thema und Beschreibung ergänzen.";return;}
+  send.disabled=true;
+  status.textContent="Wird gesendet …";
+  try{
+   const response=await fetch("/api/wissen/feedback",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({title,message,href:location.origin+"/"})});
+   if(!response.ok){status.textContent=response.status===429?"Bitte später erneut senden.":"Meldung konnte nicht gespeichert werden.";return;}
+   form.reset();status.textContent="Danke, deine Meldung wurde gespeichert.";
+  }catch{status.textContent="Verbindung fehlgeschlagen. Bitte erneut versuchen.";}
+  finally{send.disabled=false;}
+ };
+})();
