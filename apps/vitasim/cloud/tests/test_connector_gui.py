@@ -90,13 +90,44 @@ class ConnectorTests(unittest.TestCase):
     def test_new_room_selection(self):
         from unittest.mock import Mock
         ui = Mock()
-        ui.room_choice.get.return_value = "Weitere Raumnummer …"
-        ui.room_names = {"3": "3 · OST Übungsraum"}
-        with patch("tkinter.simpledialog.askinteger", return_value=12):
-            gui.Panel.select_room(ui)
+        ui.room_names = gui.room_labels([{"id":"4", "name":"West"}, {"id":"12", "name":"Nord · Saal"}])
+        self.assertEqual(list(ui.room_names.values())[3:], ["Nord · Saal", "West"])
+        ui.room_box.current.return_value = 3
+        gui.Panel.select_room(ui)
         ui.room.set.assert_called_once_with("12")
         ui.scope_changed.assert_called_once()
-        self.assertIn("12", ui.room_names)
+
+    def test_duplicate_names_and_invalid_ids(self):
+        labels = gui.room_labels([{"id":"4","name":"Nord"},{"id":"5","name":"Nord"}])
+        self.assertNotEqual(labels["4"], labels["5"])
+        for bad in ["4/b", "0", "1", "04", "10000"]:
+            with self.assertRaises(ValueError):
+                gui.room_labels([{"id":bad, "name":"Test"}])
+
+    def test_public_request(self):
+        with patch.object(gui.urllib.request, "build_opener") as build:
+            op = build.return_value.open
+            op.return_value.__enter__.return_value.read.return_value = b'[{"id":"5","name":"West","other":42}]'
+            self.assertEqual(gui.fetch_rooms("https://example.org"), [{"id":"5","name":"West"}])
+            req = op.call_args.args[0]
+            self.assertEqual(req.full_url, "https://example.org/api/platform/training-rooms")
+            self.assertFalse(req.has_header("Authorization"))
+
+    def test_refresh_rename_delete_offline_and_stale(self):
+        from unittest.mock import Mock
+        ui = Mock(room_origin="server", room_pending=set(), settings={})
+        ui.room.get.return_value = "5"
+        with patch.object(gui.preferences, "save_settings") as save:
+            gui.Panel.receive_rooms(ui, "other", [])
+            gui.Panel.receive_rooms(ui, "server", None)
+            ui.display_rooms.assert_not_called()
+            gui.Panel.receive_rooms(ui, "server", [{"id":"5","name":"West"}])
+            self.assertEqual(ui.display_rooms.call_args.args[0]["5"], "West")
+            ui.room.set.assert_not_called()
+            save.assert_called_once()
+            gui.Panel.receive_rooms(ui, "server", [])
+            ui.room.set.assert_called_once_with("")
+            self.assertEqual(ui.settings["room_lists"]["server"], [])
 
     def test_connection_badge_represents_real_states(self):
         for state, expected in [

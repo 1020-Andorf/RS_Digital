@@ -1,5 +1,8 @@
 """Room-PC gateway. Explicit room/device selection, optional Windows vault."""
 import asyncio
+import json
+import urllib.request
+from collections import Counter
 import re
 from typing import NamedTuple
 import queue
@@ -248,13 +251,59 @@ def connection_badge(status):
     return "Nicht verbunden", "#dfe8ef", "#405c71"
 
 
+FIXED_ROOMS = {"1": "RS Prüfung – Intern", "2": "RS Prüfung – Trauma", "3": "OST Übungsraum"}
+
+
+def room_labels(rows):
+    if not isinstance(rows, list):
+        raise ValueError("Keine Raumliste")
+    rooms = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            raise ValueError("Ungültiger Raum")
+        key, name = row.get("id"), row.get("name")
+        if (not isinstance(key, str) or not re.fullmatch("[1-9][0-9]{0,3}", key)
+                or key in FIXED_ROOMS or key in rooms or not isinstance(name, str)
+                or not name.strip() or not name.isprintable()):
+            raise ValueError("Ungültiger Raum")
+        rooms[key] = name.strip()
+    names = {**FIXED_ROOMS, **dict(sorted(rooms.items(), key=lambda pair: pair[1].casefold()))}
+    counts = Counter(name.casefold() for name in names.values())
+    used = set()
+    for key, name in names.items():
+        if counts[name.casefold()] > 1:
+            name += f" (ID {key})"
+        while name.casefold() in used:
+            name += f" (ID {key})"
+        used.add(name.casefold())
+        names[key] = name
+    return names
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def fetch_rooms(origin):
+    request = urllib.request.Request(origin_from(origin) + "/api/platform/training-rooms",
+                                     headers={"Cache-Control": "no-cache", "Accept": "application/json"})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=6) as response:
+        payload = response.read(1048577)
+    if len(payload) > 1048576:
+        raise ValueError("Raumliste zu groß")
+    rows = json.loads(payload)
+    room_labels(rows)
+    return [{"id": row["id"], "name": row["name"]} for row in rows]
+
+
 class Panel:
     def __init__(self, root):
         self.root, self.events = root, queue.Queue()
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung · BLE Connector 2.2")
+        root.title("RS-Ausbildung · BLE Connector 2.3")
         root.geometry("840x740")
         root.minsize(700, 650)
         root.configure(background=PALETTE["canvas"])
@@ -304,7 +353,7 @@ class Panel:
         badge_box.pack(side="right", anchor="e")
         self.status_badge = tk.Label(badge_box, font=("Segoe UI", 10, "bold"), padx=12, pady=6)
         self.status_badge.pack(anchor="e")
-        tk.Label(badge_box, text="Version 2.2", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
+        tk.Label(badge_box, text="Version 2.3", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
         self.status.trace_add("write", self.refresh_badge)
         self.refresh_badge()
         frame = ttk.Frame(root, padding=(19, 14))
@@ -317,14 +366,18 @@ class Panel:
         room_card.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         room_card.columnconfigure(1, weight=1)
         ttk.Label(room_card, text="Trainingsraum", style="Section.TLabel").grid(row=0, column=0, sticky="w")
-        self.room_names = {"1": "1 · RS Prüfung - Intern", "2": "2 · RS Prüfung - Trauma", "3": "3 · OST Übungsraum"}
-        if self.room.get() not in self.room_names:
-            self.room_names[self.room.get()] = self.room.get() + " · Übungsraum"
-        self.room_choice = tk.StringVar(value=self.room_names[self.room.get()])
-        self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, values=(*self.room_names.values(), "Weitere Raumnummer …"), state="readonly", width=25)
+        self.room_names = {}
+        self.room_origin = None
+        self.room_pending = set()
+        self.room_choice = tk.StringVar()
+        self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, state="readonly", width=16)
         self.room_box.grid(row=0, column=1, sticky="ew", padx=(12, 12))
-        self.server_toggle = ttk.Button(room_card, text="Server einstellen", command=self.toggle_server)
-        self.server_toggle.grid(row=0, column=2, sticky="e")
+        actions = ttk.Frame(room_card, style="Inner.TFrame")
+        actions.grid(row=0, column=2, sticky="e")
+        self.refresh_button = ttk.Button(actions, text="Aktualisieren", command=self.refresh_rooms)
+        self.refresh_button.pack(side="left", padx=(0, 6))
+        self.server_toggle = ttk.Button(actions, text="Server einstellen", command=self.toggle_server)
+        self.server_toggle.pack(side="left")
         self.advanced = ttk.Frame(room_card, style="Inner.TFrame")
         self.advanced.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(8, 0))
         self.advanced.columnconfigure(1, weight=1)
@@ -400,6 +453,8 @@ class Panel:
         self.listbox.bind("<<ListboxSelect>>", self.update_selection)
         self.active_scope = None
         self.scope_changed()
+        if "--self-test" not in sys.argv:
+            root.after(60000, self.periodic_rooms)
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
         root.after(350, lambda: self.scan() if not self.found and not self.root.grab_current() else None)
@@ -427,34 +482,91 @@ class Panel:
         self.selected_count.set(f"{n} Gerät{'e' if n != 1 else ''} ausgewählt" if n else "Keine Geräte ausgewählt")
 
     def select_room(self, event=None):
-        choice = self.room_choice.get()
-        if choice == "Weitere Raumnummer …":
-            from tkinter.simpledialog import askinteger
-            number = askinteger("Trainingsraum", "Raumnummer aus RS Digital", minvalue=4, maxvalue=9999)
-            if number is None:
-                self.room_choice.set(self.room_names[self.room.get()])
-                return
-            choice = self.room_names.setdefault(str(number), f"{number} · Übungsraum")
-            self.room_box.configure(values=(*self.room_names.values(), "Weitere Raumnummer …"))
-            self.room_choice.set(choice)
-        self.room.set(choice.split(" · ", 1)[0])
+        index = self.room_box.current()
+        if 0 <= index < len(self.room_names):
+            self.room.set(list(self.room_names)[index])
+            self.scope_changed()
+
+    def display_rooms(self, names):
+        self.room_names = names
+        self.room_box.configure(values=tuple(names.values()))
+        self.room_choice.set(names.get(self.room.get(), "Raum auswählen"))
+
+    def periodic_rooms(self):
+        if str(self.root.tk.call("focus")) != str(self.url_entry):
+            self.refresh_rooms()
+        self.root.after(60000, self.periodic_rooms)
+
+    def refresh_rooms(self):
         self.scope_changed()
+        origin = self.room_origin
+        if not origin or origin in self.room_pending:
+            return
+        self.room_pending.add(origin)
+        self.refresh_button.configure(text="Lädt …", state="disabled")
+
+        def load():
+            try:
+                rows = fetch_rooms(origin)
+            except Exception:
+                rows = None
+            self.emit("rooms", (origin, rows))
+
+        threading.Thread(target=load, daemon=True).start()
+
+    def receive_rooms(self, origin, rows):
+        self.room_pending.discard(origin)
+        if origin != self.room_origin:
+            return
+        self.refresh_button.configure(text="Aktualisieren", state="normal")
+        if rows is None:
+            self.emit("log", "Raumliste nicht erreichbar. Die angezeigte Liste kann veraltet sein.")
+            return
+        names = room_labels(rows)
+        if self.room.get() and self.room.get() not in names:
+            self.room.set("")
+            self.emit("log", "Raum nicht mehr verfügbar. Bitte einen anderen Raum auswählen.")
+        self.display_rooms(names)
+        self.scope_changed()
+        cache = self.settings.setdefault("room_lists", {})
+        if cache.get(origin) != rows:
+            cache[origin] = rows
+            try:
+                preferences.save_settings(self.settings)
+            except OSError:
+                self.emit("log", "Raumliste konnte nicht gespeichert werden.")
 
     def scope_changed(self, event=None):
         try:
-            key = preferences.scope(origin_from(self.url.get()), self.room.get())
+            origin = origin_from(self.url.get())
         except ValueError:
-            key = None
+            origin = None
+        if origin != self.room_origin:
+            if self.room_origin:
+                self.room.set("")
+            self.room_origin = origin
+            try:
+                names = room_labels(self.settings.get("room_lists", {}).get(origin, []))
+            except ValueError:
+                names = FIXED_ROOMS
+            self.display_rooms(names if origin else {})
+            pending = origin in self.room_pending
+            self.refresh_button.configure(text="Lädt …" if pending else "Aktualisieren",
+                                          state="normal" if origin and not pending else "disabled")
+            if origin and "--self-test" not in sys.argv:
+                self.root.after_idle(self.refresh_rooms)
+        key = preferences.scope(origin, self.room.get()) if origin and self.room.get() in self.room_names else None
         if key == self.active_scope:
             return
         self.active_scope = key
         self.code.set("")
         self.remember.set(False)
-        self.found = []
-        self.listbox.delete(0, tk.END)
-        self.update_selection()
+        scanned = self.found
+        disabled = self.listbox.cget("state") == "disabled"
+        self.show_devices(scanned)
+        if disabled:
+            self.listbox.configure(state="disabled")
         if key and sys.platform == "win32":
-            self.show_devices([])
             try:
                 code = preferences.get_code(key)
                 self.code.set(code)
@@ -560,6 +672,9 @@ class Panel:
     def start(self):
         try:
             origin = origin_from(self.url.get())
+            if origin != self.room_origin or self.room.get() not in self.room_names:
+                self.scope_changed()
+                raise ValueError("Bitte einen Trainingsraum aus der Liste auswählen.")
             room, code = self.room.get(), self.code.get().strip()
             if not (room.isascii() and room.isdigit() and 1 <= len(room) <= 4 and room[0] != "0") or not 32 <= len(code) <= 256:
                 raise ValueError("Raum und langen BLE-Zugangscode (32–256 Zeichen) eingeben, nicht den Trainings-PIN.")
@@ -609,7 +724,9 @@ class Panel:
                 kind, value = self.events.get_nowait()
             except queue.Empty:
                 break
-            if kind == "devices":
+            if kind == "rooms":
+                self.receive_rooms(*value)
+            elif kind == "devices":
                 self.show_devices(value)
                 self.status.set(f"Suche: {len(value)} Treffer · Liste: {len(self.found)} Geräte")
             elif kind == "state":
@@ -640,16 +757,11 @@ if __name__ == "__main__":
         root = tk.Tk()
         root.withdraw()
         panel = Panel(root)
-        panel.room_choice.set("Weitere Raumnummer …")
-        import tkinter.simpledialog as prompt
-        original = prompt.askinteger
-        try:
-            prompt.askinteger = lambda *args, **kwargs: 12
-            panel.select_room()
-            if panel.room.get() != "12" or not panel.room_choice.get().startswith("12 · "):
-                raise RuntimeError("Dynamische Raumauswahl fehlgeschlagen")
-        finally:
-            prompt.askinteger = original
+        panel.display_rooms(room_labels([{"id": "12", "name": "Schulungsraum"}]))
+        panel.room_box.current(3)
+        panel.select_room()
+        if panel.room.get() != "12" or panel.room_choice.get() != "Schulungsraum":
+            raise RuntimeError("Dynamische Raumauswahl fehlgeschlagen")
         root.update_idletasks()
         root.destroy()
         Path(sys.argv[2]).write_text("OK", encoding="utf-8")
