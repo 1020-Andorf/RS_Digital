@@ -624,7 +624,10 @@ function checkRemoteCaseBeforeStart(p){
  if(!String(p.name||'').trim())notes.push('Falltitel fehlt.');
  if(!String(p.scene||p.situation||p.caseText||'').trim())notes.push('3S-/Situationsbeschreibung fehlt.');
  const valid={hr:[20,260],spo2:[30,100],rr:[0,70],systolic:[30,280],diastolic:[20,190],temp:[25,43],etco2:[0,100],glucose:[10,700]};
- Object.entries(valid).forEach(([k,[min,max]])=>{const v=p.values?.[k];if(v===undefined||v===null||v==='')notes.push('Wert '+k+' fehlt.');else if(!Number.isFinite(Number(v))||Number(v)<min||Number(v)>max)notes.push('Wert '+k+' auffällig: '+v);});
+ Object.entries(valid).forEach(([k,[min,max]])=>{const v=p.values?.[k];
+  const cpr=p.caseMode==='algorithm'||/^(cpr|reanimation)(?:\b|[-_])/i.test(p.algorithmId||'')||/\b(CPR|Reanimation)\b/i.test(p.name||'');
+  if(cpr&&['hr','systolic','diastolic'].includes(k)&&(v===0||v==='0'))return;
+  if(v===undefined||v===null||v==='')notes.push('Wert '+k+' fehlt.');else if(!Number.isFinite(Number(v))||Number(v)<min||Number(v)>max)notes.push('Wert '+k+' auffällig: '+v);});
  const possible=new Set(['worse','better','critical','stabilize',...(p.customDevelopments||[]).map((_,i)=>'custom:'+i)]);
  (p.autoTriggers||[]).filter(t=>t.enabled!==false).forEach((t,i)=>{const name=t.name||'Trigger '+(i+1);if(!t.action?.event||!possible.has(t.action.event))notes.push(name+': Zielereignis prüfen.');if(!(t.conditions||[]).length&&!t.condition)notes.push(name+': keine Bedingung.');});
  return notes;

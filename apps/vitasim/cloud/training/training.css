@@ -417,3 +417,10 @@ html.case-start-locked,.case-start-preview .case-start-dialog,.case-start-previe
 .offline-shell #backToLibrary{display:inline-flex;align-items:center;justify-content:center}
 .offline-shell #backToLibrary .rs-back-icon,.brief-gallery-nav .rs-back-icon{width:20px;height:20px;vertical-align:middle}
 .offline-shell #backToLibrary:hover{background:#e4eff4;border-color:#9bb8c8}
+
+.workspace-tiles #eveningTab[hidden]{display:none!important}
+.workspace-tiles:not(.can-edit-cases):has(#eveningTab[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:600px){
+ .workspace-tiles:not(.can-edit-cases):has(#eveningTab[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .workspace-tiles:has(#eveningTab[hidden]) #freeSimulation{grid-column:1/-1}
+}

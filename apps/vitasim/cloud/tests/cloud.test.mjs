@@ -435,3 +435,41 @@ test("Smart-TV: sichere Projektionsdaten, Bilder, Debriefing und Neustart",async
  assert.doesNotMatch(JSON.stringify(publicDisplay(stopped,history,now)),/notes|trainingMeta|caseName|documentation/);
  await assert.rejects(makeDisplay({...stopped,examId:"secret"},{mode:"question",index:0},null,now),/Prüfungsinhalte/);
 });
+
+test("Übungstag mit zwei getrennten Patienten und Fallprüfung je Fernbedienung",async()=>{
+ const catalog=env.ROOMS.get("shared-catalog-v1");
+ const save=caseB=>catalog.fetch(new Request("https://room.internal/catalog/plan-save",{method:"POST",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+60000)},body:JSON.stringify({title:"Übungstag",format:"day",startTime:"08:30",course:"",date:"2027-01-16",expectedRevision:null,steps:[{title:"Zwei Teams",kind:"case",minutes:40,caseId:"normal",caseB}]})}));
+ assert.equal((await save("fehlt")).status,400);
+ const plan=await (await save("anaphylaxie")).json();
+ assert.equal(plan.format,"day");assert.equal(plan.startTime,"08:30");
+ const a=await issue(env,"3","control"),b=await issue(env,"3","control");
+ assert.equal((await req("3","b/state",{token:await issue(env,"3","monitor")})).status,403);
+ assert.equal((await req("3","b/state")).status,401);
+ const read=async path=>(await req("3",path+"state",{token:path?b:a})).json();
+ const send=async(path,body)=>req("3",path+"action",{token:path?b:a,method:"POST",body:{...body,version:(await read(path)).version}});
+ const cmd={type:"startCase",caseId:"normal",purpose:"Übungsabend",participants:[],planId:plan.id,planRevision:plan.revision,planStep:0};
+ assert.equal((await send("b/",cmd)).status,409);
+ assert.equal((await send("",cmd)).status,200);
+ assert.equal((await send("b/",{...cmd,caseId:"anaphylaxie"})).status,200);
+ assert.equal((await read("")).trainingMeta.plan.patient,"A");
+ assert.equal((await read("b/")).trainingMeta.plan.patient,"B");
+ assert.equal((await send("",{type:"pause"})).status,200);
+ assert.equal((await read("b/")).phase,"running");
+ for(const path of ["","b/"])assert.equal((await send(path,{type:"stop"})).status,200);
+
+ const joint={...cmd,together:true},ready={...joint,caseId:"anaphylaxie",participants:[{name:"Team B",role:"PO"}]};
+ assert.equal((await send("",joint)).status,409);
+ const pending=await (await send("b/",ready)).json();
+ assert.ok(pending.waiting);
+ assert.equal((await read("b/")).phase,"stopped");
+ await send("b/",{type:"pairCancel",token:pending.token});
+ assert.equal((await send("",joint)).status,409);
+ const again=await (await send("b/",ready)).json();
+ assert.equal((await send("",joint)).status,200);
+ const left=await read(""),right=await read("b/");
+ assert.ok(left.startedAt&&left.phase==="running"&&right.phase==="running");
+ assert.equal(left.startedAt,right.startedAt);
+ assert.equal(right.trainingMeta.participants[0].name,"Team B");
+ assert.equal((await (await send("b/",{type:"pairPoll",token:again.token})).json()).started,right.runId);
+ for(const path of ["","b/"])assert.equal((await send(path,{type:"stop"})).status,200);
+});

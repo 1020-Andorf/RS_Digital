@@ -113,9 +113,27 @@ export class Catalogue{
    let caseId="";if(x.kind==="case"){
     const rec=await this.record(x.caseId);if(!rec)err("Trainingsfall nicht verfügbar");caseId=rec.id;
    }
-   steps.push({kind:x.kind,title:x.title.trim(),minutes:x.minutes,caseId});
+   const step={kind:x.kind,title:x.title.trim(),minutes:x.minutes,caseId};
+   if(x.kind==="case"&&x.caseB){
+    if(!idOK(x.caseB)||!await this.record(x.caseB))err("Fall für Patient B nicht verfügbar");
+    step.caseB=x.caseB;
+   }
+   steps.push(step);
   }
   const plan={id,revision:(old?.revision??0)+1,title:b.title.trim(),course:b.course.trim(),date:template?"":b.date,steps};
+  if(!template&&b.released===false)plan.released=false;
+  if(b.format){
+   if(!["day","scenario"].includes(b.format)||!steps.some(x=>x.kind==="case"))err("Mindestens ein Szenario mit Fall auswählen");
+   plan.format=b.format;
+  }
+  if(b.startTime){
+   if(typeof b.startTime!=="string"||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(b.startTime))err("Ungültige Startzeit");
+   plan.startTime=b.startTime;
+  }
+  if(!template&&b.courseId){
+   if(typeof b.courseId!=="string"||b.courseId.length>150)err("Ungültige Kurs-ID");
+   plan.courseId=b.courseId;
+  }
   await this.storage.put(prefix+id,plan);return plan;
  }
  async deletePlan(b,template=false){
@@ -126,6 +144,25 @@ export class Catalogue{
   await this.storage.delete([prefix+b.id]);return {ok:true};
  }
  async measureCatalog(){return (await this.storage.get("measure-catalog"))||measures;}
+ async deleteMeasure(b){
+  if(!idOK(b?.id))err("Ungültige Maßnahmen-ID");
+  const c=await this.measureCatalog();
+  if(b.revision!==(c.revision||0))err("Katalog geändert. Bitte neu laden.",409);
+  const m=c.measures.find(x=>x.id===b.id);
+  if(!m)err("Maßnahme nicht gefunden",404);
+  const names=new Set([m.id,m.label,...(m.aliases||[])]);
+  const linked=[];
+  for(const entry of await this.list()){
+   const p=(await this.record(entry.id))?.preset;
+   if(!p)continue;
+   const trigger=(p.autoTriggers||[]).some(t=>(t.conditions?.length?t.conditions:[t.condition]).some(x=>x?.type==="measure"&&names.has(x.measure)));
+   if(trigger||[p.quickMeasures,p.measureVisibility].some(ids=>Array.isArray(ids)&&ids.some(id=>names.has(id)))||Object.keys(p.measureReactions||{}).some(k=>names.has(k)))linked.push(p.name);
+  }
+  if(linked.length)err("Bitte zuerst die Maßnahme aus Fallauswahl, Schnellzugriff oder Triggern dieser Fälle entfernen: "+linked.join(", "),422);
+  const next={...c,revision:(c.revision||0)+1,measures:c.measures.filter(x=>x.id!==m.id)};
+  await this.storage.put("measure-catalog",next);
+  return next;
+ }
  async saveMeasure(b,createOnly=false){
   const c=structuredClone(await this.measureCatalog()),m=b.measure;
   if(!obj(m)||!idOK(m.id)||typeof m.label!=="string"||!m.label.trim()||m.label.length>120||!c.groups.some(g=>g.key===m.group)||!["RS","NFS","all"].includes(m.level)||!Array.isArray(m.fields)||m.fields.length>5||m.fields.some(f=>!obj(f)||typeof f.label!=="string"||!f.label.trim()||f.label.length>80||!Array.isArray(f.options)||f.options.length>20||f.options.some(x=>typeof x!=="string"||!x.trim()||x.length>120)))err("Ungültige Maßnahme");

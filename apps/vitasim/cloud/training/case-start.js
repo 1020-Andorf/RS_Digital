@@ -83,9 +83,30 @@ function renderCaseStartPreview(saved=null){
  if(gallery){let x=null;gallery.ontouchstart=e=>{if(!caseStartZoom)x=e.changedTouches[0].clientX;};gallery.ontouchend=e=>{if(x===null||caseStartZoom)return;const delta=e.changedTouches[0].clientX-x;x=null;if(delta>50)caseStartPrev();if(delta< -50)caseStartNext();};}
  updateCaseStartGate();
 }
+let pairWatcher=0;
+function watchSecondInstructor(){
+ const ticket=++pairWatcher,id=caseStartCurrent;
+ if(window.VitaEvening?.pairRole?.(id)!=="A"||caseStartStep<2||caseStartBusy)return;
+ const expected=window.VitaEvening.context(id,"Übungsabend");
+ const check=async()=>{
+  if(ticket!==pairWatcher||caseStartCurrent!==id||caseStartBusy)return;
+  let label="Patient B · wartet auf Bereitschaft";
+  try{
+   const {pairReady:p}=await cloud.api("b/room-status");
+   if(p&&p.id===expected.planId&&p.revision===expected.planRevision&&p.step===expected.planStep)label="Patient B · bereit";
+  }catch{label="Bereitschaft von B nicht abrufbar";}
+  if(ticket!==pairWatcher||caseStartCurrent!==id||caseStartBusy)return;
+  if(!startStatus.textContent||startStatus.dataset.pair===startStatus.textContent){
+   startStatus.textContent=label;startStatus.dataset.pair=label;
+  }
+  setTimeout(check,2000);
+ };
+ check();
+}
 function updateCaseStartGate(){
+ watchSecondInstructor();
  const images=caseStartImages(),done=caseStartViewedImages.size>=images.length;
- startButton.textContent=caseStartStep<2?"Weiter":caseStartStep===2&&images.length?"Fallbilder":done?"▶ Szenario starten":"Weiteres Bild";
+ startButton.textContent=caseStartStep<2?"Weiter":caseStartStep===2&&images.length?"Fallbilder":done?({A:"Beide Fälle starten",B:"Bereit für gemeinsamen Start"}[window.VitaEvening?.pairRole?.(caseStartCurrent)]||"▶ Szenario starten"):"Weiteres Bild";
  startButton.disabled=caseStartBusy;
 }
 function changeCaseStartStep(step,visitedOnly=false){if(caseStartBusy||step<0||step>3||visitedOnly&&step>caseStartReached)return;if(step===3&&!caseStartImages().length)return;const f=captureCaseStartForm();caseStartStep=step;caseStartReached=Math.max(caseStartReached,step);if(step===3)caseStartImageIndex=Math.max(0,caseStartImageIndex);caseStartZoom=false;renderCaseStartPreview(f);caseStartBody.scrollTop=0;}
@@ -98,13 +119,28 @@ async function launchCaseStart(){
  const form=captureCaseStartForm(),id=caseStartCurrent;
  const issues=checkRemoteCaseBeforeStart(caseStartFull);
  if(issues.length&&!await window.RSDialog.choice("Fallprüfung: "+issues.join("\n")+"\n\nTrotzdem starten?"))return;
- let started=false;caseStartBusy=true;startButton.disabled=true;startButton.textContent="Wird gestartet …";startStatus.textContent="";
+ let started=false;++pairWatcher;caseStartBusy=true;startButton.disabled=true;startButton.textContent="Wird gestartet …";startStatus.textContent="";
  try{
   const s=await cloud.api("state");
   if(["running","paused"].includes(s.phase))throw Error("Das laufende Training zuerst beenden.");
-  const run=await cloud.api("action",{...window.VitaEvening?.context(id,form.purpose),type:"startCase",version:s.version,caseId:id,variantIndex:form.variant===""?null:Number(form.variant),purpose:form.purpose,participants:form.names.map((name,i)=>({name,role:form.roles[i]}))});
+  const pair=window.VitaEvening?.pairRole?.(id);
+  let run=await cloud.api("action",{...window.VitaEvening?.context(id,form.purpose),...(pair?{together:true}:{}),type:"startCase",version:s.version,caseId:id,variantIndex:form.variant===""?null:Number(form.variant),purpose:form.purpose,participants:form.names.map((name,i)=>({name,role:form.roles[i]}))});
+  if(run.waiting){
+   const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Bereitschaft zurücknehmen";
+   let withdraw=false;cancel.onclick=()=>{withdraw=true;cancel.disabled=true;};
+   startStatus.textContent="Bereit · Warte auf Start durch A. ";startStatus.append(cancel);
+   const token=run.token;
+   try{
+    while(true){
+     await new Promise(resolve=>setTimeout(resolve,1200));
+     const status=await cloud.api("action",{type:withdraw?"pairCancel":"pairPoll",token});
+     if(status.started){run=await cloud.api("state");if(run.runId!==status.started)throw Error("Fall geändert. Bitte neu öffnen.");break;}
+     if(!status.waiting)throw Error("Bereitschaft beendet. Bei Bedarf erneut bereit melden.");
+    }
+   }finally{cancel.remove();}
+  }
   window.VitaEvening?.started(id,run);window.rememberCaseStart?.(id);started=true;cloud.go("remote.html",{preset:id,started:"1"});
- }catch(e){startStatus.textContent=e.message;}finally{if(!started){caseStartBusy=false;updateCaseStartGate();}}
+ }catch(e){startStatus.textContent=e.message;if(e.message.includes("Patient B muss"))startStatus.dataset.pair=e.message;}finally{if(!started){caseStartBusy=false;updateCaseStartGate();}}
 }
 document.getElementById("caseStartBack").onclick=()=>{if(caseStartBusy)return;if(caseStartStep>0)changeCaseStartStep(caseStartStep-1);else closeCaseStartPreview();};
 document.getElementById("caseStartX").onclick=closeCaseStartPreview;

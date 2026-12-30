@@ -60,6 +60,11 @@ const pa=join(out,"praxisanleiter/index.html");
 writeFileSync(pa,readFileSync(pa,"utf8").replace(/<main[^>]*>/i,x=>x+'<p data-rs-editor hidden><a href="/praxisanleiter/nachweis.html">Digitaler Ausbildungsnachweis →</a></p>'));
 withNav(join(out,"praxisanleiter/index.html"),"praxis",s=>s.replace(/<head>/i,'<head><base href="/wissen/">').replace(/<title>[^<]*<\/title>/i,'<title>Ausbildung | RS-Ausbildung</title>').replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge data-rs-practice'));
 for(const name of readdirSync(join(out,"wissen")).filter(x=>x.endsWith(".html")))withNav(join(out,"wissen",name),"wissen",s=>s.replace(/<\/head>/i,'<link rel="stylesheet" href="/wissen/platform-theme.css"></head>').replace(/<body\b/i,'<body data-rs-knowledge'));
+// Planning lives in the training room.
+const trainingLibrary=join(out,"training/library.html");
+writeFileSync(trainingLibrary,readFileSync(trainingLibrary,"utf8")
+ .replace(/(id="scenarioTab"[^\n]*?<span>)[^<]+/,"$1Übungsbeispiele")
+ .replace(/(id="eveningTab"[^\n]*?<span>)[^<]+/,"$1Geplante Übungen"));
 const exam=join(apps,"pruefung/public");
 for(const name of ["index.html","app.js","style.css","platform-theme.css","questions-media"])copy(join(exam,name),join(out,"pruefung",name));
 const examBundle=join(out,"pruefung/app.js");

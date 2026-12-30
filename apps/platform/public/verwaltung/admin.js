@@ -102,9 +102,17 @@
   try{
    me=(await api("/api/me")).user;
    if(me?.role!=="admin")throw Error("Administratorberechtigung erforderlich");
-   const toggle=$("showUsers"),panel=$("adminContent");
+   const toggle=$("showUsers");
    $("adminMenu").hidden=false;status("");
    let loaded=false;
+   function switchPanel(current){
+    const opening=current.getAttribute("aria-expanded")!=="true";
+    for(const button of $("adminMenu").querySelectorAll("button[aria-controls]")){
+     const active=button===current&&opening;
+     $(button.getAttribute("aria-controls")).hidden=!active;
+     button.setAttribute("aria-expanded",String(active));
+    }
+   }
    toggle.onclick=async()=>{
     if(!loaded){
      toggle.disabled=true;status("Benutzer werden geladen …");
@@ -112,8 +120,7 @@
      catch(error){status(error.message,"error");return;}
      finally{toggle.disabled=false;}
     }
-    panel.hidden=!panel.hidden;
-    toggle.setAttribute("aria-expanded",String(!panel.hidden));
+    switchPanel(toggle);
    };
    for(const button of document.querySelectorAll("#adminMenu [data-page]")){
     const area=$(button.getAttribute("aria-controls"));
@@ -135,8 +142,7 @@
       }catch(error){area.replaceChildren();status(error.message,"error");return;}
       finally{button.disabled=false;}
      }
-     area.hidden=!area.hidden;
-     button.setAttribute("aria-expanded",String(!area.hidden));
+     switchPanel(button);
     };
    }
    await toggle.onclick();
