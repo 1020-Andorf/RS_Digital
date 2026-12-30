@@ -1,7 +1,7 @@
 /* Quick controls for regular training. The official exam interface is unchanged. */
 (()=>{
 "use strict";
-const remote=window.VitaRemoteCloud;if(!remote||remote.examLinked||remote.room!=="3")return;
+const remote=window.VitaRemoteCloud;if(!remote||remote.examLinked||!/^(?:[3-9]|[1-9]\d{1,3})(?:\/b)?$/.test(remote.room))return;
 const strip=document.getElementById("remoteSoundStrip");if(!strip)return;
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const panel=node("section",undefined,"simulation-extras");panel.hidden=true;panel.id="simulationExtrasPanel";panel.setAttribute("aria-label","Trainingsfunktionen");

@@ -6,11 +6,17 @@ const room=new URLSearchParams(location.search).get("room");
 const nativeFetch=window.fetch.bind(window),NativeSocket=window.WebSocket;
 const nativeEventSource=window.EventSource;
 const params=new URLSearchParams(location.search),examId=params.get("exam"),examSession=params.get("session");
-const valid=examId?["1","2"].includes(room):room==="3";
+const valid=examId?["1","2"].includes(room):/^(?:[3-9]|[1-9]\d{1,3})(?:\/b)?$/.test(room);
 const examBase=examId?"/api/sessions/"+encodeURIComponent(examSession||"")+"/stations/"+room+"/simulation/":null;
 const url=path=>examBase?examBase+"remote/"+encodeURIComponent(examId)+"/"+path:"/api/room/"+room+"/"+path;
-const roomName=({"1":"RS Prüfung - Intern","2":"RS Prüfung - Trauma","3":"OST Übungsraum"})[room]||"";
+const roomName=({"1":"RS Prüfung - Intern","2":"RS Prüfung - Trauma","3":"OST Übungsraum","3/b":"OST Übungsraum · Patient B"})[room]||("Übungsraum "+room);
 document.addEventListener?.("DOMContentLoaded",()=>{
+ if(room?.endsWith("/b"))document.getElementById?.("presentationOpen")?.remove();
+ ready.then(()=>{
+  const slot=room?.endsWith("/b")?"B":snap?.trainingMeta?.plan?.patient;
+  const bar=document.querySelector?.(".remote-top-status")||document.querySelector?.(".remote-top-links");
+  if(slot&&bar){const badge=document.createElement("strong");badge.textContent="Patient "+slot;bar.prepend(badge);}
+ }).catch(()=>{});
  if(roomName)document.title=roomName+" | VitaSim";
  ready.then(refreshDevices).catch(()=>{});
  if(examId){

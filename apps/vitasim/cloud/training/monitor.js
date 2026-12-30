@@ -61,5 +61,8 @@ el("pairForm").onsubmit=function(e){e.preventDefault();var r=el("room").value,b=
 el("disconnect").onclick=function(){var r=room;unpair();if(r)api("logout",{},r).catch(function(){});};
 el("fullscreen").onclick=function(){var f=document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen;if(f){try{var p=f.call(document.documentElement);if(p&&p.catch)p.catch(function(){status("Vollbild im TV-Browser wählen");});}catch(e){status("Vollbild im TV-Browser wählen");}}else status("Vollbild im TV-Browser wählen");};
 setInterval(function(){if(room&&Date.now()-lastOK>7000&&!missed){missed=true;currentKey="";lastMedia=null;status("Verbindung unterbrochen");standby("Verbindung wird wiederhergestellt …");}},1000);
-try{var saved=sessionStorage.getItem("vs-tv-room");if(names[saved]){el("room").value=saved;start(saved);}}catch(e){}
+function restore(){try{var saved=sessionStorage.getItem("vs-tv-room");if(names[saved]){el("room").value=saved;start(saved);}}catch(e){}}
+fetch("/api/platform/training-rooms",{cache:"no-store"}).then(function(r){return r.json();}).then(function(rows){
+ rows.forEach(function(row){names[row.id]=row.name;el("room").appendChild(new Option(row.id+" · "+row.name,row.id));});
+}).then(restore,restore);
 })();

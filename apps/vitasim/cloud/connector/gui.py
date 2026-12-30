@@ -281,8 +281,10 @@ class Panel:
         room_card.columnconfigure(1, weight=1)
         ttk.Label(room_card, text="Trainingsraum", style="Section.TLabel").grid(row=0, column=0, sticky="w")
         self.room_names = {"1": "1 · RS Prüfung - Intern", "2": "2 · RS Prüfung - Trauma", "3": "3 · OST Übungsraum"}
-        self.room_choice = tk.StringVar(value=self.room_names.get(self.room.get(), self.room_names["1"]))
-        self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, values=tuple(self.room_names.values()), state="readonly", width=25)
+        if self.room.get() not in self.room_names:
+            self.room_names[self.room.get()] = self.room.get() + " · Übungsraum"
+        self.room_choice = tk.StringVar(value=self.room_names[self.room.get()])
+        self.room_box = ttk.Combobox(room_card, textvariable=self.room_choice, values=(*self.room_names.values(), "Weitere Raumnummer …"), state="readonly", width=25)
         self.room_box.grid(row=0, column=1, sticky="ew", padx=(12, 12))
         self.server_toggle = ttk.Button(room_card, text="Server einstellen", command=self.toggle_server)
         self.server_toggle.grid(row=0, column=2, sticky="e")
@@ -383,7 +385,17 @@ class Panel:
         self.selected_count.set(f"{n} Gerät{'e' if n != 1 else ''} ausgewählt" if n else "Keine Geräte ausgewählt")
 
     def select_room(self, event=None):
-        self.room.set(self.room_choice.get().split(" · ", 1)[0])
+        choice = self.room_choice.get()
+        if choice == "Weitere Raumnummer …":
+            from tkinter.simpledialog import askinteger
+            number = askinteger("Trainingsraum", "Raumnummer aus RS Digital", minvalue=4, maxvalue=9999)
+            if number is None:
+                self.room_choice.set(self.room_names[self.room.get()])
+                return
+            choice = self.room_names.setdefault(str(number), f"{number} · Übungsraum")
+            self.room_box.configure(values=(*self.room_names.values(), "Weitere Raumnummer …"))
+            self.room_choice.set(choice)
+        self.room.set(choice.split(" · ", 1)[0])
         self.scope_changed()
 
     def scope_changed(self, event=None):
@@ -460,7 +472,7 @@ class Panel:
         try:
             origin = origin_from(self.url.get())
             room, code = self.room.get(), self.code.get().strip()
-            if room not in ("1", "2", "3") or not 32 <= len(code) <= 256:
+            if not (room.isascii() and room.isdigit() and 1 <= len(room) <= 4 and room[0] != "0") or not 32 <= len(code) <= 256:
                 raise ValueError("Raum und langen BLE-Zugangscode (32–256 Zeichen) eingeben, nicht den Trainings-PIN.")
             selected = select_devices(self.found, self.listbox.curselection())
         except Exception as exc:
@@ -545,7 +557,17 @@ if __name__ == "__main__":
         from keyring.backends.Windows import WinVaultKeyring
         root = tk.Tk()
         root.withdraw()
-        Panel(root)
+        panel = Panel(root)
+        panel.room_choice.set("Weitere Raumnummer …")
+        import tkinter.simpledialog as prompt
+        original = prompt.askinteger
+        try:
+            prompt.askinteger = lambda *args, **kwargs: 12
+            panel.select_room()
+            if panel.room.get() != "12" or not panel.room_choice.get().startswith("12 · "):
+                raise RuntimeError("Dynamische Raumauswahl fehlgeschlagen")
+        finally:
+            prompt.askinteger = original
         root.update_idletasks()
         root.destroy()
         Path(sys.argv[2]).write_text("OK", encoding="utf-8")

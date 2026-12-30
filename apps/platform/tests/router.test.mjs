@@ -308,3 +308,114 @@ test("Smart-TV-Assets öffentlich, Kopplung ohne Ausbilder-PIN oder Plattformkon
  assert.equal((await request("/training/remote.html",{cookie})).headers.get("Location"),"/vitasim/");
  assert.equal((await request("/api/room/3/login",{body:{role:"monitor",pairCode:code}})).status,401);
 });
+
+test("Ausbildung: Kurstermine und Vorlagen nur für Planung mit Redaktionsrechten",async()=>{
+ const root="/api/platform/workspace/",editor=session("editor@example.org"),examiner=session("examiner@example.org");
+ for(const path of ["plans","templates","plan-cases"]){
+  assert.equal((await request(root+path)).status,401);
+  assert.equal((await request(root+path,{cookie:examiner})).status,403);
+  assert.equal((await request(root+path,{cookie:editor})).status,200);
+ }
+ const previews=await (await request(root+"plan-cases",{cookie:editor})).json();
+ assert.ok(previews.length&&previews.every(c=>Object.keys(c).every(k=>["name","id","rsExamExample"].includes(k))));
+ const body={title:"Stationen",course:"Gruppe A",courseId:"course-a",date:"2027-01-14",expectedRevision:null,steps:[{kind:"task",title:"Briefing",minutes:10}]};
+ const saved=await (await request(root+"plan-save",{cookie:editor,body})).json();
+ const plans=await (await request(root+"plans",{cookie:editor})).json();
+ assert.equal(plans.find(x=>x.id===saved.id)?.courseId,"course-a");
+});
+
+test("Patient B nutzt den Übungsraumcode und getrennte Steuerrechte",async()=>{
+ attempts.clear();
+ const cookie=cookies(await request("/api/room/3/login",{body:{role:"control",code:env.VITASIM_PIN}}));
+ assert.equal((await request("/api/room/3/b/state")).status,401);
+ assert.equal((await request("/api/room/3/b/state",{cookie})).status,200);
+ assert.equal((await request("/api/room/3/b/presentation-pair",{cookie,body:{}})).status,403);
+ assert.equal((await request("/api/room/3/b/login",{body:{role:"control",code:env.VITASIM_PIN}})).status,403);
+ assert.ok(instances.has("room-3-b"));
+});
+
+test("Ausbildung liefert nur freigegebene Abende ohne Fallinhalte",async()=>{
+ const url="/api/platform/evenings",cookie=session("editor@example.org");
+ assert.equal((await request(url)).status,401);
+ const create=async data=>(await request("/api/platform/workspace/plan-save",{cookie,body:{
+  title:"Test",date:"2027-01-20",course:"",expectedRevision:null,steps:[{title:"Fall",minutes:20,kind:"case",caseId:"asthma"}],...data
+ }})).json();
+ const draft=await create({released:false}),day=await create({format:"day"}),live=await create({});
+ assert.ok(draft.id&&day.id&&live.id);
+ const rows=await (await request(url,{cookie:session("examiner@example.org")})).json();
+ assert.ok(rows.every(x=>!x.steps&&x.id!==draft.id&&x.id!==day.id));
+ assert.equal(rows.find(x=>x.id===live.id).minutes,20);
+});
+
+test("Raumcode erlaubt nur den Einzelabruf eines freigegebenen Übungsabends",async()=>{
+ const editor=session("editor@example.org");
+ const cookie=cookies(await request("/api/room/3/login",{body:{code:env.VITASIM_PIN}}));
+ const root="/api/room/3/";
+ for(const path of ["plans","templates"]){
+  assert.equal((await request(root+path,{cookie})).status,401);
+  assert.equal((await request(root+path,{cookie:cookie+"; "+editor})).status,200);
+ }
+ const save=async released=>(await request("/api/platform/workspace/plan-save",{cookie:editor,body:{
+  title:"Testabend",course:"Gruppe A",date:"2027-01-15",expectedRevision:null,released,steps:[{kind:"task",title:"Briefing",minutes:10}]
+ }})).json();
+ const live=await save(true),draft=await save(false);
+ assert.ok(live.id&&draft.id);
+ const run=async id=>(await request(root+"plans?run="+id,{cookie})).json();
+ assert.deepEqual((await run(live.id)).map(x=>x.id),[live.id]);
+ assert.deepEqual(await run(draft.id),[]);
+ assert.equal((await request("/api/platform/workspace/plan-save",{cookie,body:{}})).status,401);
+});
+
+test("Neue Räume: Administration, isolierte Geräte, Monitor, B, Archiv und Sperre",async()=>{
+ const admin=session("admin@example.org"),path="/api/platform/manage-rooms";
+ const manage=async body=>request(path,{cookie:admin,body});
+ assert.equal((await request(path)).status,401);
+ assert.equal((await request(path,{cookie:session("editor@example.org")})).status,403);
+ assert.equal((await manage({op:"resolve",id:"4"})).status,400);
+ const create=async(name,pin)=>await (await manage({op:"create",name,pin,location:"Unit",active:true})).json();
+ const a=await create("Nord","431234"),b=await create("Süd","543210");
+ assert.equal(a.id,"4");assert.equal(b.id,"5");
+ const list=async()=>await (await request("/api/platform/training-rooms")).json();
+ assert.deepEqual(await list(),[{id:"4",name:"Nord"},{id:"5",name:"Süd"}]);
+ const login=(id,code,role="control")=>request("/api/room/"+id+"/login",{body:{role,code}});
+ const call=(id,path,cookie,body)=>request("/api/room/"+id+"/"+path,{cookie,body});
+ assert.equal((await login(a.id,"543210")).status,401);
+ const ca=cookies(await login(a.id,"431234")),cb=cookies(await login(b.id,"543210"));
+ assert.ok(ca.includes("vs_cloud_room_4="));
+ assert.equal((await request("/training/library.html?room=4",{cookie:ca})).status,200);
+ assert.equal((await call(5,"state",ca)).status,401);
+ assert.equal((await call(4,"cases",ca)).status,200);
+ assert.equal((await call("4/b","state",ca)).status,200);
+ const key=async()=> (await (await manage({op:"ble",id:a.id})).json()).ble;
+ const ble=await key();
+ assert.equal(ble.length,64);
+ assert.equal((await login(5,ble,"ble")).status,401);
+ assert.equal((await login(4,"431234","ble")).status,401);
+ const device=cookies(await login(4,ble,"ble"));
+ assert.equal((await call(4,"cases",device)).status,403);
+ const {code}=await (await call(4,"presentation-pair",ca,{})).json();
+ const tv=cookies(await call(4,"login","",{role:"monitor",pairCode:code}));
+ assert.equal((await call(4,"presentation",tv)).status,200);
+ const state=async(id,c)=>await (await call(id,"state",c)).json();
+ const values={hr:97,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:4.5,glucose:100};
+ const run=await (await call(4,"action",ca,{type:"freeStart",version:(await state(4,ca)).version,rhythm:"sinus",values})).json();
+ assert.equal(run.phase,"running");
+ assert.equal((await state(4,device)).audience,"ble");
+ assert.equal((await state(4,device)).values.hr,null);
+ const shown=await (await call(4,"action",ca,{type:"visibility",version:run.version,values:{hr:true,spo2:true}})).json();
+ assert.equal((await state(4,device)).values.hr,97);
+ assert.equal((await state(5,cb)).phase,"idle");
+ assert.equal((await state("4/b",ca)).phase,"idle");
+ assert.equal((await call(4,"action",ca,{type:"stop",version:shown.version})).status,200);
+ assert.equal((await (await call(4,"archives",ca)).json())[0].id,run.runId);
+ assert.deepEqual(await (await call(5,"archives",cb)).json(),[]);
+ const next=await (await manage({...a,op:"update",rotate:true,pin:"554433"})).json();
+ assert.equal((await call(4,"state",device)).status,401);
+ assert.equal((await login(4,ble,"ble")).status,401);
+ assert.equal((await login(4,await key(),"ble")).status,200);
+ assert.equal((await login(4,"431234")).status,401);
+ assert.equal((await login(4,"554433")).status,200);
+ assert.equal((await manage({...next,op:"update",active:false})).status,200);
+ assert.equal((await login(4,"554433")).status,403);
+ assert.deepEqual(await list(),[{id:"5",name:"Süd"}]);
+});

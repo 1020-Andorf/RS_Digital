@@ -33,3 +33,13 @@ dialog{max-width:min(470px,calc(100% - 32px));width:100%;border:1px solid var(--
 .admin-shell>section.panel{margin-top:16px}.admin-shell textarea{width:100%;min-height:84px;border:1px solid #b8cbd3;border-radius:8px;padding:10px;font:inherit;resize:vertical;color:inherit}.admin-shell .user-card{padding:12px;border:1px solid #d6e1e6;border-radius:10px;margin:6px 0}.admin-shell .user-card p{margin:5px 0}.admin-shell hr{border:0;border-top:1px solid #d6e1e6;margin:22px 0}
 .back .rs-back-icon{width:20px;height:20px;display:block}
 .back:hover{background:#e4eff4;border-color:#a3bdcc}
+
+.managed-rooms article,.room-actions,.room-form .room-check{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.managed-rooms article{border:1px solid #dfe3e6;padding:14px;border-radius:13px;margin:10px 0;justify-content:space-between;overflow-wrap:anywhere}
+.managed-rooms small{display:block;color:#586878;margin-top:4px}
+.room-form{border:1px solid #dce1e5;border-radius:18px;width:min(460px,94vw);padding:22px;color:#213043}
+.room-form::backdrop{background:#10233470}
+.room-form form,.room-form label{display:grid;gap:10px}
+.room-form input:not([type=checkbox]){width:100%;border:1px solid #ced5dc;border-radius:10px;padding:12px;background:white}
+.room-form .room-actions{justify-content:flex-end;margin-top:12px}
+.room-form input[type=checkbox]{width:18px;height:18px;accent-color:#b31232}

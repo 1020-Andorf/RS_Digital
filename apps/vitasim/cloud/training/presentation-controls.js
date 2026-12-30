@@ -1,7 +1,7 @@
 (()=>{
 "use strict";
 const remote=window.VitaRemoteCloud,cloud=window.VitaCloud,room=remote?.room||cloud?.room;
-if(!["1","2","3"].includes(room))return;
+if(!/^[1-9]\d{0,3}$/.test(room))return;
 const exam=!!remote?.examLinked,api=(path,body)=>remote?remote.presentationApi(path,body):cloud.api(path,body);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
 const button=(text,action)=>{const b=node("button",text,"presentation-btn");b.type="button";b.onclick=async()=>{b.disabled=true;try{await action();}catch(e){report(e.message,true);}finally{b.disabled=false;}};return b;};

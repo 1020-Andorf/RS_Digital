@@ -35,7 +35,9 @@ function enhanceLibraryCards(){
 window.addEventListener("click",e=>{for(const menu of grid.querySelectorAll(".ux-case-menu[open]"))if(!menu.contains(e.target))menu.open=false;});
 window.addEventListener("keydown",e=>{if(e.key==="Escape")for(const menu of grid.querySelectorAll(".ux-case-menu[open]")){menu.open=false;menu.querySelector("summary")?.focus();}});
 function status(t){statusEl.textContent=t;}
+const planningSession=signedInForPrint();
 function setLibraryMode(mode){
+ if(mode==="evening"&&!canPrintCases)mode="scenario";
  libraryMode=mode;el("scenarioTab").setAttribute("aria-pressed",String(mode==="scenario"));el("examTab").setAttribute("aria-pressed",String(mode==="exam"));
  el("freeSimulation").setAttribute("aria-pressed",String(mode==="free"));el("eveningTab").setAttribute("aria-pressed",String(mode==="evening"));
  const free=mode==="free",evening=mode==="evening";el("freeSetup").hidden=!free;el("eveningPanel").hidden=!evening;el("libraryHeading").hidden=evening;for(const node of [document.querySelector(".case-library-tools"),scopes,count,grid])node.hidden=free||evening;
@@ -51,7 +53,7 @@ function updateRoom(s){
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
-async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed,loggedIn]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed(),signedInForPrint()]);canPrintCases=loggedIn;canEditCases=allowed;el("newCase").hidden=!allowed;el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
+async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed,loggedIn]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed(),planningSession]);canPrintCases=loggedIn;el("eveningTab").hidden=!loggedIn;canEditCases=allowed;el("newCase").hidden=!allowed;el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
 el("eveningTab").onclick=()=>setLibraryMode("evening");el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
@@ -98,7 +100,11 @@ async function refreshArchive(){
 }
 
 el("archiveClear").onclick=async()=>{if(!canEditCases)return;const b=el("archiveClear"),line=el("archiveClearStatus");b.disabled=true;try{const typed=await window.RSDialog.ask("Alle abgeschlossenen Trainings in Raum "+cloud.room+" endgültig löschen? Die Dokumentationen und Bewertungen dieses Raums werden entfernt. Fallvorlagen und andere Räume bleiben erhalten. Bitte LEEREN eingeben.");if(typed===null)return;if(typed.trim()!=="LEEREN"){line.textContent="Nicht gelöscht: Löschbestätigung stimmt nicht.";return;}const r=await cloud.api("archive-clear",{confirm:"LEEREN"});line.textContent=r.deleted+" abgeschlossene Trainings gelöscht.";}catch(e){line.textContent=e.message;}finally{await refreshArchive();}};
-setLibraryMode(libraryMode);
+planningSession.then(ok=>{
+ canPrintCases=ok;
+ el("eveningTab").hidden=!ok;
+ setLibraryMode(libraryMode);
+});
 async function openDuplicate(id){
  if(!canEditCases)return;
  const newId=await window.RSDialog.ask("Neue eindeutige Fall-ID (Kleinbuchstaben, Zahlen, Bindestrich):",id+"-kopie");if(!newId)return;
@@ -119,18 +125,18 @@ async function openDelete(id){
  finally{deleting=false;}
 }
 function watchRoom(){
- if(libraryClosed||!["3","3/b"].includes(cloud.room))return;
+ if(libraryClosed||!/^(?:[3-9]|[1-9]\d{1,3})(?:\/b)?$/.test(cloud.room))return;
  const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
  librarySocket=new WebSocket(url);librarySocket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"&&m.data.audience==="control"){libraryRetry=0;updateRoom(m.data);}}catch{}};
  librarySocket.onclose=()=>{if(!libraryClosed)reconnectTimer=setTimeout(watchRoom,Math.min(15000,1000*2**libraryRetry++));};
 }
 addEventListener("pagehide",()=>{libraryClosed=true;clearTimeout(reconnectTimer);librarySocket?.close();});
-addEventListener("pageshow",e=>{if(e.persisted){libraryClosed=false;reload();watchRoom();}});
+addEventListener("pageshow",e=>{if(e.persisted){location.reload();}});
 reload().then(()=>{if(roomState)watchRoom();});
 
 // The library stays usable when a WebSocket stalls; actions still fetch an
 // authoritative version and never start a second run from a stale screen.
-setInterval(async()=>{if(libraryClosed||!["3","3/b"].includes(cloud.room)||roomCheck||Date.now()-lastRoomUpdate<10000)return;roomCheck=true;
+setInterval(async()=>{if(libraryClosed||!/^(?:[3-9]|[1-9]\d{1,3})(?:\/b)?$/.test(cloud.room)||roomCheck||Date.now()-lastRoomUpdate<10000)return;roomCheck=true;
  try{updateRoom(await cloud.api("state"));if(statusEl.textContent==="Raumverbindung unterbrochen")status("");}
  catch{status("Raumverbindung unterbrochen");el("freeSetupStart").disabled=true;}
  finally{roomCheck=false;}
@@ -145,7 +151,7 @@ async function signedInForPrint(){
 }
 window.addEventListener("focus",async()=>{
  const allowed=await signedInForPrint();
- if(!libraryClosed&&allowed!==canPrintCases){canPrintCases=allowed;render();}
+ if(!libraryClosed&&allowed!==canPrintCases){location.reload();}
 });
 
 async function printExample(id){
@@ -162,7 +168,7 @@ async function printExample(id){
  const loading=add("p","Druckansicht wird vorbereitet …");
  try{
   if(!await signedInForPrint()){
-   canPrintCases=false;render();throw Error("Bitte für den PDF-Export persönlich anmelden.");
+   canPrintCases=false;location.reload();throw Error("Bitte für den PDF-Export persönlich anmelden.");
   }
   const {preset:p,images=[]}=await cloud.api("case?id="+encodeURIComponent(id));
   if(w.closed)return;

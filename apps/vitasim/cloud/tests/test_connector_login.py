@@ -49,6 +49,17 @@ class CloudConnectorLoginTests(unittest.TestCase):
             self.assertEqual(connector.login(connector.DEFAULT_URL, "3", "x"*64), "vs_cloud_room_3=mock")
             self.assertTrue(opener.return_value.open.call_args.args[0].full_url.endswith("/api/room/3/login"))
 
+    def test_dynamic_room_login(self):
+        class Response(io.BytesIO):
+            headers = {"Set-Cookie": "vs_cloud_room_12=mock; HttpOnly"}
+        with patch.object(connector.urllib.request, "build_opener") as opener:
+            opener.return_value.open.return_value = Response(b'{"role":"ble"}')
+            self.assertEqual(connector.login(connector.DEFAULT_URL, "12", "x"*64), "vs_cloud_room_12=mock")
+            self.assertTrue(opener.return_value.open.call_args.args[0].full_url.endswith("/api/room/12/login"))
+            for bad in ("", "0", "03", "4/b", "12345"):
+                with self.assertRaises(ValueError):
+                    connector.login(connector.DEFAULT_URL, bad, "x"*64)
+
     def test_auth_failure_does_not_echo_code(self):
         with patch.object(connector.urllib.request, "build_opener") as opener:
             opener.return_value.open.side_effect = HTTPError(connector.DEFAULT_URL, 401, "Unauthorized", {}, None)

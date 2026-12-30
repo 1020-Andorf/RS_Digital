@@ -36,6 +36,17 @@ def mock_live(*args, **kwargs):
     return run_live(*args, **kwargs, read_state=lambda *a:snapshot())
 
 class ConnectorTests(unittest.TestCase):
+    def test_new_room_selection(self):
+        from unittest.mock import Mock
+        ui = Mock()
+        ui.room_choice.get.return_value = "Weitere Raumnummer …"
+        ui.room_names = {"3": "3 · OST Übungsraum"}
+        with patch("tkinter.simpledialog.askinteger", return_value=12):
+            gui.Panel.select_room(ui)
+        ui.room.set.assert_called_once_with("12")
+        ui.scope_changed.assert_called_once()
+        self.assertIn("12", ui.room_names)
+
     def test_connection_badge_represents_real_states(self):
         for state, expected in [
             ("Nicht verbunden", "Nicht verbunden"),

@@ -19,9 +19,13 @@ def origin_from(raw):
     if p.scheme!="https" and p.hostname not in ("localhost","127.0.0.1"): raise ValueError("HTTPS erforderlich")
     return p.scheme+"://"+p.netloc
 
+def valid_room(room):
+    return isinstance(room, str) and 1 <= len(room) <= 4 and room.isascii() and room.isdigit() and room[0] != "0"
+
+
 def login(origin, room, code):
-    if room not in ("1", "2", "3"):
-        raise ValueError("Trainingsraum 1 oder 2 auswählen.")
+    if not valid_room(room):
+        raise ValueError("Gültige Raumnummer eingeben.")
     code = code.strip()
     if not 32 <= len(code) <= 256:
         raise ValueError("Langen BLE-Zugangscode des gewählten Raums (32–256 Zeichen) eingeben, nicht den kurzen Trainings-PIN.")
@@ -87,8 +91,8 @@ def values_at(snapshot,dt_ms):
 
 async def main():
     origin=origin_from(input(f"Plattform-URL [{DEFAULT_URL}]: ").strip() or DEFAULT_URL)
-    room=input("Raum (1 RS Prüfung - Intern, 2 RS Prüfung - Trauma, 3 OST Übungsraum): ").strip()
-    if room not in ("1","2","3"):raise ValueError("Ungültiger Raum")
+    room=input("Raum (1 RS Prüfung - Intern, 2 RS Prüfung - Trauma, 3 OST Übungsraum oder neue Raumnummer): ").strip()
+    if not valid_room(room):raise ValueError("Ungültiger Raum")
     code=getpass.getpass("Langer BLE-Zugangscode des Raums (Eingabe unsichtbar): ")
     cookie=await asyncio.to_thread(login,origin,room,code)
     deadline=time.monotonic()+4*3600

@@ -4,12 +4,13 @@ const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+","-")
 const unb64=s=>Uint8Array.from(atob(s.replaceAll("-","+").replaceAll("_","/")),x=>x.charCodeAt(0));
 const key=secret=>crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
 export function ready(env,room){
+  if(room&&room===env.dynamicRoom)return typeof env.SESSION_SECRET==="string"&&env.SESSION_SECRET.length>=32;
   const rooms=room==="3"||room===undefined?ROOMS:["1","2"];
   const values=[env.SESSION_SECRET,...rooms.flatMap(n=>ROLES.map(r=>env["ROOM"+n+"_"+r.toUpperCase()]))];
   return values.every(v=>typeof v==="string"&&v.length>=32)&&new Set(values).size===values.length;
 }
 export async function codeOK(env,room,role,code){
-  if(!ready(env,room)||!ROOMS.includes(room)||!ROLES.includes(role)||typeof code!=="string"||code.length>256)return false;
+  if(!ready(env,room)||(!ROOMS.includes(room)&&room!==env.dynamicRoom)||!ROLES.includes(role)||typeof code!=="string"||code.length>256)return false;
   const k=await key(env.SESSION_SECRET),expected=await crypto.subtle.sign("HMAC",k,enc.encode(env["ROOM"+room+"_"+role.toUpperCase()]));
   return crypto.subtle.verify("HMAC",k,expected,enc.encode(code));
 }
@@ -23,7 +24,7 @@ export async function verify(env,token,room,now=Date.now()){
     const [msg,sig,...extra]=token.split(".");
     if(extra.length||!msg||!sig||!await crypto.subtle.verify("HMAC",await key(env.SESSION_SECRET),unb64(sig),enc.encode(msg)))return null;
     const p=JSON.parse(dec.decode(unb64(msg)));
-    return p.room===room&&ROOMS.includes(room)&&ROLES.includes(p.role)&&Number.isFinite(p.exp)&&p.exp>now&&p.exp<=now+4*3600*1000?p:null;
+    return p.room===room&&(ROOMS.includes(room)||room===env.dynamicRoom)&&ROLES.includes(p.role)&&Number.isFinite(p.exp)&&p.exp>now&&p.exp<=now+4*3600*1000?p:null;
   }catch{return null;}
 }
 export const cookieName=room=>"vs_cloud_room_"+room;

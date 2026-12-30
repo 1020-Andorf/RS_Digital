@@ -1,3 +1,4 @@
+import {directory} from "./rooms.mjs";
 import {publicDisplay,makeDisplay} from "./presentation.mjs";
 import {examCategory,examScores,examReportContext} from "./exam-score.mjs";
 import {updateArchive} from "./archive.mjs";
@@ -19,9 +20,14 @@ export default {
     if(!u.pathname.startsWith("/api/"))return env.ASSETS.fetch(req);
     if(req.method!=="GET"&&req.method!=="POST")return err("Methode nicht erlaubt",405);
     if(req.method==="POST"&&!sameOrigin(req,u))return err("Origin nicht erlaubt",403);
-    const match=u.pathname.match(/^\/api\/room\/([123])\/(login|logout|state|room-status|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans|templates|presentation|presentation-pair|presentation-media)$/);
+    const secondary=u.pathname.startsWith("/api/room/"+(env.dynamicRoom||"3")+"/b/");
+    if(secondary)u.pathname=u.pathname.replace("/b/","/");
+    const match=u.pathname.match(/^\/api\/room\/([1-9]\d{0,3})\/(login|logout|state|room-status|action|socket|cases|case|case-save|case-delete|training-catalog|archives|archive|archive-save|archive-clear|presence|observation|plans|templates|presentation|presentation-pair|presentation-media)$/);
     if(!match)return err("Nicht gefunden",404);
     const [,room,action]=match;
+    if(!ROOMS.includes(room)&&room!==env.dynamicRoom)return err("Raum nicht gefunden",404);
+    const training=room==="3"||room===env.dynamicRoom;
+    if(secondary&&(action==="login"||action.startsWith("presentation")))return err("Nur im Hauptraum verfügbar",403);
     if(!ready(env,room))return err("Raum noch nicht eingerichtet",503);
     if(action==="login"&&req.method==="POST"){
       let b;try{b=await parse(req);}catch{return err("Ungültige Anfrage",400);}
@@ -31,15 +37,16 @@ export default {
         const r=await stub.fetch(new Request("https://room.internal/presentation-redeem",{method:"POST",headers:{"X-VS-Role":"monitor","X-VS-Expiry":String(Date.now()+60000)},body:JSON.stringify({code:b.pairCode})}));
         if(!r.ok)return r;
       }else if(!await codeOK(env,room,b?.role,b?.code))return err("Anmeldung fehlgeschlagen",401);
-      if(room!=="3"&&b.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
+      if(!training&&b.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
       const token=await issue(env,room,b.role);
       return json({ok:true,role:b.role},200,{"Set-Cookie":cookieName(room)+"="+token+"; Path=/api/room/"+room+"/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict"});
     }
     if(action==="logout"&&req.method==="POST")return json({ok:true},200,{"Set-Cookie":cookieName(room)+"=; Path=/api/room/"+room+"/; Max-Age=0; Secure; HttpOnly; SameSite=Strict"});
     const p=await verify(env,getToken(req,room),room);
     if(!p)return err("Anmeldung erforderlich",401);
+    if(secondary&&p.role!=="control")return err("Ausbilderzugang erforderlich",403);
     // Also reject already issued ordinary control cookies for reserved exam rooms.
-    if(room!=="3"&&p.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
+    if(!training&&p.role==="control")return err("Prüfungsraum – Steuerung ausschließlich über Digitale RS Prüfung",403);
     const catalogActions=["cases","case","case-save","case-delete","training-catalog","plans","templates"];
     if(catalogActions.includes(action)){
       if(p.role!=="control")return err("Keine Berechtigung",403);
@@ -48,7 +55,9 @@ export default {
 
       let body;if(isWrite){try{body=JSON.stringify(await parse(req,action==="case-save"?MAX_CASE_BODY:8192));}catch{return err("Ungültige Anfrage oder Fallpaket zu groß (maximal 3 MiB)",413);}}
       const stub=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
-      return stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
+      const response=await stub.fetch(new Request("https://room.internal/catalog/"+action+u.search,{method:req.method,headers:{"X-VS-Role":p.role,"X-VS-Expiry":String(p.exp)},body}));
+      if(action==="plans"&&response.ok)return json((await response.json()).filter(plan=>plan.released!==false));
+      return response;
     }
     if(["archives","archive","room-status"].includes(action)&&(p.role!=="control"||req.method!=="GET"))return err("Keine Berechtigung",403);
     if(["archive-save","archive-clear"].includes(action)&&(p.role!=="control"||req.method!=="POST"))return err("Keine Berechtigung",403);
@@ -60,11 +69,12 @@ export default {
     if(!["state","room-status","socket","action","archives","archive","archive-save","archive-clear","presence","observation","presentation","presentation-pair","presentation-media"].includes(action))return err("Nicht gefunden",404);
     if(action==="state"&&req.method!=="GET")return err("Methode nicht erlaubt",405);
     const h=new Headers(req.headers);
-    h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.delete("X-VS-Device");if(room==="3"&&p.role==="control")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);if(p.role==="monitor")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
+    h.delete("Authorization");h.delete("Cookie");h.delete("X-VS-Exam");h.delete("X-VS-Device");h.set("X-VS-Room",room);if(training&&p.role==="control")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);if(p.role==="monitor")h.set("X-VS-Device",p.sid||getToken(req,room).split(".")[1]);h.set("X-VS-Role",p.role);h.set("X-VS-Expiry",String(p.exp));
     let body; if(req.method==="POST"){try{
       const data=await parse(req);
       // Fall-Definition comes only from the authorized shared catalogue.
-      delete data.preset;delete data.measureCatalog;delete data.caseRevision;delete data.planContext;
+      delete data.preset;delete data.measureCatalog;delete data.caseRevision;delete data.planContext;delete data.pair;
+      if(["pairPoll","pairCancel"].includes(data.type)&&!secondary)return err("Nur für Patient B",403);
       if(action==="action"&&["load","startCase"].includes(data.type)){
         const c=env.ROOMS.get(env.ROOMS.idFromName("shared-catalog-v1"));
         const result=await c.fetch(new Request("https://room.internal/catalog/case?id="+encodeURIComponent(data.caseId),{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));
@@ -74,8 +84,11 @@ export default {
           const plans=await c.fetch(new Request("https://room.internal/catalog/plans",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(p.exp)}}));if(!plans.ok)return plans;
           const plan=(await plans.json()).find(x=>x.id===data.planId&&x.revision===data.planRevision);
           const step=Number.isInteger(data.planStep)&&plan?.steps[data.planStep];
-          if(!step||step.kind!=="case"||step.caseId!==rec.id||!["Übungsabend","RS-Prüfung"].includes(data.purpose))return err("Übungsabend geändert – bitte aktualisieren",409);
-          data.planContext={id:plan.id,revision:plan.revision,title:plan.title,course:plan.course,step:data.planStep};
+          if(plan?.released===false||!step||step.kind!=="case"||(secondary?step.caseB:step.caseId)!==rec.id||!["Übungsabend","RS-Prüfung"].includes(data.purpose))return err("Übungsabend geändert – bitte aktualisieren",409);
+          if(data.together===true&&step.caseB&&plan.format&&training){
+            data.pair=secondary?"wait":"start";
+          }
+          data.planContext={id:plan.id,revision:plan.revision,title:plan.title,course:plan.course,step:data.planStep,...(step.caseB?{patient:secondary?"B":"A"}:{})};
         }
       }
       if(action==="action"&&["load","startCase","freeStart"].includes(data.type)){
@@ -85,7 +98,7 @@ export default {
       body=JSON.stringify(data);
     }catch{return err("Ungültige Anfrage",400);}}
     h.delete("Content-Length");
-    const stub=env.ROOMS.get(env.ROOMS.idFromName("room-"+room));
+    const stub=env.ROOMS.get(env.ROOMS.idFromName(secondary?"room-"+room+"-b":"room-"+room));
     return stub.fetch(new Request("https://room.internal/"+action+u.search,{method:req.method,headers:h,body}));
   }
 };
@@ -111,6 +124,13 @@ export class TrainingRoom {
     const role=req.headers.get("X-VS-Role"),exp=Number(req.headers.get("X-VS-Expiry")),path=new URL(req.url).pathname;
     if(!ROLES.includes(role)||!Number.isFinite(exp)||exp<=Date.now())return err("Keine Berechtigung",403);
     return this.serial(async()=>{
+      if(path==="/directory"&&role==="control")return directory(this.ctx.storage,this.env,await parse(req));
+      if(path==="/revoke"&&role==="control"){
+        for(const ws of this.ctx.getWebSockets())try{ws.close(1008,"Raumzugang geändert");}catch{}
+        this.pendingPair=null;
+        await this.ctx.storage.delete(["instructors","presentation-pair"]);
+        return json({ok:true});
+      }
       if(path.startsWith("/catalog/")){
         if(role!=="control")return err("Keine Berechtigung",403);
         const catalog=new Catalogue(this.ctx.storage);
@@ -123,6 +143,7 @@ export class TrainingRoom {
           if(path==="/catalog/plan-delete"&&req.method==="POST")return json(await catalog.deletePlan(await parse(req)));
           if(path==="/catalog/training-catalog"&&req.method==="GET")return json({measures:await catalog.measureCatalog(),assessments,algorithms});
           if(path==="/catalog/measure-add"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768),true));
+          if(path==="/catalog/measure-delete"&&req.method==="POST")return json(await catalog.deleteMeasure(await parse(req,8192)));
           if(path==="/catalog/measure-save"&&req.method==="POST")return json(await catalog.saveMeasure(await parse(req,32768)));
           if(path==="/catalog/history"&&req.method==="GET")return json(await catalog.history(new URL(req.url).searchParams.get("id")));
           if(path==="/catalog/trash"&&req.method==="GET")return json(await catalog.trash());
@@ -163,7 +184,10 @@ export class TrainingRoom {
         const s=await this.settle(await this.stored()),leases=await this.ctx.storage.get("instructors"),devices=(leases?.devices||[]).filter(d=>d.until>Date.now());
         const exam=req.headers.get("X-VS-Exam");if(exam&&s.examId!==exam)return err("Prüfungsraum nicht zugeordnet",409);
         const sockets=this.ctx.getWebSockets().filter(ws=>ws.readyState==null||ws.readyState===1).map(ws=>ws.deserializeAttachment()).filter(a=>a?.exp>Date.now());
-        return json({checkedAt:Date.now(),phase:s.phase,reserved:!!s.examId,controller:devices.some(d=>d.id===leases?.owner),observers:Math.max(0,devices.length-1),monitors:sockets.filter(a=>a.role==="monitor").length+((await this.ctx.storage.get("presentation-leases"))||[]).filter(d=>d.until>Date.now()).length,ble:sockets.filter(a=>a.role==="ble").length});
+        const ready=this.pendingPair,info=ready?.cmd.planContext;
+        const pairReady=ready&&ready.until>Date.now()&&ready.exp>Date.now()&&ready.cmd.version===s.version&&leases?.owner===ready.device
+          ?{id:info.id,revision:info.revision,step:info.step}:undefined;
+        return json({pairReady,checkedAt:Date.now(),phase:s.phase,reserved:!!s.examId,controller:devices.some(d=>d.id===leases?.owner),observers:Math.max(0,devices.length-1),monitors:sockets.filter(a=>a.role==="monitor").length+((await this.ctx.storage.get("presentation-leases"))||[]).filter(d=>d.until>Date.now()).length,ble:sockets.filter(a=>a.role==="ble").length});
       }
       const examId=req.headers.get("X-VS-Exam");
       let reserved=await this.stored();
@@ -309,11 +333,46 @@ export class TrainingRoom {
         if(examId&&new URL(req.url).searchParams.get("version")===String(state.version))return json({unchanged:true});
         return json(view(state,role));
       }
-      if(path==="/action"&&req.method==="POST"&&role==="control"){
+      // Only the primary room can reach the internal commit path. Never exposed by the router.
+      if((path==="/action"||path==="/paired-start")&&req.method==="POST"&&role==="control"){
         try{
-          const cmd=await parse(req,1024*1024),old=advance(state);
+          let cmd=await parse(req,1024*1024);
+          const old=advance(state),now=Date.now();
+          let startAt=now,committed=null;
+          const pending=this.pendingPair;
+          if(path==="/paired-start"){
+            const info=pending?.cmd.planContext,lease=await this.ctx.storage.get("instructors");
+            if(!pending||pending.until<now||pending.exp<=now||lease?.owner!==pending.device||
+               !lease.devices.some(x=>x.id===pending.device&&x.until>now)||
+               info.id!==cmd.id||info.revision!==cmd.revision||info.step!==cmd.step||
+               !Number.isSafeInteger(cmd.startAt)||Math.abs(now-cmd.startAt)>8000)
+              return err("Patient B muss für diesen Programmpunkt bereit sein.",409);
+            startAt=cmd.startAt;committed=pending;cmd=pending.cmd;
+          }else if(cmd.type==="pairPoll"||cmd.type==="pairCancel"){
+            if(this.pairResult?.device===device&&this.pairResult.token===cmd.token&&this.pairResult.runId===state.runId)
+              return json({started:state.runId});
+            if(!pending||pending.token!==cmd.token||pending.device!==device)return json({waiting:false});
+            if(cmd.type==="pairCancel"||pending.until<now||pending.cmd.version!==state.version){
+              this.pendingPair=null;return json({waiting:false});
+            }
+            pending.until=now+10000;return json({waiting:true});
+          }
           if(examId&&(["load","startCase","freeStart","setup","start"].includes(cmd.type)||state.phase==="stopped"))return err("Prüfungsszenario ist fest zugeordnet",409);
-          state=apply(state,cmd,Date.now(),["load","startCase"].includes(cmd.type)?cmd.preset:undefined);
+          state=apply(state,cmd,startAt,["load","startCase"].includes(cmd.type)?cmd.preset:undefined);
+          if(!committed&&cmd.pair==="wait"){
+            if(!device||cmd.planContext?.patient!=="B")return err("Ungültige Zuordnung",403);
+            const token=crypto.randomUUID();
+            this.pendingPair={cmd,device,token,exp,until:now+10000};
+            return json({waiting:true,token});
+          }
+          if(cmd.pair==="start"){
+            if(!device||cmd.planContext?.patient!=="A")return err("Ungültige Zuordnung",403);
+            const other=this.env.ROOMS.get(this.env.ROOMS.idFromName("room-"+(req.headers.get("X-VS-Room")||"3")+"-b"));
+            const result=await other.fetch(new Request("https://room.internal/paired-start",{method:"POST",
+              headers:{"X-VS-Role":"control","X-VS-Expiry":String(exp)},
+              body:JSON.stringify({...cmd.planContext,startAt})}));
+            if(!result.ok)return result;
+          }
           const completed=cmd.type==="stop"?state:["load","startCase"].includes(cmd.type)&&old.phase==="stopped"?old:null;
           if(completed&&completed.startedAt!==null){
             const key=completed.examId?"exam-archive:"+completed.examId:"archive:"+completed.runId;
@@ -324,7 +383,8 @@ export class TrainingRoom {
               await this.ctx.storage.put(completed.examId?{"snapshot":state,[key]:archive}:{"snapshot":state,[key]:archive,["archive-meta:"+completed.runId]:meta});
             }else await this.ctx.storage.put("snapshot",state);
           }else await this.ctx.storage.put("snapshot",state);
-          await this.schedule(state);this.broadcast(state);return json(view(state,role));
+          if(committed){this.pairResult={device:committed.device,token:committed.token,runId:state.runId};this.pendingPair=null;}
+          await this.schedule(state);this.broadcast(state);return committed?json({ok:true}):json(view(state,role));
         }catch(e){if(e.status)return err(e.message,e.status);return err("Befehl konnte nicht gespeichert werden",400);}
       }
       if(path==="/socket"&&req.headers.get("Upgrade")?.toLowerCase()==="websocket"){
