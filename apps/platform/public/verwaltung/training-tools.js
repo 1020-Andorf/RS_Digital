@@ -75,7 +75,7 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
  }
  function edit(r={}){
   const dialog=add(document.body,"dialog","","room-form"),form=add(dialog,"form");
-  add(form,"h2",r.id?"Raum "+r.id+" bearbeiten":"Neuer Trainingsraum");
+  add(form,"h2",r.id?r.name+" bearbeiten":"Neuer Trainingsraum");
   function input(title,value,max){
    const el=add(add(form,"label",title),"input");el.value=value||"";el.maxLength=max;return el;
   }
@@ -104,8 +104,8 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
     button(controls,"BLE-Schlüssel",async()=>{
      const data=await api({op:"ble",id:r.id});
      const dialog=add(document.body,"dialog","","room-form");
-     add(dialog,"h2","BLE Connector · Raum "+r.id);
-     add(dialog,"p","Im Connector Raum "+r.id+" auswählen. Den Schlüssel nur auf dem vorgesehenen Gerät verwenden.");
+     add(dialog,"h2","BLE Connector · "+r.name);
+     add(dialog,"p","Im Connector „"+r.name+"“ auswählen. Den Schlüssel nur auf dem vorgesehenen Gerät verwenden.");
      const input=add(dialog,"input");input.readOnly=true;input.value=data.ble;input.onclick=()=>input.select();
      const actions=add(dialog,"div","","room-actions");
      button(actions,"Schließen",()=>dialog.close());
@@ -115,7 +115,7 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
  }
  function fixedButtons(){
   for(const row of document.querySelectorAll("#rooms [data-fixed-room]")){
-   if(!row.querySelector("button"))bleButton(row,{id:row.dataset.fixedRoom});
+   if(!row.querySelector("button"))bleButton(row,{id:row.dataset.fixedRoom,name:row.querySelector("strong").textContent});
   }
  }
  new MutationObserver(fixedButtons).observe(document.getElementById("rooms"),{childList:true});
@@ -124,7 +124,7 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
   const rows=await api();list.replaceChildren();
   for(const r of rows){
    const row=add(list,"article"),info=add(row,"div"),controls=add(row,"div","","room-actions");
-   add(info,"strong",r.id+" · "+r.name);
+   add(info,"strong",r.name);
    add(info,"small",[r.location,r.active?"Aktiv":"Inaktiv"].filter(Boolean).join(" · "));
    const url=location.origin+"/vitasim/?room="+r.id+"&login=1";
    if(r.active){
@@ -136,24 +136,25 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
     });
     button(controls,"QR-Code",async()=>{
      const {labelQR}=await import("/wissen/rs-qr.js");
-     const a=document.createElement("a");a.href=labelQR(url,r.name);a.download="RS-Raum-"+r.id+".png";a.click();
+     const a=document.createElement("a");a.href=labelQR(url,r.name);a.download="RS-Raum-"+r.name.replace(/[^a-zA-Z0-9äöüÄÖÜß_-]/g,"-")+".png";a.click();
     });
    }
    bleButton(controls,r);
    button(controls,"Bearbeiten",()=>edit(r));
    button(controls,"Löschen",()=>{
     const dialog=add(document.body,"dialog","","room-form");
-    add(dialog,"h2","Raum "+r.id+" löschen?");
+    add(dialog,"h2","„"+r.name+"“ löschen?");
     add(dialog,"p",r.name+" wird dauerhaft aus der Raumliste entfernt. Schlüssel und Zugänge verfallen. Die bisherigen Archive bleiben gespeichert, sind aber über diesen Raum nicht mehr abrufbar.");
-    const confirm=add(add(dialog,"label","Zur Bestätigung Raumnummer "+r.id+" eingeben"),"input");
-    confirm.inputMode="numeric";
+    const confirm=add(add(dialog,"label","Zur Bestätigung den Raumnamen eingeben"),"input");
+    confirm.autocomplete="off";
     const err=add(dialog,"p"),row=add(dialog,"div","","room-actions");
     button(row,"Abbrechen",()=>dialog.close());
     const del=button(row,"Raum löschen",async()=>{
-     try{await api({op:"delete",id:r.id,version:r.version,confirm:confirm.value});dialog.close();await refresh();}
+     if(confirm.value!==r.name)return;
+     try{await api({op:"delete",id:r.id,version:r.version,confirm:r.id});dialog.close();await refresh();}
      catch(e){err.textContent=e.message;}
     },"primary");
-    del.disabled=true;confirm.oninput=()=>del.disabled=confirm.value!==r.id;
+    del.disabled=true;confirm.oninput=()=>del.disabled=confirm.value!==r.name;
     dialog.onclose=()=>dialog.remove();dialog.showModal();
    });
 

@@ -36,6 +36,6 @@
  }
  let displayName="";
  try{displayName=sessionStorage.getItem("room-name:"+room?.split("/")[0])||"";}catch{}
- window.VitaCloud={planDrafts,presence,access:()=>access,room,roomName:(displayName||(room?.split("/")[0]==="3"?"OST Übungsraum":"Übungsraum "+room?.split("/")[0]))+(room?.endsWith("/b")?" · Patient B":""),api,go,home,authorize,editorAllowed};
+ window.VitaCloud={planDrafts,presence,access:()=>access,room,roomName:(displayName||(room?.split("/")[0]==="3"?"OST Übungsraum":"Übungsraum"))+(room?.endsWith("/b")?" · Patient B":""),api,go,home,authorize,editorAllowed};
  if(valid)document.querySelectorAll?.('a[href="/"]:not(.rs-platform-nav a)').forEach(a=>a.href="/vitasim/?room="+room+"&resume=control");
 })();

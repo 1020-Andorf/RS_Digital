@@ -2,6 +2,9 @@
 import asyncio
 import json
 import urllib.request
+import urllib.error
+import socket
+import ssl
 from collections import Counter
 import re
 from typing import NamedTuple
@@ -262,6 +265,10 @@ def room_labels(rows):
         if not isinstance(row, dict):
             raise ValueError("Ungültiger Raum")
         key, name = row.get("id"), row.get("name")
+        if type(key) is int:
+            key = str(key)
+        if isinstance(name, str):
+            name = " ".join(name.split())
         if (not isinstance(key, str) or not re.fullmatch("[1-9][0-9]{0,3}", key)
                 or key in FIXED_ROOMS or key in rooms or not isinstance(name, str)
                 or not name.strip() or not name.isprintable()):
@@ -269,14 +276,22 @@ def room_labels(rows):
         rooms[key] = name.strip()
     names = {**FIXED_ROOMS, **dict(sorted(rooms.items(), key=lambda pair: pair[1].casefold()))}
     counts = Counter(name.casefold() for name in names.values())
-    used = set()
+    used = set(counts)
     for key, name in names.items():
         if counts[name.casefold()] > 1:
-            name += f" (ID {key})"
-        while name.casefold() in used:
-            name += f" (ID {key})"
-        used.add(name.casefold())
-        names[key] = name
+            i = 0
+            while True:
+                suffix = ""
+                n = i + 1
+                while n:
+                    n, letter = divmod(n - 1, 26)
+                    suffix = chr(65 + letter) + suffix
+                label = f"{name} ({suffix})"
+                if label.casefold() not in used:
+                    break
+                i += 1
+            names[key] = label
+            used.add(label.casefold())
     return names
 
 
@@ -286,15 +301,40 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def fetch_rooms(origin):
-    request = urllib.request.Request(origin_from(origin) + "/api/platform/training-rooms",
-                                     headers={"Cache-Control": "no-cache", "Accept": "application/json"})
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=6) as response:
+    origin = origin_from(origin)
+    request = urllib.request.Request(origin + "/api/platform/training-rooms", headers={
+        "Origin": origin, "User-Agent": "VitaSim-Connector/2.0",
+        "Cache-Control": "no-cache", "Accept": "application/json"})
+    with urllib.request.build_opener(NoRedirect()).open(request, timeout=12) as response:
         payload = response.read(1048577)
+    if payload.lstrip().startswith(b"<"):
+        raise ValueError("HTML")
     if len(payload) > 1048576:
         raise ValueError("Raumliste zu groß")
     rows = json.loads(payload)
     room_labels(rows)
-    return [{"id": row["id"], "name": row["name"]} for row in rows]
+    return [{"id": str(row["id"]), "name": " ".join(row["name"].split())} for row in rows]
+
+
+def room_error(exc):
+    if isinstance(exc, urllib.error.HTTPError):
+        hint = {401: "Zugriff erfordert Anmeldung", 403: "Zugriff verweigert",
+                404: "Serveradresse und Website-Version prüfen"}.get(exc.code, "Server prüfen")
+        if 300 <= exc.code < 400:
+            hint = "Bitte die endgültige Serveradresse eintragen"
+        return f"HTTP {exc.code} – {hint}"
+    reason = getattr(exc, "reason", exc)
+    if isinstance(reason, ssl.SSLError):
+        return "TLS-Verbindung oder Zertifikat prüfen"
+    if isinstance(reason, socket.gaierror):
+        return "Servername nicht auflösbar"
+    if isinstance(reason, TimeoutError):
+        return "Zeitüberschreitung"
+    if isinstance(exc, ValueError):
+        if str(exc) == "HTML":
+            return "Webseite statt Raumliste erhalten – Serveradresse und Zugriff prüfen"
+        return "Ungültige Raumdaten vom Server"
+    return "Verbindungsfehler (" + type(reason).__name__ + ")"
 
 
 class Panel:
@@ -303,7 +343,7 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung · BLE Connector 2.3")
+        root.title("RS-Ausbildung · BLE Connector 2.4")
         root.geometry("840x740")
         root.minsize(700, 650)
         root.configure(background=PALETTE["canvas"])
@@ -353,7 +393,7 @@ class Panel:
         badge_box.pack(side="right", anchor="e")
         self.status_badge = tk.Label(badge_box, font=("Segoe UI", 10, "bold"), padx=12, pady=6)
         self.status_badge.pack(anchor="e")
-        tk.Label(badge_box, text="Version 2.3", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
+        tk.Label(badge_box, text="Version 2.4", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
         self.status.trace_add("write", self.refresh_badge)
         self.refresh_badge()
         frame = ttk.Frame(root, padding=(19, 14))
@@ -508,21 +548,26 @@ class Panel:
         def load():
             try:
                 rows = fetch_rooms(origin)
-            except Exception:
-                rows = None
-            self.emit("rooms", (origin, rows))
+            except Exception as exc:
+                self.emit("rooms", (origin, None, room_error(exc)))
+            else:
+                self.emit("rooms", (origin, rows))
 
         threading.Thread(target=load, daemon=True).start()
 
-    def receive_rooms(self, origin, rows):
+    def receive_rooms(self, origin, rows, error="Abruf fehlgeschlagen"):
         self.room_pending.discard(origin)
         if origin != self.room_origin:
             return
         self.refresh_button.configure(text="Aktualisieren", state="normal")
         if rows is None:
-            self.emit("log", "Raumliste nicht erreichbar. Die angezeigte Liste kann veraltet sein.")
+            self.rooms_failed = True
+            self.emit("log", f"Raumliste – {error}. Letzter Stand bleibt erhalten.")
             return
         names = room_labels(rows)
+        if names != self.room_names or getattr(self, "rooms_failed", True):
+            self.emit("log", f"Raumliste aktualisiert – {len(names)} Räume verfügbar.")
+        self.rooms_failed = False
         if self.room.get() and self.room.get() not in names:
             self.room.set("")
             self.emit("log", "Raum nicht mehr verfügbar. Bitte einen anderen Raum auswählen.")

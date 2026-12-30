@@ -26,7 +26,7 @@ async function init(){
   let rows=[];
   try{const r=await fetch("/api/platform/training-rooms",{cache:"no-store",signal:globalThis.AbortSignal?.timeout?.(5000)});if(r.ok)rows=await r.json();}catch{}
   for(const entry of [{id:"3",name:"OST Übungsraum"},...rows]){
-   const label=entry.id==="3"?entry.name:entry.id+" · "+entry.name;
+   const label=entry.name;
    if(entry.id!=="3")select.append(new Option(label,entry.id));
    try{sessionStorage.setItem("room-name:"+entry.id,entry.name);}catch{}
   }

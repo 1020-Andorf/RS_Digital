@@ -63,6 +63,6 @@ el("fullscreen").onclick=function(){var f=document.documentElement.requestFullsc
 setInterval(function(){if(room&&Date.now()-lastOK>7000&&!missed){missed=true;currentKey="";lastMedia=null;status("Verbindung unterbrochen");standby("Verbindung wird wiederhergestellt …");}},1000);
 function restore(){try{var saved=sessionStorage.getItem("vs-tv-room");if(names[saved]){el("room").value=saved;start(saved);}}catch(e){}}
 fetch("/api/platform/training-rooms",{cache:"no-store"}).then(function(r){return r.json();}).then(function(rows){
- rows.forEach(function(row){names[row.id]=row.name;el("room").appendChild(new Option(row.id+" · "+row.name,row.id));});
+ rows.forEach(function(row){names[row.id]=row.name;el("room").appendChild(new Option(row.name,row.id));});
 }).then(restore,restore);
 })();

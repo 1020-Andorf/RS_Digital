@@ -99,7 +99,8 @@ class ConnectorTests(unittest.TestCase):
 
     def test_duplicate_names_and_invalid_ids(self):
         labels = gui.room_labels([{"id":"4","name":"Nord"},{"id":"5","name":"Nord"}])
-        self.assertNotEqual(labels["4"], labels["5"])
+        self.assertEqual((labels["4"], labels["5"]), ("Nord (A)", "Nord (B)"))
+        self.assertEqual(gui.room_labels([{"id":7,"name":"Saal\u00a0West"}])["7"], "Saal West")
         for bad in ["4/b", "0", "1", "04", "10000"]:
             with self.assertRaises(ValueError):
                 gui.room_labels([{"id":bad, "name":"Test"}])
@@ -112,6 +113,34 @@ class ConnectorTests(unittest.TestCase):
             req = op.call_args.args[0]
             self.assertEqual(req.full_url, "https://example.org/api/platform/training-rooms")
             self.assertFalse(req.has_header("Authorization"))
+            self.assertEqual(req.get_header("Origin"), "https://example.org")
+            self.assertTrue(req.get_header("User-agent").startswith("VitaSim-Connector/"))
+
+    def test_room_endpoint_over_http(self):
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, *args):
+                pass
+            def do_GET(self):
+                self.send_response(200 if self.path == "/api/platform/training-rooms" else 404)
+                self.end_headers()
+                self.wfile.write(json.dumps([{"id":7,"name":"Süd"}]).encode())
+        with HTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                self.assertEqual(gui.fetch_rooms(f"http://127.0.0.1:{server.server_port}"),
+                                 [{"id":"7","name":"Süd"}])
+            finally:
+                server.shutdown()
+                thread.join()
+
+    def test_room_errors(self):
+        exc = gui.urllib.error.HTTPError("hidden",403,"private",{},None)
+        self.assertIn("HTTP 403",gui.room_error(exc))
+        self.assertNotIn("private",gui.room_error(exc))
+        self.assertIn("Zeit",gui.room_error(TimeoutError()))
+        self.assertIn("Webseite",gui.room_error(ValueError("HTML")))
 
     def test_refresh_rename_delete_offline_and_stale(self):
         from unittest.mock import Mock
