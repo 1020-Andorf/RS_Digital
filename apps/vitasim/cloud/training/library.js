@@ -4,7 +4,7 @@ const q=document.getElementById("q"),cat=document.getElementById("cat"),diff=doc
 
 const el=id=>document.getElementById(id);
 let libraryMode=["exam","free","evening"].includes(new URLSearchParams(location.search).get("view"))?new URLSearchParams(location.search).get("view"):"scenario";
-let canEditCases=false,deleting=false;
+let canPrintCases=false,canEditCases=false,deleting=false;
 let roomState,lastRoomUpdate=0,roomCheck=false,startPending=false,librarySocket,reconnectTimer,libraryClosed=false,libraryRetry=0;
 // Preferences stay in this browser, never in the shared case catalogue.
 const ux=window.VitaUX, pref=ux.read("library-"+cloud.room,{});
@@ -23,6 +23,11 @@ function rememberCaseStart(id){recentIds=[id,...recentIds.filter(x=>x!==id)].sli
 function enhanceLibraryCards(){
  for(const card of grid.querySelectorAll("[data-case-id]")){
   const id=card.dataset.caseId,head=card.querySelector(".case-tile-head"),fav=document.createElement("button");fav.type="button";fav.className="ux-favorite";fav.innerHTML=ux.icon("star");fav.setAttribute("aria-pressed",String(favoriteIds.has(id)));fav.setAttribute("aria-label",favoriteIds.has(id)?"Favorit entfernen":"Zu Favoriten hinzufügen");fav.onclick=()=>{if(favoriteIds.has(id))favoriteIds.delete(id);else favoriteIds.add(id);render();};head.append(fav);
+  if(canPrintCases){
+  const pdf=document.createElement("button");pdf.type="button";pdf.className="case-print";pdf.textContent="PDF";
+  pdf.title="Fall drucken oder als PDF speichern";
+  pdf.onclick=e=>{e.stopPropagation();printExample(id).catch(e=>status(e.message));};head.append(pdf);
+  }
   const actions=card.querySelector(".case-tile-actions"),utilities=card.querySelector(".case-tile-utilities"),edit=actions.querySelector("[data-edit]");
   if(utilities&&edit){const menu=document.createElement("details");menu.className="ux-case-menu";const summary=document.createElement("summary");summary.setAttribute("aria-label","Weitere Fallaktionen");summary.title="Weitere Fallaktionen";summary.innerHTML=ux.icon("more");const content=document.createElement("div");content.className="ux-case-menu-content";content.append(edit,...utilities.children);menu.append(summary,content);head.append(menu);utilities.remove();}
  }
@@ -46,7 +51,7 @@ function updateRoom(s){
  el("freeSetupStart").disabled=active||startPending;
  if(active)el("activeTrainingLabel").textContent=(s.phase==="paused"?"Pausiert: ":"Laufendes Training: ")+s.caseName;
 }
-async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed()]);canEditCases=allowed;el("newCase").hidden=!allowed;el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
+async function reload(){try{if(!(await cloud.presence()).controller){cloud.go("notes.html");return;}const [rows,s,allowed,loggedIn]=await Promise.all([cloud.api("cases"),cloud.api("state"),cloud.editorAllowed(),signedInForPrint()]);canPrintCases=loggedIn;canEditCases=allowed;el("newCase").hidden=!allowed;el("archiveClear").hidden=!allowed;grid.classList.toggle("can-edit-cases",allowed);document.querySelector(".workspace-tiles").classList.toggle("can-edit-cases",allowed);cases=rows;updateRoom(s);status("");render();}catch(e){if(e.status===401||e.status===403){location.replace("/vitasim/?room="+cloud.room+"&login=1");return;}status(e.message);grid.replaceChildren();}}
 for(const el of [q,cat,diff,difficultyFilter])el.addEventListener("input",render);
 el("eveningTab").onclick=()=>setLibraryMode("evening");el("scenarioTab").onclick=()=>setLibraryMode("scenario");el("examTab").onclick=()=>setLibraryMode("exam");
 el("freeSimulation").onclick=async()=>{setLibraryMode("free");try{updateRoom(await cloud.api("state"));}catch(e){status(e.message);}};
@@ -114,7 +119,7 @@ async function openDelete(id){
  finally{deleting=false;}
 }
 function watchRoom(){
- if(libraryClosed||cloud.room!=="3")return;
+ if(libraryClosed||!["3","3/b"].includes(cloud.room))return;
  const url=new URL("/api/room/"+cloud.room+"/socket",location.href);url.protocol=url.protocol==="https:"?"wss:":"ws:";
  librarySocket=new WebSocket(url);librarySocket.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.type==="state"&&m.data.audience==="control"){libraryRetry=0;updateRoom(m.data);}}catch{}};
  librarySocket.onclose=()=>{if(!libraryClosed)reconnectTimer=setTimeout(watchRoom,Math.min(15000,1000*2**libraryRetry++));};
@@ -125,8 +130,194 @@ reload().then(()=>{if(roomState)watchRoom();});
 
 // The library stays usable when a WebSocket stalls; actions still fetch an
 // authoritative version and never start a second run from a stale screen.
-setInterval(async()=>{if(libraryClosed||cloud.room!=="3"||roomCheck||Date.now()-lastRoomUpdate<10000)return;roomCheck=true;
+setInterval(async()=>{if(libraryClosed||!["3","3/b"].includes(cloud.room)||roomCheck||Date.now()-lastRoomUpdate<10000)return;roomCheck=true;
  try{updateRoom(await cloud.api("state"));if(statusEl.textContent==="Raumverbindung unterbrochen")status("");}
  catch{status("Raumverbindung unterbrochen");el("freeSetupStart").disabled=true;}
  finally{roomCheck=false;}
 },5000);
+
+// A training-room PIN alone is not a personal platform session.
+async function signedInForPrint(){
+ try{
+  const response=await fetch("/api/platform/me",{cache:"no-store"});
+  return response.ok&&(await response.json()).loggedIn===true;
+ }catch{return false;}
+}
+window.addEventListener("focus",async()=>{
+ const allowed=await signedInForPrint();
+ if(!libraryClosed&&allowed!==canPrintCases){canPrintCases=allowed;render();}
+});
+
+async function printExample(id){
+ if(!canPrintCases)return;
+ const w=window.open("","_blank");
+ if(!w)throw Error("Bitte Pop-ups für die Druckansicht erlauben.");
+ w.opener=null;
+ const doc=w.document;
+ doc.title="RS Digital · Übungsbeispiel";
+ doc.documentElement.lang="de";
+ function add(tag,text,parent=doc.body,cls=""){
+  const n=doc.createElement(tag);n.className=cls;n.textContent=text;parent.append(n);return n;
+ }
+ const loading=add("p","Druckansicht wird vorbereitet …");
+ try{
+  if(!await signedInForPrint()){
+   canPrintCases=false;render();throw Error("Bitte für den PDF-Export persönlich anmelden.");
+  }
+  const {preset:p,images=[]}=await cloud.api("case?id="+encodeURIComponent(id));
+  if(w.closed)return;
+  loading.remove();
+  add("style",`
+   @page{size:A4;margin:15mm 15mm 17mm}
+   *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+   :root{--ink:#1d3046;--red:#af1031;--line:#d7dfe5;--quiet:#506277}
+   body{margin:0;background:#edf0f3;color:var(--ink);font:10pt/1.35 Arial,sans-serif;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+   article{background:white;max-width:210mm;margin:6mm auto;padding:15mm;break-before:page}
+   article:first-of-type{break-before:auto}
+   button{display:block;margin:18px auto;background:var(--red);color:white;border:0;border-radius:10px;padding:14px 20px;cursor:pointer}
+   header{display:flex;align-items:center;gap:3mm;border-bottom:1pt solid var(--ink);padding-bottom:3mm;margin-bottom:6mm;break-after:avoid}
+   header b{font-size:13pt;letter-spacing:-.4pt;border-left:3pt solid var(--red);padding-left:2.5mm}
+   header span,small,th{font-size:8pt;letter-spacing:.6pt;font-weight:bold;text-transform:uppercase}
+   header span{margin-left:auto;color:var(--red)}
+   header em{border-left:1px solid var(--line);padding-left:3mm;font:700 10pt Arial}
+   h1,h2,h3{break-after:avoid;margin:0}
+   h1{font-size:21pt;line-height:1.13;letter-spacing:-.6pt;margin-bottom:5mm}
+   h2{color:var(--red);font-size:12pt;display:flex;align-items:center;gap:3mm;margin:5mm 0 2mm}
+   h2:after{content:"";flex:1;height:1px;background:var(--line)}
+   h3{font-size:11pt}
+   p{margin:1mm 0;white-space:pre-wrap;orphans:3;widows:3}
+   .field{display:grid;grid-template-columns:52mm minmax(0,1fr);gap:3mm;border-bottom:.5pt solid var(--line);padding:1.55mm 0;break-inside:avoid}
+   .field b{font-size:9pt;color:var(--quiet);align-self:baseline}
+   .field p{margin:0}
+   .field i{font:700 9pt Arial;color:var(--red);display:inline-block;width:6mm}
+   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;break-inside:avoid}
+   .stat{padding:2mm 3mm;border: .6pt solid var(--line);border-radius:2mm;background:#f6f8fa}
+   .stat small, .unit{color:var(--quiet);display:block;text-transform:none;letter-spacing:.1pt}
+   .stat strong{font-size:15pt;margin-right:1.5mm}
+   .unit{display:inline;font-size:8.5pt}
+   table{border-collapse:collapse;width:100%;table-layout:fixed;margin:2mm 0}
+   tr,.event,figure{break-inside:avoid}
+   th,td{padding:1.8mm 1mm;text-align:center;border-bottom:.6pt solid var(--line)}
+   th{background:#edf1f5;letter-spacing:0;text-transform:none;color:var(--ink);font-size:9pt}
+   th small{display:block;margin-top:1mm;font-size:7.5pt;letter-spacing:0;text-transform:none;font-weight:400}
+   th:first-child,td:first-child{width:44mm;text-align:left;padding-left:2mm;font-weight:bold}
+   tbody tr:first-child{color:var(--red);background:#fff5f6}
+   .brief{margin:1.5mm 0;padding:1.5mm 3mm;border:0.6pt solid var(--line);border-radius:2mm}
+   .brief h3{font-size:9pt;color:var(--quiet)}
+   .brief p{margin-bottom:0}
+   .event{padding:1.6mm 0;border-bottom:.5pt solid var(--line)}
+   .event span{float:right;color:var(--red);font-weight:bold;margin-left:3mm}
+   .event p{margin:0;color:#354b62}
+   figure{margin:5mm 0}
+   img{max-width:100%;max-height:185mm;display:block;margin:3mm auto}
+   figcaption{font-weight:bold}
+   @media print{body{background:white}article{padding:0;margin:0;max-width:none}button{display:none}}
+  `,doc.head);
+  const control=add("button","Drucken / Als PDF speichern");
+  control.onclick=()=>w.print();
+  let page;
+  function sheet(role,title,number){
+   page=add("article","");
+   const head=add("header","",page);
+   add("b","RS Digital",head);add("span",role,head);add("em",number,head);
+   add("h1",title,page);
+  }
+  function field(label,value,letter){
+   if(!["string","number"].includes(typeof value)||!String(value).trim())return;
+   const box=add("div","",page,"field"),key=add("b","",box);
+   if(letter)add("i",letter,key);
+   key.append(label);add("p",value,box);
+  }
+  const trainer="Nur für Ausbilder";
+  sheet("Mannschaft  /  Simulation","Einsatzmeldung","01");
+  for(const [key,name] of dispatchKeys)field(name,p.dispatch?.[key]);
+  if(!dispatchKeys.some(([key])=>p.dispatch?.[key]))add("p","Die Übungsleitung gibt die Einsatzmeldung mündlich bekannt.",page);
+  sheet(trainer,p.name||"Fallbeispiel","02");
+  add("h2","3S · Ersteinschätzung",page);
+  field("Szene",p.scene);field("Sicherheit",p.safety);field("Situation",p.situation||p.caseText||p.description);
+  const metrics=[["hr","HF","/min"],["spo2","SpO₂","%"],["rr","AF","/min"],["bp","RR","mmHg"],["temp","Temp.","°C"],["glucose","BZ","mg/dl"],["etco2","etCO₂","kPa"]];
+  const num=v=>v==null||v===""?"–":String(v).replace(/(\d)\.(\d)/,"$1,$2");
+  const value=(v,k)=>k!=="bp"?num(v?.[k]):v?.systolic==null&&v?.diastolic==null?"–":num(v.systolic)+"/"+num(v.diastolic);
+  add("h2","Ausgangswerte",page);
+  const stats=add("div","",page,"stats");
+  for(const [key,label,unit] of [...metrics,["rhythm","Rhythmus",""]]){
+   const card=add("div","",stats,"stat");
+   add("small",label,card);
+   const result=key==="rhythm"?String(p.rhythm||"–").toUpperCase():value(p.values,key);
+   const number=add("strong",result,card);if(result.length>7)number.style.fontSize="11pt";
+   if(result!=="–")add("span",unit,card,"unit");
+  }
+  for(const key of ["sample","opqrst"]){
+   const entries=Object.entries(CASE_ANAM_LABELS[key]).filter(([letter])=>String(p[key]?.[letter]??"").trim());
+   if(!entries.length)continue;
+   add("h2",key==="sample"?"SAMPLE(R)":"OPQRST",page);
+   for(const [letter,label] of entries)field(label,p[key][letter],letter);
+  }
+  const names={better:"Besserung",worse:"Verschlechterung",critical:"Kritischer Zustand",stabilize:"Stabilisierung"};
+  const events=[...Object.entries(p.developments||{}),...(p.customDevelopments||[]).map((v,i)=>["custom:"+i,v])].filter(([,v])=>v&&typeof v==="object");
+  const eventName=(k,v)=>v.name||v.title||names[k]||(k.startsWith("custom:")?"Verlauf "+(Number(k.slice(7))+1):k);
+  const sets=[["Ereignisse",p.eventCards],["Automatische Trigger",p.autoTriggers],["Varianten",p.variants]];
+  const clean=v=>typeof v==="string"?v.trim():"";
+  const used=new Set([p.scene,p.safety,p.situation||p.caseText||p.description].map(clean));
+  function unique(rows){
+   return rows.filter(([,text])=>{
+    const v=clean(text);
+    if(!v||used.has(v))return false;
+    used.add(v);return true;
+   });
+  }
+  const guidance=unique([["Ausbildungsziel",p.trainingGoal],["Ausbilderhinweis",p.instructorText]]);
+  const context=unique([["Fallbeschreibung",p.caseText],["Hintergrund",p.backgroundInfo],["Hintergrund",p.backgroundText],["Beschreibung",p.description],["Kurzbeschreibung",p.libraryText]]);
+  const hasEvents=events.length||sets.some(([,a])=>a?.length);
+  if(guidance.length||context.length||hasEvents){
+   sheet(trainer,guidance.length||context.length?"Ausbilderinfos":"Fallverlauf","03");
+   add("p",p.name||"",page);
+   function briefing(label,text){
+    const block=add("div","",page,"brief");
+    add("h3",label,block);add("p",text,block);
+   }
+   for(const row of guidance)briefing(...row);
+   if(context.length){
+    add("h2","Hintergrundinfos",page);
+    for(const row of context)briefing(...row);
+   }
+   if(events.some(([,v])=>v.values||v.targets)){
+    add("h2","Vitalwerte im Vergleich",page);
+    const table=add("table","",page),tr=table.createTHead().insertRow();
+    add("th","Phase",tr);
+    for(const [,label,unit] of metrics)add("small",unit,add("th",label,tr));
+    const body=table.createTBody();
+    for(const [key,item] of [["initial",p],...events]){
+     const values=item.values||item.targets;if(!values)continue;
+     const row=body.insertRow();add("td",key==="initial"?"Ausgangslage":eventName(key,item),row);
+     for(const [k] of metrics)add("td",value(values,k),row);
+    }
+    add("p","–  Kein Wert hinterlegt",page);
+   }
+   for(const [title,items] of [["Verlaufsoptionen",events],...sets.map(([t,a])=>[t,(a||[]).map((v,i)=>[String(i+1),v])])]){
+    if(!items.length)continue;
+    add("h2",title,page);
+    for(const [key,item] of items)if(item){
+     const block=add("div","",page,"event");
+     if(item.duration!=null)add("span",item.duration+" s",block);
+     add("h3",eventName(key,item),block);
+     const target=item.action?.event||item.action;
+     const linked=events.find(([k])=>k===target);
+     const info=[item.description,item.actorHint&&"Hinweis für die Patientendarstellung · "+item.actorHint,item.rhythm&&"Rhythmus "+String(item.rhythm).toUpperCase(),typeof target==="string"&&"Ereignis "+(linked?eventName(...linked):names[target]||target)];
+     if(title!=="Verlaufsoptionen")for(const [k,l,u] of metrics){
+      const v=value(item.values||item.targets,k);if(v!=="–")info.push(l+" "+v+" "+u);
+     }
+     if(info.some(Boolean))add("p",info.filter(Boolean).join(" · "),block);
+    }
+   }
+  }
+  const waits=[];
+  for(const image of images)if(/^data:image\//i.test(image.data)){
+   if(!waits.length)sheet(trainer,"Bildmaterial",page===doc.querySelectorAll("article")[1]?"03":"04");
+   const figure=add("figure","",page);add("figcaption",p.imageTitles?.[image.name]||image.name,figure);
+   const img=add("img","",figure);img.src=image.data;waits.push(img.decode().catch(()=>{img.alt="Bild nicht verfügbar";}));
+  }
+  await Promise.all(waits);
+  if(!w.closed)w.print();
+ }catch(e){if(!w.closed)w.close();throw e;}
+}
