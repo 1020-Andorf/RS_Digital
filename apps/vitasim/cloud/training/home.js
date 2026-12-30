@@ -28,18 +28,16 @@ async function init(){
   for(const entry of [{id:"3",name:"OST Übungsraum"},...rows]){
    const label=entry.id==="3"?entry.name:entry.id+" · "+entry.name;
    if(entry.id!=="3")select.append(new Option(label,entry.id));
-   if(params.get("from")!=="academy")select.append(new Option(label+" · Patient B",entry.id+"/b"));
    try{sessionStorage.setItem("room-name:"+entry.id,entry.name);}catch{}
   }
   select.onchange=()=>{
    const dest=new URL(location.href);
    dest.searchParams.set("room",select.value.split("/")[0]);
-   if(select.value.endsWith("/b")){dest.searchParams.set("slot","B");dest.searchParams.set("view","evening");}
-   else dest.searchParams.delete("slot");
+   dest.searchParams.delete("slot");
    dest.searchParams.set("login","1");location.replace(dest);
   };
  }
- select.value=room;
+ select.value=base;
  if(!select.value){$("loginMessage").textContent="Raum nicht verfügbar. Bitte einen anderen Raum wählen.";return;}
 if(submit)submit.disabled=false;
 $("cloudLoginForm").onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;$("loginMessage").textContent="";try{await api("login",{role:"control",code:$("code").value});$("code").value="";await enter(await api("state"));}catch(e){$("loginMessage").textContent=e.message;}finally{btn.disabled=false;}};

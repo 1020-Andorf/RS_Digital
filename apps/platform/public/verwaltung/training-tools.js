@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id==="status"&&document.getElementById("trainingPanel")?"trainingPanelStatus":id),api=async(path,data)=>{const r=await fetch("/api/platform/workspace/"+path,data===undefined?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)});const b=await r.json();if(!r.ok)throw Error(b.error||"Anfrage fehlgeschlagen");return b;},run=async f=>{try{$("status").textContent="";await f();}catch(e){$("status").textContent=e.message;}},el=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;return x;};
 let selected;
 function opt(select,value,label){const o=el("option",label);o.value=value;select.append(o);}
-async function rooms(){const rows=await api("rooms");$("rooms").replaceChildren();for(const r of rows){const row=el("div","");row.className="user-card";row.append(el("strong",["","RS Prüfung – Intern","RS Prüfung – Trauma","OST Übungsraum"][Number(r.room)]),el("p",(r.reserved?"Prüfung reserviert":({idle:"Bereit",running:"Läuft",paused:"Pausiert",stopped:"Beendet"})[r.phase]||"Nicht verfügbar")+" · Steuerung: "+(r.controller?"aktiv":"keine Geräte-Lease")+" · Beobachter: "+(r.observers??"–")+" · Monitor: "+(r.monitors??"–")+" · BLE: "+(r.ble??"–")));$("rooms").append(row);}}
+async function rooms(){const rows=await api("rooms");$("rooms").replaceChildren();for(const r of rows){const row=el("div","");row.className="user-card";row.dataset.fixedRoom=r.room;row.append(el("strong",["","RS Prüfung – Intern","RS Prüfung – Trauma","OST Übungsraum"][Number(r.room)]),el("p",(r.reserved?"Prüfung reserviert":({idle:"Bereit",running:"Läuft",paused:"Pausiert",stopped:"Beendet"})[r.phase]||"Nicht verfügbar")+" · Steuerung: "+(r.controller?"aktiv":"keine Geräte-Lease")+" · Beobachter: "+(r.observers??"–")+" · Monitor: "+(r.monitors??"–")+" · BLE: "+(r.ble??"–")));$("rooms").append(row);}}
 let caseMeasureCatalog={measures:[],groups:[]};
 const esc=value=>String(value??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 function useMeasureCatalog(c){
@@ -52,7 +52,7 @@ removeMeasure.onclick=async()=>{
  finally{controls.forEach(b=>b.disabled=false)}
 };
 async function cases(){const [a,b]=await Promise.all([api("cases"),api("trash")]);$("case").replaceChildren();opt($("case"),"","Fall auswählen");for(const r of a)opt($("case"),r.id,r.name);for(const r of b)opt($("case"),r.id,"Papierkorb · "+r.name);if(selected)$("case").value=selected;await history();}
-async function history(){selected=$("case").value;$("history").replaceChildren();if(!selected)return;const h=await api("history?id="+encodeURIComponent(selected));$("history").append(el("p",h.deleted?"Gelöscht":("Aktuelle Version: "+h.revision)));for(const v of h.versions){const row=el("div","");row.className="user-card";row.append(el("strong","Version "+v.revision+" · "+v.name),el("p",v.updatedAt?new Date(v.updatedAt).toLocaleString("de-AT"):"Ausgangsversion"));const b=el("button","Wiederherstellen");b.onclick=()=>run(async()=>{if(!await window.RSDialog.choice("Version "+v.revision+" als aktuellen Fall wiederherstellen?"))return;await api("restore",{id:selected,revision:v.revision,expectedRevision:h.revision});await cases();$("status").textContent="Version wiederhergestellt.";});row.append(b);$("history").append(row);}if(!h.versions.length)$("history").append(el("p","Keine gespeicherten früheren Versionen."));}
+async function history(){selected=$("case").value;$("history").replaceChildren();if(!selected)return;const h=await api("history?id="+encodeURIComponent(selected));$("history").append(el("p",h.deleted?"Gelöscht":("Aktuelle Version: "+h.revision)));for(const v of h.versions){const row=el("div","");row.className="user-card";row.dataset.fixedRoom=r.room;row.append(el("strong","Version "+v.revision+" · "+v.name),el("p",v.updatedAt?new Date(v.updatedAt).toLocaleString("de-AT"):"Ausgangsversion"));const b=el("button","Wiederherstellen");b.onclick=()=>run(async()=>{if(!await window.RSDialog.choice("Version "+v.revision+" als aktuellen Fall wiederherstellen?"))return;await api("restore",{id:selected,revision:v.revision,expectedRevision:h.revision});await cases();$("status").textContent="Version wiederhergestellt.";});row.append(b);$("history").append(row);}if(!h.versions.length)$("history").append(el("p","Keine gespeicherten früheren Versionen."));}
 $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(async()=>{await Promise.all([rooms(),measures(),cases()]);});setInterval(()=>{if(!$("rooms").closest("[hidden]"))run(rooms)},15000);
 })();
 
@@ -100,6 +100,26 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
   };
   dialog.onclose=()=>dialog.remove();dialog.showModal();
  }
+ function bleButton(controls,r){
+    button(controls,"BLE-Schlüssel",async()=>{
+     const data=await api({op:"ble",id:r.id});
+     const dialog=add(document.body,"dialog","","room-form");
+     add(dialog,"h2","BLE Connector · Raum "+r.id);
+     add(dialog,"p","Im Connector Raum "+r.id+" auswählen. Den Schlüssel nur auf dem vorgesehenen Gerät verwenden.");
+     const input=add(dialog,"input");input.readOnly=true;input.value=data.ble;input.onclick=()=>input.select();
+     const actions=add(dialog,"div","","room-actions");
+     button(actions,"Schließen",()=>dialog.close());
+     button(actions,"Kopieren",async()=>{input.select();await navigator.clipboard.writeText(input.value);dialog.close();},"primary");
+     dialog.onclose=()=>dialog.remove();dialog.showModal();
+    });
+ }
+ function fixedButtons(){
+  for(const row of document.querySelectorAll("#rooms [data-fixed-room]")){
+   if(!row.querySelector("button"))bleButton(row,{id:row.dataset.fixedRoom});
+  }
+ }
+ new MutationObserver(fixedButtons).observe(document.getElementById("rooms"),{childList:true});
+ fixedButtons();
  async function refresh(){
   const rows=await api();list.replaceChildren();
   for(const r of rows){
@@ -118,19 +138,25 @@ $("case").onchange=()=>run(history);$("refresh").onclick=()=>run(rooms);run(asyn
      const {labelQR}=await import("/wissen/rs-qr.js");
      const a=document.createElement("a");a.href=labelQR(url,r.name);a.download="RS-Raum-"+r.id+".png";a.click();
     });
-    button(controls,"BLE-Schlüssel",async()=>{
-     const data=await api({op:"ble",id:r.id});
-     const dialog=add(document.body,"dialog","","room-form");
-     add(dialog,"h2","BLE Connector · Raum "+r.id);
-     add(dialog,"p","Im Connector „Weitere Raumnummer …“ wählen und "+r.id+" eingeben. Den Schlüssel nur auf dem vorgesehenen Gerät verwenden.");
-     const input=add(dialog,"input");input.readOnly=true;input.value=data.ble;input.onclick=()=>input.select();
-     const actions=add(dialog,"div","","room-actions");
-     button(actions,"Schließen",()=>dialog.close());
-     button(actions,"Kopieren",async()=>{input.select();await navigator.clipboard.writeText(input.value);dialog.close();},"primary");
-     dialog.onclose=()=>dialog.remove();dialog.showModal();
-    });
    }
+   bleButton(controls,r);
    button(controls,"Bearbeiten",()=>edit(r));
+   button(controls,"Löschen",()=>{
+    const dialog=add(document.body,"dialog","","room-form");
+    add(dialog,"h2","Raum "+r.id+" löschen?");
+    add(dialog,"p",r.name+" wird dauerhaft aus der Raumliste entfernt. Schlüssel und Zugänge verfallen. Die bisherigen Archive bleiben gespeichert, sind aber über diesen Raum nicht mehr abrufbar.");
+    const confirm=add(add(dialog,"label","Zur Bestätigung Raumnummer "+r.id+" eingeben"),"input");
+    confirm.inputMode="numeric";
+    const err=add(dialog,"p"),row=add(dialog,"div","","room-actions");
+    button(row,"Abbrechen",()=>dialog.close());
+    const del=button(row,"Raum löschen",async()=>{
+     try{await api({op:"delete",id:r.id,version:r.version,confirm:confirm.value});dialog.close();await refresh();}
+     catch(e){err.textContent=e.message;}
+    },"primary");
+    del.disabled=true;confirm.oninput=()=>del.disabled=confirm.value!==r.id;
+    dialog.onclose=()=>dialog.remove();dialog.showModal();
+   });
+
   }
  }
  button(document.getElementById("roomActions"),"+ Neuer Raum",()=>edit(),"primary");

@@ -8,6 +8,7 @@ from pathlib import Path
 import preferences
 from transport import GattWriter, diagnostic_error, GattConfigurationError
 from room_feed import run_live
+from vitasim_scan import discover
 import tkinter as tk
 from tkinter import ttk, messagebox
 
@@ -24,19 +25,28 @@ async def make_writer(client, kind, name, emit, mode="auto"):
     return writer
 
 def select_devices(found, indices):
-    selected = [found[i] for i in indices]
+    selected = [assign_type(found[i]) for i in indices]
     if not selected or len({d[1] for d in selected}) != len(selected):
         raise ValueError("Bitte mindestens ein Gerät und höchstens eines je Typ auswählen.")
     return selected
 
-async def scan_devices():
-    found = []
-    for _, (dev, adv) in (await BleakScanner.discover(timeout=5, return_adv=True)).items():
-        name = (adv.local_name or dev.name or "").upper()
-        kind = next((k for k, prefixes in PREFIXES.items() if name.startswith(prefixes)), None)
-        if kind:
-            found.append((dev, kind, name))
-    return sorted(found, key=lambda x: (x[1], x[2], x[0].address))
+async def scan_devices(report=None):
+    return await discover(BleakScanner, PREFIXES, report)
+
+
+def assign_type(item):
+    dev, kind, name = item
+    if kind != "unknown":
+        return item
+    from tkinter.simpledialog import askinteger
+    choices = list(DEVICE_LABELS)
+    labels = "\n".join(f"{i}. {DEVICE_LABELS[k]}" for i, k in enumerate(choices, 1))
+    number = askinteger("VitaSim-Gerät", f"Gerät {dev.address} sendet die VitaSim-Kennung ohne eindeutigen Namen.\n{labels}\nTyp eingeben oder abbrechen:", minvalue=1, maxvalue=len(choices))
+    if number is None:
+        raise ValueError("Keine Gerätezuordnung vorgenommen.")
+    kind = choices[number - 1]
+    return dev, kind, DEVICE_LABELS[kind]
+
 
 def test_values(kind, step):
     return {
@@ -164,7 +174,9 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
         try:
             if retry:
                 discovered = await scan_devices()
-                selected = [item for item in discovered if (item[0].address, item[1]) in expected]
+                by_address = dict(expected)
+                selected = [(dev, by_address[dev.address], name) for dev, kind, name in discovered
+                            if dev.address in by_address and kind in ("unknown", by_address[dev.address])]
                 if {(dev.address, kind) for dev, kind, _ in selected} != expected:
                     raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
             if stop.is_set() or time.monotonic() >= deadline:
@@ -465,7 +477,7 @@ class Panel:
         self.found = []
         self.update_selection()
         async def task():
-            self.emit("devices", await scan_devices())
+            self.emit("devices", await scan_devices(lambda text: self.emit("log", text)))
         self.launch(task)
 
     def start(self):
@@ -525,8 +537,8 @@ class Panel:
                 self.listbox.configure(state="normal")
                 saved = self.settings.get("devices", {}).get(self.active_scope, [])
                 for i, (dev, typ, name) in enumerate(value):
-                    self.listbox.insert(tk.END, f"  {name}  ·  {DEVICE_LABELS.get(typ,typ)}  ·  {dev.address}")
-                    if dev.address in saved:
+                    self.listbox.insert(tk.END, f"  {name}  ·  {DEVICE_LABELS.get(typ,"Dienst erkannt")}  ·  {dev.address}")
+                    if typ != "unknown" and dev.address in saved:
                         self.listbox.selection_set(i)
                 self.update_selection()
                 self.status.set(f"{len(value)} VitaSim-Geräte gefunden")

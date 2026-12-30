@@ -17,7 +17,7 @@ const instances=new Map();
 simEnv.ROOMS={idFromName:x=>x,get:n=>{
  if(!instances.has(n)){const m=new Map();instances.set(n,new TrainingRoom({storage:{get:async k=>structuredClone(m.get(k)),put:async(k,v)=>{if(typeof k==="string")m.set(k,structuredClone(v));else for(const [a,b] of Object.entries(k))m.set(a,structuredClone(b));},delete:async keys=>keys.forEach(k=>m.delete(k)),list:async({prefix})=>new Map([...m].filter(([k])=>k.startsWith(prefix)))},getWebSockets:()=>[]},simEnv));}return instances.get(n);
 }};
-const env={ROOMS:simEnv.ROOMS,VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
+const env={ROOM1_BLE:simEnv.ROOM1_BLE,ROOM2_BLE:simEnv.ROOM2_BLE,ROOM3_BLE:simEnv.ROOM3_BLE,ROOMS:simEnv.ROOMS,VITASIM_PIN:"731295",ROOM1_CONTROL:simEnv.ROOM1_CONTROL,ROOM2_CONTROL:simEnv.ROOM2_CONTROL,ROOM3_CONTROL:simEnv.ROOM3_CONTROL,WISSEN_DB:{},
  ASSETS:{fetch:async r=>new Response(new URL(r.url).pathname)},
  DB:{
  prepare(sql){return {bind(...args){return {first:async()=>{
@@ -400,6 +400,7 @@ test("Neue Räume: Administration, isolierte Geräte, Monitor, B, Archiv und Spe
  const values={hr:97,spo2:98,rr:16,systolic:120,diastolic:80,temp:36.8,etco2:4.5,glucose:100};
  const run=await (await call(4,"action",ca,{type:"freeStart",version:(await state(4,ca)).version,rhythm:"sinus",values})).json();
  assert.equal(run.phase,"running");
+ assert.equal((await manage({...a,op:"delete",confirm:a.id})).status,409);
  assert.equal((await state(4,device)).audience,"ble");
  assert.equal((await state(4,device)).values.hr,null);
  const shown=await (await call(4,"action",ca,{type:"visibility",version:run.version,values:{hr:true,spo2:true}})).json();
@@ -418,4 +419,19 @@ test("Neue Räume: Administration, isolierte Geräte, Monitor, B, Archiv und Spe
  assert.equal((await manage({...next,op:"update",active:false})).status,200);
  assert.equal((await login(4,"554433")).status,403);
  assert.deepEqual(await list(),[{id:"5",name:"Süd"}]);
+ for(const id of ["1","2","3"]){
+  const body={op:"ble",id};
+  assert.equal((await request(path,{body})).status,401);
+  assert.equal((await request(path,{body,cookie:session("editor@example.org")})).status,403);
+  const r=await manage(body);
+  assert.equal(r.headers.get("Cache-Control"),"no-store");
+  assert.equal((await r.json()).ble,simEnv["ROOM"+id+"_BLE"]);
+  assert.equal((await manage({op:"delete",id,confirm:id})).status,404);
+ }
+ assert.equal((await manage({...b,op:"delete",confirm:"6"})).status,409);
+ assert.equal((await manage({...b,op:"delete",confirm:b.id})).status,200);
+ assert.equal((await call(5,"state",cb)).status,404);
+ assert.equal((await manage({op:"ble",id:"5"})).status,404);
+ assert.deepEqual(await list(),[]);
+ assert.equal((await create("Neu","651981")).id,"6");
 });

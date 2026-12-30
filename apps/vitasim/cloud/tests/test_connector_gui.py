@@ -36,6 +36,32 @@ def mock_live(*args, **kwargs):
     return run_live(*args, **kwargs, read_state=lambda *a:snapshot())
 
 class ConnectorTests(unittest.TestCase):
+    def test_service_only_scan_and_late_name(self):
+        from vitasim_scan import SERVICE
+        dev = types.SimpleNamespace(address="a", name=None)
+        other = types.SimpleNamespace(address="b", name="ESP32")
+        def ad(name=None, uuids=()):
+            return types.SimpleNamespace(local_name=name, service_uuids=uuids)
+        class Scanner:
+            def __init__(self, detection_callback, scanning_mode):
+                self.receive = detection_callback
+            async def __aenter__(self):
+                self.receive(dev, ad(None,[SERVICE.upper()]))
+                self.receive(dev, ad("VITASIM-POX01"))
+                self.receive(dev, ad(None,[SERVICE]))
+                self.receive(other, ad(None,[SERVICE]))
+                self.receive(types.SimpleNamespace(address="c", name="other"), ad())
+            async def __aexit__(self, *args):
+                pass
+        with patch.object(gui,"BleakScanner",Scanner),patch("asyncio.sleep",AsyncMock()):
+            rows=asyncio.run(gui.scan_devices())
+        self.assertEqual([(x.address,k) for x,k,_ in rows],[("a","pulseox"),("b","unknown")])
+        with patch("tkinter.simpledialog.askinteger",return_value=1):
+            self.assertEqual(gui.select_devices(rows,[1])[0][1],"pulseox")
+        with patch("tkinter.simpledialog.askinteger",return_value=None):
+            with self.assertRaises(ValueError):
+                gui.select_devices(rows,[1])
+
     def test_new_room_selection(self):
         from unittest.mock import Mock
         ui = Mock()

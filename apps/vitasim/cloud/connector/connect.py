@@ -7,6 +7,7 @@ from bleak import BleakClient,BleakScanner
 from websockets.asyncio.client import connect
 from transport import GattWriter, diagnostic_error
 from room_feed import run_live
+from vitasim_scan import discover
 
 DEFAULT_URL = "https://rs-digital-platform.simon-halas-sh.workers.dev"
 
@@ -97,18 +98,19 @@ async def main():
     cookie=await asyncio.to_thread(login,origin,room,code)
     deadline=time.monotonic()+4*3600
     print("Zugang bestätigt. Suche VitaSim-Simulationsgeräte ...")
-    devices=await BleakScanner.discover(timeout=5,return_adv=True)
-    found=[]
-    for _,(dev,adv) in devices.items():
-        name=(adv.local_name or dev.name or "").upper()
-        kind=next((k for k,p in PREFIXES.items() if name.startswith(p)),None)
-        if kind:found.append((dev,kind,name))
+    found=await discover(BleakScanner,PREFIXES,print)
     if not found:raise RuntimeError("Keine VitaSim-Geräte gefunden")
     print("Bitte nur Geräte dieses Raums verbinden. Gerät auswählen oder überspringen.")
     for i,(dev,kind,name) in enumerate(found,1):print(f"{i}: {name} | {dev.address} | {kind}")
     selected=input("Gerätenummern kommagetrennt (z.B. 1,3): ")
     indices=[int(i.strip())-1 for i in selected.split(",") if i.strip()]
     if not indices or len(set(indices))!=len(indices) or any(i<0 or i>=len(found) for i in indices):raise ValueError("Ungültige Auswahl")
+    for i in indices:
+        dev,kind,name=found[i]
+        if kind=="unknown":
+            kind=input(f"{dev.address} – Typ eingeben ({', '.join(FIELDS)}): ").strip()
+            if kind not in FIELDS:raise ValueError("Unbekannter Gerätetyp")
+            found[i]=(dev,kind,kind)
     kinds=[found[i][1] for i in indices]
     if len(set(kinds))!=len(kinds):raise ValueError("Pro Gerätetyp nur ein Gerät verbinden")
     clients={};writers={}

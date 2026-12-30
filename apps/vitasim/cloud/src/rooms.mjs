@@ -20,7 +20,9 @@ export async function directory(storage,env,data){
  const create=op==="create";
  if(create&&ids.length>=128)return bad("Maximale Raumanzahl erreicht.");
  if(!create&&!ids.includes(id))return bad("Raum nicht gefunden",404);
- const n=create?String(ids.length+4):id,key="profile:"+n;
+ const next=await storage.get("nextRoom")??Math.max(3,...ids.map(Number))+1;
+ if(create&&next>9999)return bad("Keine freien Raumnummern.");
+ const n=create?String(next):id,key="profile:"+n;
  const old=create?null:await storage.get(key);
  if(op==="resolve"){
   if(!old.active)return bad("Raum deaktiviert",403);
@@ -36,6 +38,17 @@ export async function directory(storage,env,data){
   return result({ok:true});
  }
  if(op==="ble")return result({ble:old.ble});
+ if(op==="delete"){
+  if(old.version!==data.version||data.confirm!==n)return bad("Raumnummer oder Version stimmt nicht.",409);
+  for(const suffix of ["","-b"]){
+   const stub=env.ROOMS.get(env.ROOMS.idFromName("room-"+n+suffix));
+   const response=await stub.fetch(new Request("https://room.internal/room-status",{headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+30000)}}));
+   if(!response.ok||["running","paused"].includes((await response.json()).phase))return bad("Training zuerst beenden.",409);
+  }
+  await revoke();
+  await storage.put({ids:ids.filter(x=>x!==n),nextRoom:next,[key]:{deleted:true}});
+  return result({ok:true});
+ }
  if(!create&&op!=="update")return bad("Ungültige Aktion");
  if(!create&&old.version!==data.version)return bad("Raum wurde inzwischen geändert. Bitte neu laden.",409);
  const name=String(data.name||"").trim(),location=String(data.location||"").trim();
@@ -47,12 +60,13 @@ export async function directory(storage,env,data){
   session:reset?random():old.session,control:reset?random():old.control,monitor:reset?random():old.monitor,
   ble:create||data.rotate===true?random():old.ble,pin:pin?await tag(env.SESSION_SECRET,n+":"+pin):old.pin,
   attempts:old?.attempts||0,window:old?.window||0};
- await storage.put({[key]:profile,...(create?{ids:[...ids,n]}:{})});
- if(reset&&!create){
+ await storage.put({[key]:profile,...(create?{ids:[...ids,n],nextRoom:next+1}:{})});
+ if(reset&&!create)await revoke();
+ async function revoke(){
   for(const suffix of ["","-b"]){
    const stub=env.ROOMS.get(env.ROOMS.idFromName("room-"+n+suffix));
    const response=await stub.fetch(new Request("https://room.internal/revoke",{method:"POST",headers:{"X-VS-Role":"control","X-VS-Expiry":String(Date.now()+30000)}}));
-   if(!response.ok)return bad("Raum gespeichert. Verbindungen prüfen.",503);
+   if(!response.ok)throw Error("Raumverbindungen prüfen.");
   }
  }
  return result(summary(profile));

@@ -145,7 +145,11 @@ export function createRouter({identity,exam,knowledge}){
     if(req.method==="GET")return lookup(env,{op:"list"});
     if(req.method!=="POST")return error("Methode nicht erlaubt",405);
     const data=await body(req);
-    if(!["create","update","ble"].includes(data?.op))return error("Ungültige Aktion",400);
+    if(data?.op==="ble"&&["1","2","3"].includes(data.id)){
+     const ble=env["ROOM"+data.id+"_BLE"];
+     return typeof ble==="string"&&ble.length>=32?json({ble}):error("BLE-Schlüssel nicht eingerichtet",503);
+    }
+    if(!["create","update","ble","delete"].includes(data?.op))return error("Ungültige Aktion",400);
     return lookup(env,data);
    }
    if(p==="/login"&&req.method==="GET"){
