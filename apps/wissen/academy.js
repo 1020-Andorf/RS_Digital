@@ -203,8 +203,7 @@
     function topicPage(topic,records){
       const rows=records.filter(r=>topicOf(r.x)===topic[0]||topic[0]==='werte'&&r.store==='algorithms'&&!r.x.rsTopic).sort((a,b)=>learningTitle(a).localeCompare(learningTitle(b),'de'));
       content().innerHTML=backLink(routes.home)+heading('',topic[1],'')+
-        '<div class="ac-toolbar">'+search('Thema suchen …')+addButton('add-learning','Lerneinheit hinzufügen')+'</div><div class="rs-topic-list"></div>'+
-        (topic[0]==='geraete'?nav('Zum Skilltraining','graduation',routes.practice+'?tab=skills'):'');
+        '<div class="ac-toolbar">'+search('Thema suchen …')+addButton('add-learning','Lerneinheit hinzufügen')+'</div><div class="rs-topic-list" data-topic="'+topic[0]+'"></div>';
       const render=()=>{
         const term=norm($('#ac-search').value.trim());
         const filtered=rows.filter(r=>norm([learningTitle(r),r.x.synonyms,summaryFor(r)].join(' ')).includes(term));
@@ -328,7 +327,7 @@
         [routes.changes,'Lehrmeinungsänderungen','refresh'],...chapters.slice(8).map(([id,title])=>[knowledgeUrl(id),title,'book'])];
       content().innerHTML=`<section class="rs-directory"><h1>Wissen</h1>${search('Begriff suchen …','ac-global-search')}
         <div id="ac-global-results" class="ac-results" hidden></div>
-        <div class="rs-topic-grid">${entries.map(([url,label,ico])=>`<a href="${esc(url)}"><span>${icon(ico)}</span><strong>${esc(label)}</strong>${icon('arrow')}</a>`).join('')}</div>
+        <div class="rs-topic-grid">${entries.map(([url,label,ico])=>`<a href="${esc(url)}"><span>${icon(ico)}</span><strong>${esc(label)}</strong></a>`).join('')}</div>
         ${isEditing()?addButton('add-chapter','Kategorie hinzufügen'):''}
         ${window.WISSEN_PLATFORM_AUTH?'':nav('Ausbildung','clipboard',routes.practice)}
         <section id="rs-lit"></section></section>`;
@@ -376,7 +375,7 @@
         content().innerHTML=base+`<div class="ac-toolbar">${search(training?'Skillstation suchen …':'RD Kenntnisse suchen …')}${training?'':addButton('add-skill-group','Gruppe hinzufügen')}</div><div class="ac-stack" id="ac-skills"></div>`;
         const render=()=>{const q=norm($('#ac-search').value.trim());$('#ac-skills').innerHTML=groups.map((g,gi)=>({g,gi})).filter(({g})=>!!g.rsStationChapter===training).sort((a,b)=>training?a.g.rsStationChapter.localeCompare(b.g.rsStationChapter):0).map(({g,gi})=>{const entries=list(g.skills).map((sk,si)=>({sk,si})).filter(({sk})=>!q||norm(g.name+' '+sk.name).includes(q));if(q&&!entries.length)return '';return `<section class="ac-panel ac-skill-group" data-skill-tone="${gi%4}"><div class="ac-panel-top"><span class="ac-mini-icon">${training?esc(g.rsStationChapter):icon('book')}</span><div><h2>${esc(training?chapterName(g.rsStationChapter):g.name)}</h2></div>${training?'':editButton('edit-skill-group',String(gi))}</div><div class="rs-education-list rs-skills">${entries.map(({sk,si})=>training?
           `<a href="${esc(stationLink(g,sk))}"><strong>${esc(sk.name)}</strong> ${icon('arrow')}</a>`:
-          `<details class="ac-skill-item" id="skill-${gi}-${si}"><summary><strong>${esc(sk.name)}</strong>${icon("arrow")}</summary><div class="ac-skill-body">${(list(sk.sections).length?sk.sections:[{title:'Ablauf',items:list(sk.items)}]).map((sec,i)=>`<section data-skill-section="${i%3}"><h3>${esc(sec.title)}</h3><ul>${list(sec.items).map(item=>`<li>${esc(item)}</li>`).join('')}</ul></section>`).join('')}${editButton('edit-practice-skill',gi+':'+si)}</div></details>`).join('')||empty('Noch keine Skills vorhanden.')}</div>${isEditing()?editButton('add-practice-skill',String(gi),training?'Station hinzufügen':'Eintrag hinzufügen'):''}</section>`;}).join('')||empty('Keine Skills gefunden.');};$('#ac-search').oninput=render;render();
+          `<details class="ac-skill-item" id="skill-${gi}-${si}"><summary><strong>${esc(sk.name)}</strong><span class="rd-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span></summary><div class="ac-skill-body">${(list(sk.sections).length?sk.sections:[{title:'Ablauf',items:list(sk.items)}]).map((sec,i)=>`<section data-skill-section="${i%3}"><h3>${esc(sec.title)}</h3><ul>${list(sec.items).map(item=>`<li>${esc(item)}</li>`).join('')}</ul></section>`).join('')}${editButton('edit-practice-skill',gi+':'+si)}</div></details>`).join('')||empty('Noch keine Skills vorhanden.')}</div>${isEditing()?editButton('add-practice-skill',String(gi),training?'Station hinzufügen':'Eintrag hinzufügen'):''}</section>`;}).join('')||empty('Keine Skills gefunden.');};$('#ac-search').oninput=render;render();
         if(!training&&/^#skill-\d+-\d+$/.test(location.hash)){
           const item=document.getElementById(location.hash.slice(1));
           if(item){item.open=true;item.scrollIntoView({block:'center'});}
@@ -587,12 +586,6 @@
       if(params.has('id')){
         content().innerHTML=(selected&&visibleKnowledge(selected)?renderLearningDetail(selected):`${backLink(routes.home)}${empty('Dieser Lernartikel ist nicht verfügbar oder noch nicht freigegeben.')}`);
 
-        if(selected&&visibleKnowledge(selected)&&topicOf(selected.x)==='geraete'){
-          const groups=withStations(list(await read('skills'))).filter(g=>g.rsStationChapter);
-          const buttons=groups.flatMap(g=>list(g.skills).filter(sk=>sk.deviceId===selected.x.id).map(sk=>`<a class="rs-plan-link" href="${esc(stationLink(g,sk))}">Skill starten · ${esc(sk.name)}</a>`));
-          if(!buttons.length)buttons.push(nav('Zum Skilltraining','graduation',routes.practice+'?tab=skills'));
-          content().insertAdjacentHTML('beforeend',`<div class="rs-plan-route">${buttons.join('')}</div>`);
-        }
         updateStatus();return;
       }
       if(!params.has('kapitel')||chapters.slice(0,5).some(c=>c[0]===valid)){

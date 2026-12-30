@@ -1227,3 +1227,32 @@ body #rs-schedule .rs-education-list a{background:white;border:1px solid #dde2e8
 #rs-schedule a>svg{display:none}
 #rs-schedule a>b{background:#ad1230;color:white;border-radius:9px;padding:12px;font-size:14px}
 @media(max-width:550px){body #rs-schedule .rs-education-list a{grid-template-columns:auto minmax(0,1fr)}#rs-schedule a>b{grid-column:1/-1;width:100%;text-align:center;box-sizing:border-box}}
+
+/* Wissen und RD Kenntnisse */
+.rs-topic-list:is([data-topic="geraete"],[data-topic="krankheiten"]){
+  width:100%;max-width:none;box-sizing:border-box;grid-template-columns:minmax(0,1fr)
+}
+body #ac-skills .rs-skills:has(>details){
+  display:grid;gap:8px;background:transparent!important;border:0!important;overflow:visible
+}
+body #ac-skills .rs-skills details.ac-skill-item{
+  border:1px solid #dce3e9!important;border-radius:12px!important;overflow:hidden
+}
+body #ac-skills .rs-skills details.ac-skill-item summary{
+  background:#f7f9fb!important;cursor:pointer;box-sizing:border-box;min-height:54px
+}
+body #ac-skills .rs-skills details summary strong{min-width:0;overflow-wrap:anywhere}
+body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open],:focus-within){
+  border-color:#dfacb7!important
+}
+body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open]) summary{background:#fff4f6!important}
+body #ac-skills .rs-skills summary:focus-visible{outline:2px solid #ad1230;outline-offset:-3px;border-radius:11px}
+body #ac-skills summary .rd-chevron{
+  display:grid;place-items:center;margin-left:auto;flex:none;width:30px;height:30px;
+  border-radius:50%;background:#fce8ed;color:#ad1230
+}
+body #ac-skills summary .rd-chevron svg{width:18px;height:18px;margin:0;color:inherit}
+body #ac-skills details[open] .rd-chevron{background:#ad1230;color:white}
+@media(prefers-reduced-motion:no-preference){
+  #ac-skills .rd-chevron svg{transition:transform .16s ease}
+}
