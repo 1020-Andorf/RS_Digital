@@ -62,6 +62,31 @@ class ConnectorTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 gui.select_devices(rows,[1])
 
+    def test_direct_address_and_reconnect(self):
+        address = "02:00:00:00:00:01"
+        for raw in [address, address.lower().replace(":","-"), address.replace(":","")]:
+            self.assertEqual(gui.normalize_address(raw), address)
+        with self.assertRaises(ValueError):
+            gui.normalize_address("VITASIM-POX01")
+        dev = gui.DirectDevice(address)
+        cls = types.SimpleNamespace(BLEDevice=lambda a,n,d: types.SimpleNamespace(address=a))
+        with patch.dict(sys.modules, {"bleak.backends.device":cls}),patch.object(gui,"BleakClient") as client:
+            gui.client_for(dev)
+            self.assertEqual(client.call_args.args[0].address,address)
+            self.assertFalse(client.call_args.kwargs["winrt"]["use_cached_services"])
+        stop = threading.Event()
+        selected = [(dev,"pulseox","Direkt")]
+        seen = []
+        async def bridge(origin,room,code,devices,*args,**kwargs):
+            seen.append(devices)
+            if len(seen)==1:
+                raise RuntimeError("offline")
+            stop.set()
+        with patch.object(gui,"bridge",bridge),patch.object(gui,"scan_devices",AsyncMock()) as scan,patch.object(gui.asyncio,"sleep",AsyncMock()),patch.object(gui,"login",return_value="cookie"):
+            asyncio.run(asyncio.wait_for(gui.reconnecting_bridge("https://example.org","3","secret",selected,stop,lambda *args:None),2))
+            scan.assert_not_called()
+        self.assertEqual(seen,[selected,selected])
+
     def test_new_room_selection(self):
         from unittest.mock import Mock
         ui = Mock()

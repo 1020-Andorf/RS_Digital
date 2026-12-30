@@ -1,5 +1,7 @@
 """Room-PC gateway. Explicit room/device selection, optional Windows vault."""
 import asyncio
+import re
+from typing import NamedTuple
 import queue
 import threading
 import time
@@ -23,6 +25,27 @@ async def make_writer(client, kind, name, emit, mode="auto"):
     writer = GattWriter(client, protocol.WRITE_UUID, name, lambda message: emit("log", message), mode=mode)
     await writer.prepare()
     return writer
+
+class DirectDevice(NamedTuple):
+    address: str
+
+
+def normalize_address(value):
+    text = value.strip().upper().replace("-", ":")
+    if re.fullmatch(r"[0-9A-F]{12}", text):
+        text = ":".join(text[i:i+2] for i in range(0,12,2))
+    if not re.fullmatch(r"(?:[0-9A-F]{2}:){5}[0-9A-F]{2}", text):
+        raise ValueError("Bluetooth-Adresse im Format AA:BB:CC:DD:EE:FF eingeben.")
+    return text
+
+
+def client_for(dev):
+    if not isinstance(dev, DirectDevice):
+        return BleakClient(dev)
+    # WinRT uses a BLEDevice address directly. A plain string triggers a fresh scan.
+    from bleak.backends.device import BLEDevice
+    return BleakClient(BLEDevice(dev.address, None, None), winrt={"use_cached_services": False})
+
 
 def select_devices(found, indices):
     selected = [assign_type(found[i]) for i in indices]
@@ -60,7 +83,7 @@ def test_values(kind, step):
 async def local_ble_test(device, stop, emit, write_mode="auto", *, count=20, interval=2.0):
     """Isolate Windows-to-ESP32 BLE; never authenticate or contact the cloud."""
     dev, kind, name = device
-    client = BleakClient(dev)
+    client = client_for(dev)
     writer = None
     completed = 0
     durations = []
@@ -126,7 +149,7 @@ async def bridge(origin, room, code, selected, stop, emit, *, cookie=None, deadl
             if stop.is_set():
                 return
             stage = "BLE-Verbindungsaufbau: " + name
-            client = BleakClient(dev)
+            client = client_for(dev)
             # Track even a partially connected client for cleanup.
             clients[kind] = client
             await asyncio.wait_for(client.connect(), timeout=20)
@@ -169,16 +192,18 @@ async def reconnecting_bridge(origin, room, code, selected, stop, emit, remember
             emit("log", "Zugangscode konnte nicht sicher gespeichert werden.")
     delay = 2
     retry = False
-    expected = {(dev.address, kind) for dev, kind, _ in selected}
+    direct = [row for row in selected if isinstance(row[0], DirectDevice)]
+    expected = {(dev.address, kind) for dev, kind, _ in selected if not isinstance(dev, DirectDevice)}
     while not stop.is_set() and time.monotonic() < deadline:
         try:
-            if retry:
+            if retry and expected:
                 discovered = await scan_devices()
                 by_address = dict(expected)
                 selected = [(dev, by_address[dev.address], name) for dev, kind, name in discovered
                             if dev.address in by_address and kind in ("unknown", by_address[dev.address])]
                 if {(dev.address, kind) for dev, kind, _ in selected} != expected:
                     raise RuntimeError("Nicht alle ausgewählten Geräte erreichbar")
+                selected += direct
             if stop.is_set() or time.monotonic() >= deadline:
                 return
             await bridge(origin, room, "", selected, stop, emit, cookie=cookie, deadline=deadline, write_mode=write_mode)
@@ -229,7 +254,7 @@ class Panel:
         self.found, self.worker, self.stop = [], None, threading.Event()
         self.closing = False
         self.settings = preferences.load_settings()
-        root.title("RS-Ausbildung · BLE Connector 2.1")
+        root.title("RS-Ausbildung · BLE Connector 2.2")
         root.geometry("840x740")
         root.minsize(700, 650)
         root.configure(background=PALETTE["canvas"])
@@ -279,7 +304,7 @@ class Panel:
         badge_box.pack(side="right", anchor="e")
         self.status_badge = tk.Label(badge_box, font=("Segoe UI", 10, "bold"), padx=12, pady=6)
         self.status_badge.pack(anchor="e")
-        tk.Label(badge_box, text="Version 2.1", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
+        tk.Label(badge_box, text="Version 2.2", bg=p["navy"], fg="#b4ccd9", font=("Segoe UI", 9)).pack(anchor="e", pady=(5, 0))
         self.status.trace_add("write", self.refresh_badge)
         self.refresh_badge()
         frame = ttk.Frame(root, padding=(19, 14))
@@ -320,7 +345,12 @@ class Panel:
         device_card.columnconfigure(0, weight=1)
         device_card.rowconfigure(2, weight=1)
         ttk.Label(device_card, text="Simulationsgeräte", style="Section.TLabel").grid(row=0, column=0, sticky="w")
-        self.scan_button = ttk.Button(device_card, text="Geräte suchen", command=self.scan)
+        actions = ttk.Frame(device_card, style="Inner.TFrame")
+        actions.grid(row=0, column=1, sticky="e")
+        self.direct_button = ttk.Button(actions, text="Direkt per Adresse", command=self.manual)
+        if sys.platform == "win32":
+            self.direct_button.grid(row=0, column=0, padx=(0,6))
+        self.scan_button = ttk.Button(actions, text="Geräte suchen", command=self.scan)
         self.scan_button.grid(row=0, column=1, sticky="e")
         ttk.Label(device_card, text="Geräte dieses Raums auswählen · V2 wird automatisch erkannt", style="Muted.TLabel").grid(row=1, column=0, columnspan=2, sticky="w", pady=(3, 7))
         listing = ttk.Frame(device_card, style="Inner.TFrame")
@@ -372,7 +402,7 @@ class Panel:
         self.scope_changed()
         root.protocol("WM_DELETE_WINDOW", self.close)
         root.after(100, self.poll)
-        root.after(350, self.scan)
+        root.after(350, lambda: self.scan() if not self.found and not self.root.grab_current() else None)
 
     def refresh_badge(self, *args):
         label, background, foreground = connection_badge(self.status.get())
@@ -424,6 +454,7 @@ class Panel:
         self.listbox.delete(0, tk.END)
         self.update_selection()
         if key and sys.platform == "win32":
+            self.show_devices([])
             try:
                 code = preferences.get_code(key)
                 self.code.set(code)
@@ -447,7 +478,7 @@ class Panel:
         self.events.put((kind, value))
 
     def busy(self, active, can_stop=False):
-        for widget in (self.scan_button, self.connect_button, self.test_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button, self.server_toggle):
+        for widget in (self.direct_button, self.scan_button, self.connect_button, self.test_button, self.url_entry, self.code_entry, self.remember_box, self.forget_button, self.server_toggle):
             widget.configure(state="disabled" if active else "normal")
         self.room_box.configure(state="disabled" if active else "readonly")
         self.listbox.configure(state="disabled" if active else "normal")
@@ -469,13 +500,59 @@ class Panel:
         self.worker = threading.Thread(target=run, daemon=True)
         self.worker.start()
 
+    def show_devices(self, scanned, choose=None):
+        saved = self.settings.get("devices", {}).get(self.active_scope, [])
+        direct = self.settings.get("direct", {}).get(self.active_scope, {}) if sys.platform == "win32" else {}
+        self.found = [(DirectDevice(addr), typ, "Direkt") for addr, typ in direct.items() if typ in DEVICE_LABELS]
+        self.found.extend(row for row in scanned if row[0].address.upper() not in direct and not isinstance(row[0], DirectDevice))
+        self.listbox.configure(state="normal")
+        self.listbox.delete(0, tk.END)
+        for i, (dev, typ, name) in enumerate(self.found):
+            label = DEVICE_LABELS.get(typ, "Dienst erkannt")
+            self.listbox.insert(tk.END, f"  {name}  ·  {label}  ·  {dev.address}")
+            if (choose is not None and choose == dev.address) or (choose is None and typ != "unknown" and dev.address in saved):
+                self.listbox.selection_set(i)
+        self.update_selection()
+
+    def manual(self):
+        from tkinter import simpledialog
+        if not self.active_scope:
+            messagebox.showerror("Direktverbindung", "Server und Raum prüfen.")
+            return
+        selected = self.listbox.curselection()
+        initial = self.found[selected[0]][0].address if len(selected)==1 else ""
+        raw = simpledialog.askstring("Direkt per Adresse", "Bluetooth-Adresse aus Chrome eingeben. Sie wird für diesen Raum gespeichert.", initialvalue=initial, parent=self.root)
+        if raw is None:
+            return
+        try:
+            address = normalize_address(raw)
+        except ValueError as exc:
+            messagebox.showerror("Direktverbindung", str(exc))
+            return
+        devices = self.settings.setdefault("direct", {}).setdefault(self.active_scope, {})
+        kinds = list(DEVICE_LABELS)
+        labels = "\n".join(f"{i}. {DEVICE_LABELS[k]}" for i,k in enumerate(kinds,1))
+        remove = address in devices
+        if remove:
+            labels += "\n0. Gespeicherte Adresse entfernen"
+        choice = simpledialog.askinteger("Gerätetyp", labels, minvalue=0 if remove else 1, maxvalue=len(kinds), parent=self.root)
+        if choice is None:
+            return
+        if choice:
+            devices[address] = kinds[choice-1]
+        else:
+            del devices[address]
+        try:
+            preferences.save_settings(self.settings)
+        except OSError:
+            self.emit("log", "Direktadresse nur für diese Sitzung übernommen.")
+        self.show_devices(self.found, address)
+        self.status.set("Direktadresse ausgewählt" if choice else "Adresse entfernt")
+
     def scan(self):
         if self.worker and self.worker.is_alive():
             return
         self.status.set("Suche BLE-Geräte …")
-        self.listbox.delete(0, tk.END)
-        self.found = []
-        self.update_selection()
         async def task():
             self.emit("devices", await scan_devices(lambda text: self.emit("log", text)))
         self.launch(task)
@@ -533,15 +610,8 @@ class Panel:
             except queue.Empty:
                 break
             if kind == "devices":
-                self.found = value
-                self.listbox.configure(state="normal")
-                saved = self.settings.get("devices", {}).get(self.active_scope, [])
-                for i, (dev, typ, name) in enumerate(value):
-                    self.listbox.insert(tk.END, f"  {name}  ·  {DEVICE_LABELS.get(typ,"Dienst erkannt")}  ·  {dev.address}")
-                    if typ != "unknown" and dev.address in saved:
-                        self.listbox.selection_set(i)
-                self.update_selection()
-                self.status.set(f"{len(value)} VitaSim-Geräte gefunden")
+                self.show_devices(value)
+                self.status.set(f"Suche: {len(value)} Treffer · Liste: {len(self.found)} Geräte")
             elif kind == "state":
                 self.status.set(value)
             elif kind == "protocols":
