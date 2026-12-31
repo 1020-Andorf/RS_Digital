@@ -292,23 +292,43 @@
     function trainingLiterature(x){
       return x.rsTrainingLiterature??list(x.topics).some(t=>/ausbildung|simulation|debriefing|human factors|crm/i.test(t));
     }
-    const categoryNames=()=>[...new Set([...list(currentData.literatureCategories).map(v=>typeof v==='string'?v:v?.name),'Sonstiges'].filter(Boolean))];
-    function literatureTopics(all){
-      const categories=categoryNames();
+    function literatureCategories(){
+      const saved=list(currentData.literatureCategories);
+      const rows=saved.map(v=>typeof v==='string'?{name:v}:v).filter(v=>v?.name);
+      if(!saved.some(v=>v?.key)&&!rows.some(v=>v.name==='Sonstiges'))rows.push({name:'Sonstiges'});
+      return rows.map(v=>({...v,key:v.key||v.name,original:v.original||v.name,knowledge:v.knowledge!==false,practice:v.practice!==false}));
+    }
+    function recentDate(x,store,now){
+      if(isArchived(x)||isDraft(x,store))return 0;
+      const date=Date.parse(x.publishedAt||x.added||x.activeSince||'');
+      return date<=now&&now-date<14*86400000?date:0;
+    }
+    function literatureTopics(practice){
+      const configured=literatureCategories();
+      const categories=configured.filter(c=>practice?c.practice:c.knowledge);
       const aliases={'Notfallmedizin':/notfallmedizin|reanimation|sepsis|trauma|atemweg|airway|blutung|schmerz|pain|cardiac arrest|resuscitation|schlaganfall|stroke/i,'Anatomie & Physiologie':/anatomie|physiologie/i,'Pharmakologie':/pharmakologie|medikament|analgesie/i,'Diagnostik':/diagnostik|neurologie|schlaganfall|screening|ultraschall|ultrasound|stroke/i,'Ausbildung & Training':/ausbildung|training|simulation|crm|human factors|debriefing|briefing/i};
-      const directMatch=(r,c)=>r.x.rsLitCategory&&categories.includes(r.x.rsLitCategory)?r.x.rsLitCategory===c:tagsFor(r.x).some(t=>norm(t)===norm(c))||norm(r.x.category)===norm(c)||(c==='Leitlinien & Studien'&&litType(r)==='Guideline')||!!aliases[c]?.test?.([r.x.title,...tagsFor(r.x)].join(' '));
-      const topicMatches=(r,c)=>directMatch(r,c)||(c==='Sonstiges'&&!categories.some(k=>k!=='Sonstiges'&&directMatch(r,k)));
+      const directMatch=(r,c)=>{
+        if(configured.some(v=>v.key===r.x.rsLitCategory))return r.x.rsLitCategory===c.key;
+        const tags=[...tagsFor(r.x),r.x.category].map(norm);
+        return tags.includes(norm(c.name))||tags.includes(norm(c.original))||
+          (c.original==='Leitlinien & Studien'&&litType(r)==='Guideline')||
+          !!aliases[c.original]?.test?.([r.x.title,...tagsFor(r.x)].join(' '));
+      };
+      const topicMatches=(r,c)=>directMatch(r,c)||(c.original==='Sonstiges'&&!categories.some(k=>k!==c&&directMatch(r,k)));
       return {categories,topicMatches};
     }
     function literatureShelf(practice=false){
-      const all=litRows().filter(r=>!practice||trainingLiterature(r.x)).sort((a,b)=>String(b.x.year||'').localeCompare(String(a.x.year||'')));
+      const now=Date.now();
+      const all=litRows().filter(r=>!practice||trainingLiterature(r.x))
+        .map(r=>({...r,recent:recentDate(r.x,r.store,now)}))
+        .sort((a,b)=>b.recent-a.recent||String(b.x.year||'').localeCompare(String(a.x.year||'')));
       const root=$('#rs-lit');
       root.innerHTML=`<div class="rs-lit-bar"><h2>Literatur</h2><select aria-label="Literatur filtern"><option value="">Alle</option><option>Fachartikel</option><option>Guideline</option></select>
         <input type="search" aria-label="Literatur suchen" placeholder="Titel, Autor oder Thema …"></div>
-        ${isEditing()?`<div class="rs-lit-tools">${addButton('add-literature','Fachbeitrag')}${addButton('add-guideline','Guideline')}${addButton('edit-categories','Kategorien bearbeiten')}</div>`:''}
+        ${isEditing()?`<div class="rs-lit-tools">${addButton('add-literature','Fachbeitrag')}${addButton('add-guideline','Guideline')}${addButton('edit-categories','Hauptkategorien verwalten')}</div>`:''}
         <div class="rs-lit-list"></div><button type="button" class="ac-button ac-button-outline rs-more">Mehr anzeigen</button>`;
       const more=$('.rs-more',root),query=$('input',root),type=$('select',root);
-      const {categories,topicMatches}=literatureTopics(all);
+      const {categories,topicMatches}=literatureTopics(practice);
       const filters=document.createElement('div');filters.className='rs-lit-topics';
       $('.rs-lit-list',root).before(filters);
       let limit=6,selected='';
@@ -317,12 +337,12 @@
       if(position>=0)limit=Math.max(limit,position+1);
       const labels=['',...categories.filter(c=>all.some(row=>topicMatches(row,c)))];
       for(const value of labels){
-        const button=document.createElement('button');button.type='button';button.textContent=value||'Alle Themen';
+        const button=document.createElement('button');button.type='button';button.textContent=value.name||'Alle Themen';
         button.onclick=()=>{selected=value;limit=6;render();};filters.append(button);
       }
       function render(){
         [...filters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(labels[i]===selected)));
-        const rows=all.filter(r=>(!selected||topicMatches(r,selected))&&(!type.value||type.value===litType(r))&&norm([r.x.title,r.x.authors,r.x.journal,r.x.rsLitCategory,r.x.doi,...tagsFor(r.x)].join(' ')).includes(norm(query.value.trim())));
+        const rows=all.filter(r=>(!selected||topicMatches(r,selected))&&(!type.value||type.value===litType(r))&&norm([r.x.title,r.x.authors,r.x.journal,categories.find(c=>c.key===r.x.rsLitCategory)?.name,r.x.doi,...tagsFor(r.x)].join(' ')).includes(norm(query.value.trim())));
         literatureList($('.rs-lit-list',root),rows.slice(0,limit));
         more.hidden=rows.length<=limit;
       }
@@ -617,12 +637,13 @@
     }
     function literatureList(host,rows){
       const expanded=new Set([...host.querySelectorAll('details[open]')].map(d=>d.dataset.ref));
-      host.innerHTML=rows.map(({x,store})=>{
+      const cats=literatureCategories();
+      host.innerHTML=rows.map(({x,store,recent})=>{
         const state=isArchived(x)?'Archiviert':isDraft(x,store)?'Entwurf':'';
-        const meta=[state,litType({x,store}),x.year,categoryNames().includes(x.rsLitCategory)?x.rsLitCategory:''].filter(Boolean).join(' · ');
+        const meta=[state,litType({x,store}),x.year,cats.find(c=>c.key===x.rsLitCategory)?.name].filter(Boolean).join(' · ');
         return `<details data-ref="${esc(store+':'+x.id)}">
           <summary>
-            <span class="rs-lit-title">${esc(x.title)}<small>${esc(meta)}</small></span>${rdChevron}
+            <span class="rs-lit-title">${recent?'<span class="rs-lit-new">Neu</span>':''}${esc(x.title)}<small>${esc(meta)}</small></span>${rdChevron}
           </summary><div class="rs-lit-body"></div></details>`;
       }).join('')||empty('Keine passenden Beiträge gefunden.');
       [...host.children].forEach((item,i)=>{
@@ -781,10 +802,10 @@
         build:(v,old,_docs,refs)=>({...old,...cleanTextValues(v,['date','category','status']),...plainRichUnchanged(x,fields,v,['old','new','academyPractice','source','validity']),title:requireTitle(v),active:!!v.active,sourceUrl:validLink(v.sourceUrl,'Originalquelle'),imageUrl:validLink(v.imageUrl,'Bild-URL'),related:refs,deleted:false})});
     }
     function shelfFields(x){
-      const cats=categoryNames();
+      const cats=literatureCategories();
       const current=x?.rsLitCategory;
       return [
-        field('litCategory','Hauptkategorie',cats.includes(current)?current:'','select',{options:[{value:'',label:'Automatisch nach Thema'},...cats.map(c=>({value:c,label:c}))]}),
+        field('litCategory','Hauptkategorie',cats.some(c=>c.key===current)?current:'','select',{options:[{value:'',label:'Automatisch nach Thema'},...cats.map(c=>({value:c.key,label:c.name}))]}),
         field('rsTrainingLiterature','Auch auf der Ausbildungsstartseite anzeigen',x?trainingLiterature(x):screen==='practice','checkbox')
       ];
     }
@@ -803,8 +824,49 @@
     }
     async function categoryEditor(){
       if(!isEditing()||!await ost574Pin())return;
-      const cats=list(currentData.literatureCategories).map(x=>typeof x==='string'?x:x?.name).filter(Boolean);
-      ost576Modal('Literaturkategorien bearbeiten',[field('names','Kategorien (eine pro Zeile). Entfernte Kategorien werden automatisch nach Thema zugeordnet.',cats.join('\n'),'textarea',{required:true})],async v=>{const next=[...new Set(lines(v.names))];if(!next.length)throw Error('Mindestens eine Kategorie erforderlich.');await mutate('literatureCategories',null,latest=>{if(JSON.stringify(latest)!==JSON.stringify(currentData.literatureCategories))throw Error('Kategorien wurden inzwischen geändert. Bitte neu laden.');return next;});reload();return true;});
+      const rows=literatureCategories();
+      const modal=ost576Modal('Hauptkategorien verwalten',[],async()=>{
+        const next=rows.map(r=>({...r,name:r.name.trim(),original:r.original||r.name.trim()}));
+        if(!next.length||next.some(r=>!r.name))throw Error('Mindestens eine Kategorie anlegen und alle Namen ausfüllen.');
+        if(next.some(r=>!r.knowledge&&!r.practice))throw Error('Für jede Kategorie mindestens einen Bereich auswählen.');
+        if(new Set(['alle themen',...next.map(r=>norm(r.name))]).size!==next.length+1)throw Error('Jede Kategorie braucht einen eigenen Namen. „Alle Themen“ ist reserviert.');
+        await mutate('literatureCategories',null,latest=>{
+          if(JSON.stringify(latest)!==JSON.stringify(currentData.literatureCategories))throw Error('Kategorien wurden inzwischen geändert. Bitte neu laden.');
+          return next;
+        });
+        reload();return true;
+      });
+      const group=document.createElement('div');
+      group.className='rs-category-manager';
+      group.innerHTML=`<p>Lege fest, wo jede Kategorie als Filter erscheint. Umbenennen behält die Zuordnungen. Entfernen löscht keine Artikel. Änderungen gelten nach dem Speichern.</p>
+        <div class="rs-category-rows"></div><button type="button" class="btn">＋ Kategorie hinzufügen</button>`;
+      $('.ost576-form-actions',modal).before(group);
+      const host=$('.rs-category-rows',group);
+      function render(focus){
+        host.replaceChildren();
+        rows.forEach((row,i)=>{
+          const line=document.createElement('div');
+          line.className='rs-category-row';
+          line.innerHTML=`<input type="text" aria-label="Kategoriename ${i+1}" maxlength="80" placeholder="Kategoriename" required>
+            <div class="rs-category-order"><button type="button" aria-label="Nach oben">↑</button><button type="button" aria-label="Nach unten">↓</button><button type="button">Entfernen</button></div>
+            <div class="rs-category-scope"><label><input type="checkbox"> Wissen</label><label><input type="checkbox"> Ausbildung</label></div>`;
+          const [name,knowledge,practice]=$$('input',line);
+          name.value=row.name;name.oninput=()=>row.name=name.value;
+          knowledge.checked=row.knowledge;knowledge.onchange=()=>row.knowledge=knowledge.checked;
+          practice.checked=row.practice;practice.onchange=()=>row.practice=practice.checked;
+          const [up,down,remove]=$$('button',line);
+          const move=to=>{rows.splice(i,1);rows.splice(to,0,row);render(to);};
+          up.disabled=i===0;up.onclick=()=>move(i-1);
+          down.disabled=i===rows.length-1;down.onclick=()=>move(i+1);
+          remove.onclick=()=>{rows.splice(i,1);render(Math.min(i,rows.length-1));};
+          host.append(line);
+        });
+        host.children[focus]?.querySelector('input')?.focus();
+      }
+      group.lastElementChild.onclick=()=>{
+        rows.push({key:uid(),name:'',knowledge:true,practice:true});render(rows.length-1);
+      };
+      render(0);
     }
     async function practiceSkillEditor(action,id){
       if(!await ost574Pin())return;
