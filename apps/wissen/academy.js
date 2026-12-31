@@ -16,7 +16,8 @@
   const safeUrl = v=>{try {const u=new URL(String(v||''));return ['http:','https:'].includes(u.protocol)?u.href:'';} catch{return '';}};
   const qs = o=>new URLSearchParams(o).toString();
   const knowledgeUrl = (ch,store,id)=>'wissen.html?'+qs({kapitel:ch,...(store&&id?{quelle:store,id}:{})});
-  const literatureUrl = (tab='all',id='')=>'wissen.html?'+qs({tab:'literatur',typ:tab,...(id?{id}:{})});
+  const shelfUrl=(practice,typ,id)=>(practice?routes.practice:routes.home)+(id?'?'+qs({beitrag:id,typ}):'')+'#rs-lit';
+  const literatureUrl=(typ,id)=>shelfUrl(false,typ,id);
   const icons = {
     cardio:'<path d="M12 21 3.8 12.5C-2 6.4 6.2-1 12 5.2 17.8-1 26 6.4 20.2 12.5Z"/><path d="M5 11h4l1.5-3 3 6 1.5-3h4"/>',
     home:'<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
@@ -192,7 +193,7 @@
     function alignBackWithHeading(){
       const page=content();
       const back=$(':scope > .ac-back, :scope > .ac-library-nav > .ac-back',page);
-      const title=$(':scope > .ac-page-heading > h1, :scope > .ac-chapter-banner h2, :scope > .ac-article-head > h1, :scope > .ac-literature-detail > h1',page);
+      const title=$(':scope > .ac-page-heading > h1, :scope > .ac-chapter-banner h2, :scope > .ac-article-head > h1',page);
       if(!back||!title)return;
       const nav=back.closest('.ac-library-nav');
       const row=document.createElement('div');row.className='ac-title-row';
@@ -288,25 +289,32 @@
         ).join('')}</div>`:empty('Nichts geplant');
       }catch{root.textContent='Termine konnten nicht geladen werden.';}
     }
+    function trainingLiterature(x){
+      return x.rsTrainingLiterature??list(x.topics).some(t=>/ausbildung|simulation|debriefing|human factors|crm/i.test(t));
+    }
+    const categoryNames=()=>[...new Set([...list(currentData.literatureCategories).map(v=>typeof v==='string'?v:v?.name),'Sonstiges'].filter(Boolean))];
     function literatureTopics(all){
-      const categories=[...new Set([...list(currentData.literatureCategories).map(x=>typeof x==='string'?x:x?.name),...all.flatMap(r=>tagsFor(r.x).filter(t=>list(r.x.tags).includes(t)||typeof r.x.tags==='string')),'Sonstiges'].filter(Boolean))];
+      const categories=categoryNames();
       const aliases={'Notfallmedizin':/notfallmedizin|reanimation|sepsis|trauma|atemweg|airway|blutung|schmerz|pain|cardiac arrest|resuscitation|schlaganfall|stroke/i,'Anatomie & Physiologie':/anatomie|physiologie/i,'Pharmakologie':/pharmakologie|medikament|analgesie/i,'Diagnostik':/diagnostik|neurologie|schlaganfall|screening|ultraschall|ultrasound|stroke/i,'Ausbildung & Training':/ausbildung|training|simulation|crm|human factors|debriefing|briefing/i};
-      const directMatch=(r,c)=>tagsFor(r.x).some(t=>norm(t)===norm(c))||norm(r.x.category)===norm(c)||(c==='Leitlinien & Studien'&&litType(r)==='Guideline')||!!aliases[c]?.test?.([r.x.title,...tagsFor(r.x)].join(' '));
+      const directMatch=(r,c)=>r.x.rsLitCategory&&categories.includes(r.x.rsLitCategory)?r.x.rsLitCategory===c:tagsFor(r.x).some(t=>norm(t)===norm(c))||norm(r.x.category)===norm(c)||(c==='Leitlinien & Studien'&&litType(r)==='Guideline')||!!aliases[c]?.test?.([r.x.title,...tagsFor(r.x)].join(' '));
       const topicMatches=(r,c)=>directMatch(r,c)||(c==='Sonstiges'&&!categories.some(k=>k!=='Sonstiges'&&directMatch(r,k)));
       return {categories,topicMatches};
     }
-    function literatureShelf(){
-      const all=litRows().filter(r=>!isDraft(r.x,r.store)&&!isArchived(r.x)).sort((a,b)=>String(b.x.year||'').localeCompare(String(a.x.year||'')));
+    function literatureShelf(practice=false){
+      const all=litRows().filter(r=>!practice||trainingLiterature(r.x)).sort((a,b)=>String(b.x.year||'').localeCompare(String(a.x.year||'')));
       const root=$('#rs-lit');
       root.innerHTML=`<div class="rs-lit-bar"><h2>Literatur</h2><select aria-label="Literatur filtern"><option value="">Alle</option><option>Fachartikel</option><option>Guideline</option></select>
         <input type="search" aria-label="Literatur suchen" placeholder="Titel, Autor oder Thema …"></div>
-        <div class="rs-lit-list"></div><button type="button" class="ac-button ac-button-outline">Mehr anzeigen</button>
-        ${isEditing()?nav('Literatur verwalten','book',literatureUrl()):''}`;
-      const more=$('button',root),query=$('input',root),type=$('select',root);
+        ${isEditing()?`<div class="rs-lit-tools">${addButton('add-literature','Fachbeitrag')}${addButton('add-guideline','Guideline')}${addButton('edit-categories','Kategorien bearbeiten')}</div>`:''}
+        <div class="rs-lit-list"></div><button type="button" class="ac-button ac-button-outline rs-more">Mehr anzeigen</button>`;
+      const more=$('.rs-more',root),query=$('input',root),type=$('select',root);
       const {categories,topicMatches}=literatureTopics(all);
       const filters=document.createElement('div');filters.className='rs-lit-topics';
-      $('.rs-lit-bar',root).after(filters);
+      $('.rs-lit-list',root).before(filters);
       let limit=6,selected='';
+      const id=params.get('beitrag'),store=params.get('typ')==='guidelines'?'algorithms':'articles';
+      const position=id?all.findIndex(r=>String(r.x.id)===id&&r.store===store):-1;
+      if(position>=0)limit=Math.max(limit,position+1);
       const labels=['',...categories.filter(c=>all.some(row=>topicMatches(row,c)))];
       for(const value of labels){
         const button=document.createElement('button');button.type='button';button.textContent=value||'Alle Themen';
@@ -314,11 +322,19 @@
       }
       function render(){
         [...filters.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(labels[i]===selected)));
-        const rows=all.filter(r=>(!selected||topicMatches(r,selected))&&(!type.value||type.value===litType(r))&&norm([r.x.title,r.x.authors,r.x.journal,...tagsFor(r.x)].join(' ')).includes(norm(query.value.trim())));
+        const rows=all.filter(r=>(!selected||topicMatches(r,selected))&&(!type.value||type.value===litType(r))&&norm([r.x.title,r.x.authors,r.x.journal,r.x.rsLitCategory,r.x.doi,...tagsFor(r.x)].join(' ')).includes(norm(query.value.trim())));
         literatureList($('.rs-lit-list',root),rows.slice(0,limit));
         more.hidden=rows.length<=limit;
       }
       type.onchange=query.oninput=()=>{limit=6;render();};more.onclick=()=>{limit+=6;render();};render();
+      if(position>=0){
+        const item=$$('.rs-lit-list details',root)[position];
+        item.open=true;
+        requestAnimationFrame(()=>item.scrollIntoView({block:'start'}));
+      }else if(id||navigation.hash==='#rs-lit'){
+        if(id)filters.after(Object.assign(document.createElement('p'),{textContent:'Dieser Beitrag ist hier nicht verfügbar.'}));
+        requestAnimationFrame(()=>root.scrollIntoView({block:'start'}));
+      }
     }
     async function home(){
       shell('home');currentData=await load(['knowledgeModules','differential','algorithms','changes','articles','literatureCategories']);
@@ -341,43 +357,29 @@
       updateStatus();
     }
     async function practice(){
-      shell('practice');currentData=await load(['knowledgeModules','guide','skills','articles']);
+      shell('practice');
+      const requested=params.get('tab'),tab=['abend','dokumente','checklisten','simulation','fortschritt','rd','skills'].includes(requested)?requested:'home';
+      currentData=await load(['knowledgeModules','guide','skills',...(tab==='home'?['articles','literatureCategories','algorithms','differential','changes']:[])]);
       currentData={...currentData,skills:withStations(list(currentData.skills))};
-      const requested=params.get('tab'),tab=['abend','dokumente','checklisten','simulation','fortschritt','rd','skills','literatur'].includes(requested)?requested:'home';
       const practiceUrl=(name)=>routes.practice+(name==='home'?'':'?tab='+name);
       if(tab==='abend'&&window.WISSEN_PLATFORM_AUTH)return eveningPage();
-      const areas=[['checklisten','Übungschecklisten','clipboard'],['dokumente','Offizielle Dokumente','book'],['rd','RD Kenntnisse','book'],['skills','Skilltraining','graduation'],['fortschritt','Ausbildungsfortschritt','clock'],['literatur','Literatur','book']];
+      const areas=[['checklisten','Übungschecklisten','clipboard'],['dokumente','Offizielle Dokumente','book'],['rd','RD Kenntnisse','book'],['skills','Skilltraining','graduation'],['fortschritt','Ausbildungsfortschritt','clock']];
       if(window.WISSEN_PLATFORM_AUTH)areas.push(['abend','Übungsabende','clock']);
       const base=backLink(practiceUrl('home'))+heading('',areas.find(x=>x[0]===tab)?.[1]||(tab==='simulation'?'Bedienungsanleitung':'Ausbildung'),'');
-      const resources=list(currentData.articles).filter(x=>!isArchived(x)&&!isDraft(x,'articles')&&list(x.topics).some(t=>/ausbildung|simulation|debriefing|human factors|crm/i.test(t)));
-      const practiceArticle=id=>practiceUrl('literatur')+'&id='+encodeURIComponent(id);
       if(tab==='home'){
         const checks=list(currentData.knowledgeModules).filter(x=>['checklists','officialDocuments'].includes(x.module)&&!isArchived(x)&&!isDraft(x,'knowledgeModules'));
         const groups=list(currentData.skills);
-        const index=[...checks.map(x=>({title:x.title,kind:x.module==='officialDocuments'?'Offizielle Dokumente':'Übungscheckliste',href:practiceUrl(x.module==='officialDocuments'?'dokumente':'checklisten')+'#'+encodeURIComponent(x.id)})),{title:'Ausbildungsfortschritt',kind:'Kurse und Checkpoints',href:practiceUrl('fortschritt')},...groups.flatMap((g,i)=>list(g.skills).map((sk,j)=>g.rsStationChapter?{title:sk.name,kind:'Skilltraining · '+g.name,href:stationLink(g,sk)}:{title:sk.name,kind:'RD Kenntnisse · '+g.name,href:practiceUrl('rd')+'#skill-'+i+'-'+j})),...resources.map(x=>({title:x.title,kind:'Ausbildungsliteratur',href:practiceArticle(x.id)}))];
+        const index=[...checks.map(x=>({title:x.title,kind:x.module==='officialDocuments'?'Offizielle Dokumente':'Übungscheckliste',href:practiceUrl(x.module==='officialDocuments'?'dokumente':'checklisten')+'#'+encodeURIComponent(x.id)})),{title:'Ausbildungsfortschritt',kind:'Kurse und Checkpoints',href:practiceUrl('fortschritt')},...groups.flatMap((g,i)=>list(g.skills).map((sk,j)=>g.rsStationChapter?{title:sk.name,kind:'Skilltraining · '+g.name,href:stationLink(g,sk)}:{title:sk.name,kind:'RD Kenntnisse · '+g.name,href:practiceUrl('rd')+'#skill-'+i+'-'+j})),...litRows().filter(r=>trainingLiterature(r.x)).map(({x,store})=>({title:x.title,kind:'Literatur',href:shelfUrl(true,store==='articles'?'articles':'guidelines',x.id)}))];
         if(window.WISSEN_PLATFORM_AUTH)index.push({title:'Übungsabende',kind:'Termine',href:practiceUrl('abend')});
-        const order=['fortschritt','checklisten','dokumente','skills','rd','abend','literatur'];
+        const order=['fortschritt','checklisten','dokumente','skills','rd','abend'];
         content().innerHTML=`<div class="rs-directory"><h1>Ausbildung</h1>
           ${search('Ausbildung durchsuchen …','ac-practice-search')}<div id="ac-practice-results" class="ac-results" hidden></div>
           <div class="rs-topic-grid rs-equal">${areas.sort(([a],[b])=>order.indexOf(a)-order.indexOf(b)).map(([id,label,ico])=>
-            `<a href="${practiceUrl(id)}"><span>${icon(ico)}</span><strong>${label}</strong></a>`).join('')}</div></div>`;
+            `<a href="${practiceUrl(id)}"><span>${icon(ico)}</span><strong>${label}</strong></a>`).join('')}</div><section id="rs-lit"></section></div>`;
+        literatureShelf(true);
         $('#ac-practice-search').oninput=e=>{const q=norm(e.target.value.trim()),out=$('#ac-practice-results');out.hidden=q.length<2;out.innerHTML=out.hidden?'':index.filter(x=>norm(x.title+' '+x.kind).includes(q)).slice(0,20).map(x=>`<a class="ac-result" href="${esc(x.href)}"><span><small>${esc(x.kind)}</small><strong>${esc(x.title)}</strong></span>${icon('arrow')}</a>`).join('')|| (out.hidden?'':empty('Keine passenden Inhalte gefunden.'));};
       }else if(tab==='fortschritt'){
         await progressPage(base);
-      }else if(tab==='literatur'){
-        if(params.has('id')){
-          currentData=await load(['knowledgeModules','differential','algorithms','articles','literatureCategories','changes']);
-          renderLiterature(practiceUrl('literatur'));
-        }else{
-          content().innerHTML=base+`<div class="ac-toolbar">${search('Ausbildungsliteratur suchen …')}${addButton('add-literature','Fachbeitrag')}</div><div class="rs-lit-list" id="ac-practice-literature"></div>`;
-          const render=()=>{
-            const q=norm($('#ac-search').value.trim());
-            const rows=resources.filter(x=>norm([x.title,x.authors,...list(x.topics)].join(' ')).includes(q));
-            literatureList($('#ac-practice-literature'),rows.map(x=>({x,store:'articles'})),true);
-          };
-          $('#ac-search').oninput=render;render();
-
-        }
       }else if(tab==='skills'||tab==='rd'){
         const groups=list(currentData.skills);
         if(tab==='skills'&&params.has('station'))return stationView(groups);
@@ -582,15 +584,14 @@
       const image=/^assets\/[a-zA-Z0-9._/-]+$/.test(String(x.image||''))?x.image:safeUrl(x.image||x.imageUrl);
       return `${backLink(topics.some(t=>t[0]===params.get('bereich'))?topicUrl(params.get('bereich')):chapters.slice(6).some(c=>c[0]===ch)?knowledgeUrl(ch):routes.home)}<article class="ac-article-head"><div class="ac-meta">${esc(ch==='X'?'ÜBERGREIFEND':ch+' · '+chapterName(ch).toUpperCase())} · ${esc(r.kind)}${x.academyMinutes?' · '+esc(x.academyMinutes)+' MIN.':''}</div><h1>${esc(learningTitle(r))}</h1>${editButton('edit-learning',r.store+':'+x.id)}</article>${isArchived(x)?'<div class="ac-draft-note"><strong>Archivierter Eintrag – nicht öffentlich sichtbar.</strong><p>In der Redaktion kann der Status wieder geändert werden.</p></div>':r.draft?'<div class="ac-draft-note"><strong>Redaktioneller Entwurf – nicht fachlich freigegeben.</strong><p>Nur in der freigegebenen Bearbeitungsansicht sichtbar. Inhalte und Quellen vor Veröffentlichung prüfen.</p></div>':''}<section class="ac-panel ac-article-section ac-rich">${image?`<figure><img src="${esc(image)}" alt="${esc(x.imageCaption||x.title)}" loading="lazy">${x.imageCaption?`<figcaption>${esc(x.imageCaption)}</figcaption>`:''}</figure>`:''}${body?renderModuleText(body):empty('Zu diesem Eintrag ist noch kein Artikeltext hinterlegt.')}${r.store==='algorithms'&&list(x.steps).length?`<ol>${list(x.steps).map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}</section>${extras}${x.academyPractice?`<section class="ac-panel ac-article-section ac-practice-block"><div class="ac-section-label">${icon('clipboard')} PRAXISBEZUG</div><h2>Vom Wissen zur Anwendung</h2><div class="ac-rich">${renderModuleText(x.academyPractice)}</div></section>`:''}${x.academyQuestion?`<section class="ac-panel ac-article-section"><div class="ac-section-label">${icon('brain')} WISSENSCHECK</div><h2>${esc(x.academyQuestion)}</h2><details class="ac-answer"><summary>Antwort anzeigen</summary><div class="ac-rich">${renderModuleText(x.academyAnswer||'Noch keine Musterantwort hinterlegt.')}</div></details></section>`:''}${renderRelated(r)}${sourceContent||refs.length||docs(x).length?`<section class="ac-panel ac-article-section"><h2>Quellen & weiterführende Informationen</h2><div class="ac-rich">${sourceContent?renderModuleText(sourceContent):''}</div>${docLinks([...refs,...docs(x)])}${x.lastReviewed?`<p class="ac-muted">Letzte fachliche Prüfung: ${esc(fmtDate(x.lastReviewed))}</p>`:''}</section>`:''}`;
     }
-    const groups=['Grundlagen','Praxis','Geräte','Notfälle','Literatur'];
+    const groups=['Grundlagen','Praxis','Geräte','Notfälle'];
     const groupOf=r=>groups.includes(r.x.academyGroup)?r.x.academyGroup:r.kind==='Gerätekunde'?'Geräte':r.store==='differential'&&r.kind!=='Grundlagen'?'Notfälle':r.kind==='Merkhilfe'||/heimlich|beatmungsbeutel|management|ganzkörperuntersuchung/i.test(r.x.title||'')?'Praxis':'Grundlagen';
     const litRows=()=>[...list(currentData.articles).map(x=>({x,store:'articles'})),...list(currentData.algorithms).filter(guideline).map(x=>({x,store:'algorithms'}))].filter(r=>r.x.deleted!==true&&(isEditing()||(!isArchived(r.x)&&!isDraft(r.x,r.store))));
     const refMatch=(ref,r)=>ref.type===r.store&&String(ref.id)===String(r.x.id);
     const litChapters=r=>{const explicit=list(r.x.academyChapters);if(explicit.length)return explicit;const linked=knowledgeRecords(currentData).filter(k=>list(k.x.related).some(ref=>refMatch(ref,r))||list(r.x.related).some(ref=>refMatch(ref,k))).map(k=>k.chapter);return linked.length?[...new Set(linked)]:[moduleChapter(r.x)];};
-    const litCard=r=>`<article class="ac-record"><a class="ac-record-link" href="${literatureUrl(r.store==='articles'?'articles':'guidelines',r.x.id)}"><span class="ac-record-icon">${icon('book')}</span><span class="ac-record-copy">${isArchived(r.x)||isDraft(r.x,r.store)?`<span class="ac-record-status">${isArchived(r.x)?'Archiviert':'Entwurf'}</span>`:''}<strong>${esc(r.x.title)}</strong><small>${esc(plain(r.x.why||r.x.explanation||r.x.authors||'').slice(0,150))}</small></span>${icon('arrow')}</a>${editButton(r.store==='articles'?'edit-literature':'edit-guideline',r.x.id)}</article>`;
     async function knowledge(){
       shell('wissen');currentData=await load(['knowledgeModules','differential','algorithms','articles','literatureCategories','changes']);
-      if(params.get('tab')==='literatur'){renderLiterature();updateStatus();return;}
+
       const records=knowledgeRecords(currentData), valid=chapters.some(c=>c[0]===params.get('kapitel'))?params.get('kapitel'):'A';
       const selected=records.find(r=>String(r.x.id)===params.get('id')&&r.store===params.get('quelle'));
       if(params.has('id')){
@@ -601,9 +602,9 @@
       if(!params.has('kapitel')||chapters.slice(0,5).some(c=>c[0]===valid)){
         location.replace(routes.home);return;
       }
-      content().innerHTML=learnNav()+`<div class="ac-chapter-banner ac-chapter-${valid}"><div><span class="ac-kicker">Nachschlagen</span><h2>${['A','B','C','D','E'].includes(valid)?valid+' – '+esc(chapters.find(c=>c[0]===valid)[1]):esc(chapterName(valid))}</h2></div></div><div class="ac-toolbar">${search('Lernkapitel durchsuchen …')}${addButton('add-learning','Lernartikel')}${addButton('add-literature','Fachbeitrag')}${addButton('add-guideline','Guideline')}</div><div class="ac-learning-filters">${['Alle',...groups,...(isEditing()?['Entwürfe']:[])].map((g,i)=>`<button type="button" data-ac-kind="${i?g:'all'}" class="ac-chip ${i?'':'is-active'}">${g}</button>`).join('')}</div><div id="ac-learning-list"></div>`;
+      content().innerHTML=learnNav()+`<div class="ac-chapter-banner ac-chapter-${valid}"><div><span class="ac-kicker">Nachschlagen</span><h2>${['A','B','C','D','E'].includes(valid)?valid+' – '+esc(chapters.find(c=>c[0]===valid)[1]):esc(chapterName(valid))}</h2></div></div><div class="ac-toolbar">${search('Lernkapitel durchsuchen …')}${addButton('add-learning','Lernartikel')}</div><div class="ac-learning-filters">${['Alle',...groups,...(isEditing()?['Entwürfe']:[])].map((g,i)=>`<button type="button" data-ac-kind="${i?g:'all'}" class="ac-chip ${i?'':'is-active'}">${g}</button>`).join('')}</div><div id="ac-learning-list"></div>`;
       let filter='all';
-      const render=()=>{const q=norm($('#ac-search').value.trim());const matching=records.filter(r=>r.chapter===valid&&visibleKnowledge(r)&&(!q||norm(learningTitle(r)+' '+summaryFor(r)).includes(q))).sort(sortLearning);const literature=litRows().filter(r=>litChapters(r).includes(valid)&&(!q||norm(r.x.title+' '+r.x.why+' '+r.x.explanation).includes(q)));const sections=groups.map(g=>{if(filter!=='all'&&filter!==g&&filter!=='Entwürfe')return '';const rows=g==='Literatur'?literature.filter(r=>filter!=='Entwürfe'||isDraft(r.x,r.store)).map(litCard):matching.filter(r=>groupOf(r)===g&&(filter!=='Entwürfe'||r.draft)).map(recordCard);return rows.length?section(g)+`<div class="ac-group-list">${rows.join('')}</div>`:'';});$('#ac-learning-list').innerHTML=sections.join('')||empty('Keine passenden freigegebenen Inhalte gefunden.');};
+      const render=()=>{const q=norm($('#ac-search').value.trim());const matching=records.filter(r=>r.chapter===valid&&visibleKnowledge(r)&&(!q||norm(learningTitle(r)+' '+summaryFor(r)).includes(q))).sort(sortLearning);const sections=groups.map(g=>{if(filter!=='all'&&filter!==g&&filter!=='Entwürfe')return '';const rows=matching.filter(r=>groupOf(r)===g&&(filter!=='Entwürfe'||r.draft)).map(recordCard);return rows.length?section(g)+`<div class="ac-group-list">${rows.join('')}</div>`:'';});$('#ac-learning-list').innerHTML=sections.join('')||empty('Keine passenden freigegebenen Inhalte gefunden.');};
       $('#ac-search').oninput=render;
       $$('[data-ac-kind]').forEach(b=>b.onclick=()=>{filter=b.dataset.acKind;$$('[data-ac-kind]').forEach(x=>x.classList.toggle('is-active',x===b));render();});
       render();updateStatus();
@@ -612,16 +613,16 @@
     const articleUrl=x=>safeUrl(x.freeUrl)||safeUrl(x.publisherUrl)||(x.doi?safeUrl('https://doi.org/'+String(x.doi).replace(/^https?:\/\/doi\.org\//,'')):'');
     const litType=r=>r.store==='algorithms'||articleGuideline(r.x)?'Guideline':'Fachartikel';
     function literatureInfo(x,store){
-      return `<p class="ac-muted">${esc([x.authors,x.journal,x.year].filter(Boolean).join(' · '))}</p>${editButton(store==='articles'?'edit-literature':'edit-guideline',x.id)}<div class="ac-tags">${tagsFor(x).map(tag).join('')}</div>${x.why||x.explanation?`<div class="ac-rich">${renderModuleText(x.why||x.explanation)}</div>`:''}${x.stand?`<p><strong>Stand:</strong> ${esc(x.stand)}</p>`:''}${x.source?`<div class="ac-rich"><strong>Quelle:</strong> ${renderModuleText(x.source)}</div>`:''}${x.doi?`<p class="ac-muted">DOI: ${esc(x.doi)}</p>`:''}${store==='articles'&&articleUrl(x)?`<a class="ac-button ac-button-primary" href="${esc(articleUrl(x))}" target="_blank" rel="noopener noreferrer">Originalartikel öffnen ${icon('external')}</a>`:''}${store==='algorithms'&&safeUrl(x.sourceUrl)?`<a class="ac-button ac-button-primary" href="${esc(safeUrl(x.sourceUrl))}" target="_blank" rel="noopener noreferrer">Originalquelle öffnen ${icon('external')}</a>`:''}${docLinks(docs(x))}${list(x.steps).length?`<ol>${list(x.steps).map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}${['background','checklists'].flatMap(k=>list(x.materials?.[k])).filter(validDoc).length?docLinks(['background','checklists'].flatMap(k=>list(x.materials?.[k]))):''}`;
+      return `<p class="ac-muted">${esc([x.authors,x.journal,x.year].filter(Boolean).join(' · '))}</p>${editButton(store==='articles'?'edit-literature':'edit-guideline',x.id)}<div class="ac-tags">${tagsFor(x).map(tag).join('')}</div>${x.why||x.explanation?`<div class="ac-rich">${renderModuleText(x.why||x.explanation)}</div>`:''}${x.stand?`<p><strong>Stand:</strong> ${esc(x.stand)}</p>`:''}${x.source?`<div class="ac-rich"><strong>Quelle:</strong> ${renderModuleText(x.source)}</div>`:''}${x.doi?`<p class="ac-muted">DOI: ${esc(x.doi)}</p>`:''}${store==='articles'&&articleUrl(x)?`<a class="ac-button ac-button-primary" href="${esc(articleUrl(x))}" target="_blank" rel="noopener noreferrer">Originalartikel öffnen ${icon('external')}</a>`:''}${store==='algorithms'&&safeUrl(x.sourceUrl)?`<a class="ac-button ac-button-primary" href="${esc(safeUrl(x.sourceUrl))}" target="_blank" rel="noopener noreferrer">Originalquelle öffnen ${icon('external')}</a>`:''}${docLinks(docs(x))}${['background','checklists'].flatMap(k=>list(x.materials?.[k])).filter(validDoc).length?docLinks(['background','checklists'].flatMap(k=>list(x.materials?.[k]))):''}`;
     }
-    function literatureList(host,rows,practice=false){
+    function literatureList(host,rows){
       const expanded=new Set([...host.querySelectorAll('details[open]')].map(d=>d.dataset.ref));
       host.innerHTML=rows.map(({x,store})=>{
         const state=isArchived(x)?'Archiviert':isDraft(x,store)?'Entwurf':'';
-        const meta=[state,litType({x,store}),x.year].filter(Boolean).join(' · ');
+        const meta=[state,litType({x,store}),x.year,categoryNames().includes(x.rsLitCategory)?x.rsLitCategory:''].filter(Boolean).join(' · ');
         return `<details data-ref="${esc(store+':'+x.id)}">
-          <summary>${practice?`<span class="ac-mini-icon">${icon('book')}</span>`:''}
-            <span class="rs-lit-title">${esc(x.title)}${practice?'':`<small>${esc(meta)}</small>`}</span>${rdChevron}
+          <summary>
+            <span class="rs-lit-title">${esc(x.title)}<small>${esc(meta)}</small></span>${rdChevron}
           </summary><div class="rs-lit-body"></div></details>`;
       }).join('')||empty('Keine passenden Beiträge gefunden.');
       [...host.children].forEach((item,i)=>{
@@ -629,38 +630,10 @@
         const {x,store}=rows[i];
         item.ontoggle=()=>{
           if(!item.open||item.lastElementChild.childElementCount)return;
-          const url=practice?routes.practice+'?tab=literatur&id='+encodeURIComponent(x.id):
-            literatureUrl(store==='articles'?'articles':'guidelines',x.id);
-          item.lastElementChild.innerHTML=literatureInfo(x,store)+
-            `<a class="rs-lit-detail-link" href="${esc(url)}">Zur Detailseite</a>`;
+          item.lastElementChild.innerHTML=literatureInfo(x,store);
         };
         item.open=expanded.has(item.dataset.ref);
       });
-    }
-    function renderLiterature(returnTo=literatureUrl()){
-      const mode=params.get('typ')||'all',id=params.get('id');
-      const all=litRows();
-      const selected=id?(all.find(r=>String(r.x.id)===id&&r.store===(mode==='guidelines'?'algorithms':'articles'))||all.find(r=>String(r.x.id)===id)):null;
-      const base=backLink(returnTo===literatureUrl()?'index.html':returnTo)+heading('','Literatursammlung','');
-      if(id){if(!selected){content().innerHTML=base+empty('Dieser Literatureintrag ist nicht verfügbar.');return;}const {x,store}=selected;
-        const linked=knowledgeRecords(currentData).filter(r=>visibleKnowledge(r)&&(list(r.x.related).some(ref=>ref.type===store&&String(ref.id)===String(x.id))||list(x.related).some(ref=>refMatch(ref,r))));
-        content().innerHTML=`${backLink(returnTo)}<article class="ac-panel ac-literature-detail">${isArchived(x)||isDraft(x,store)?`<span class="ac-record-status">${isArchived(x)?'Archiviert':'Entwurf'}</span>`:''}<h1>${esc(x.title)}</h1>${literatureInfo(x,store)}</article>${linked.length?section('Dazu passende Lernkapitel')+`<div class="ac-stack">${linked.map(recordCard).join('')}</div>`:''}`;return;}
-
-      const {categories,topicMatches}=literatureTopics(all);
-      const types=['Alle','Fachartikel','Guideline'];
-      let type='Alle',cat='';
-      const topicIcons={'Alle Themen':'library','Notfallmedizin':'pulse','Anatomie & Physiologie':'anatomy','Pharmakologie':'pill','Diagnostik':'search','Ausbildung & Training':'graduation','Leitlinien & Studien':'files','Sonstiges':'folder'};
-      const tile=(attr,value,label,count,ico)=>`<button type="button" class="ac-lit-tile" ${attr}="${esc(value)}" aria-pressed="false"><span class="ac-filter-symbol">${icon(ico||topicIcons[label]||'folder')}</span><strong>${esc(label)}</strong><span class="ac-filter-count">${count}</span></button>`;
-      content().innerHTML=base+`<div class="ac-toolbar">${search('Literatur, Guidelines, Autor oder Thema suchen …')}${addButton('add-literature','Fachbeitrag')}${addButton('add-guideline','Guideline')}${addButton('edit-categories','Kategorien bearbeiten')}</div><section class="ac-lit-filters ac-lit-v74"><h2>Themenbereiche</h2><div class="ac-lit-grid ac-topic-grid">${tile('data-lit-cat','','Alle Themen',all.length)}${categories.map(c=>tile('data-lit-cat',c,c,all.filter(r=>topicMatches(r,c)).length)).join('')}</div><div class="ac-lit-typebar" role="group" aria-label="Publikationstyp">${types.map(t=>tile('data-lit-type',t,t,all.filter(r=>t==='Alle'||litType(r)===t).length,t==='Guideline'?'clipboard':t==='Alle'?'library':'file')).join('')}</div><div class="ac-lit-controls"><button class="ac-button" type="button" id="ac-lit-reset">Filter zurücksetzen</button><label>Sortierung <select id="ac-lit-sort"><option value="date">Neueste zuerst</option><option value="title">Titel A–Z</option></select></label></div></section><div id="ac-literature-list" aria-live="polite"></div>`;
-      const render=()=>{const q=norm($('#ac-search').value.trim()), matches=all.filter(r=>(type==='Alle'||litType(r)===type)&&(!cat||topicMatches(r,cat))&&(!q||norm([r.x.title,r.x.authors,r.x.journal,r.x.why,r.x.explanation,r.x.source,r.x.type,r.x.category,...tagsFor(r.x)].join(' ')).includes(q)));const date=r=>String(r.x.publishedAt||r.x.added||r.x.activeSince||r.x.year||'');matches.sort((a,b)=>$('#ac-lit-sort').value==='title'?a.x.title.localeCompare(b.x.title,'de'):date(b).localeCompare(date(a))||a.x.title.localeCompare(b.x.title,'de'));
-        for(const [attr,value] of [['data-lit-type',type],['data-lit-cat',cat]])$$('['+attr+']').forEach(b=>b.setAttribute('aria-pressed',String(b.getAttribute(attr)===value)));
-        $$('[data-lit-type]').forEach(b=>{const t=b.dataset.litType;b.querySelector('.ac-filter-count').textContent=all.filter(r=>(!cat||topicMatches(r,cat))&&(t==='Alle'||litType(r)===t)).length;});
-        const result=$('#ac-literature-list');
-        result.innerHTML=section(matches.length+' Beiträge')+'<div class="rs-lit-list"></div>';
-        literatureList($('.rs-lit-list',result),matches);
-      };
-      for(const [attr,set] of [['data-lit-type',v=>type=v],['data-lit-cat',v=>{cat=v;type='Alle';}]])$$('['+attr+']').forEach(b=>b.onclick=()=>{set(b.getAttribute(attr));render();});
-      $('#ac-search').oninput=render;$('#ac-lit-sort').onchange=render;$('#ac-lit-reset').onclick=()=>{type='Alle';cat='';$('#ac-search').value='';render();};render();
     }
     async function changes(){
       shell('changes');currentData=await load(['changes','knowledgeModules','differential','articles','algorithms']);
@@ -751,7 +724,7 @@
       if(references)getRefs=attachReferences(dialog,base?.related||[],referenceChoices(referenceExclude));
       const form=$('form',dialog);dialog.classList.add('ac-editor-dialog');
       const advanced=document.createElement('details');advanced.className='ac-editor-advanced';advanced.innerHTML='<summary>Weitere Angaben · Quellen, Freigabe und Zusatzinhalte</summary>';
-      const mainKeys=new Set(['title','academyChapter','academyGroup','body','articleHtml','explanation','why','old','new','steps','status','summary','academySummary','date','type','sourceUrl','freeUrl','publisherUrl']);
+      const mainKeys=new Set(['title','litCategory','rsTrainingLiterature','academyChapter','academyGroup','body','articleHtml','explanation','why','old','new','steps','status','summary','academySummary','date','type','sourceUrl','freeUrl','publisherUrl']);
       $$('.ost583-modal-field',form).forEach(el=>{const input=el.querySelector('[name],[data-ost583-rich]');const key=input?.name||input?.dataset.ost583Rich;if(key&&!mainKeys.has(key)&&!key.startsWith('chapter_')&&!input.required)advanced.append(el);});
       if(advanced.children.length>1)form.insertBefore(advanced,$('.ost576-form-actions',form));
       $$('.ac-form-fieldset',form).forEach(el=>{const d=document.createElement('details');d.className='ac-editor-advanced';const label=el.querySelector('legend')?.textContent||'Anhänge';d.innerHTML='<summary>'+esc(label)+'</summary>';el.before(d);d.append(el);});
@@ -765,7 +738,7 @@
       const draftBodyKey=name==='differential'?'articleHtml':name==='algorithms'?'explanation':'body';
       const actualBody=x?(x[draftBodyKey]||(name==='differential'?x.theory||x.info:'')||''):'';
       const summaryKey=name==='knowledgeModules'?'summary':'academySummary';
-      const fields=[field('title','Titel',x?.title||'','text',{required:true}),field('academyChapter','Lernkapitel',chapters.some(c=>c[0]===ch)?ch:'A','select',{options:chapterOptions()}),field('academyGroup','Inhaltstyp',x?.academyGroup||(record?groupOf(record):'Grundlagen'),'select',{options:groups.filter(g=>g!=='Literatur').map(g=>({value:g,label:g}))}),field('academyMinutes','Lernzeit in Minuten',x?.academyMinutes||5,'number'),field(summaryKey,'Kurzbeschreibung',x?.[summaryKey]||'','textarea'),rich(draftBodyKey,'Lernartikel / medizinischer Hintergrund',actualBody)];
+      const fields=[field('title','Titel',x?.title||'','text',{required:true}),field('academyChapter','Lernkapitel',chapters.some(c=>c[0]===ch)?ch:'A','select',{options:chapterOptions()}),field('academyGroup','Inhaltstyp',x?.academyGroup||(record?groupOf(record):'Grundlagen'),'select',{options:groups.map(g=>({value:g,label:g}))}),field('academyMinutes','Lernzeit in Minuten',x?.academyMinutes||5,'number'),field(summaryKey,'Kurzbeschreibung',x?.[summaryKey]||'','textarea'),rich(draftBodyKey,'Lernartikel / medizinischer Hintergrund',actualBody)];
       fields.push(field('rsTopic','Bereich in Wissen',x?.rsTopic||params.get('bereich')||'','select',{options:[{value:'',label:'Automatisch'},...topics.map(([value,label])=>({value,label}))]}));
       if(name==='algorithms')fields.push(field('steps','Schema / Merkpunkte (eine Zeile pro Punkt)',list(x?.steps).join('\n'),'textarea'));
       if(name==='differential'){
@@ -807,23 +780,31 @@
       await editor({name:'changes',base:x,title:x?'Lehrmeinungsänderung bearbeiten':'Lehrmeinungsänderung hinzufügen',fields,references:true,
         build:(v,old,_docs,refs)=>({...old,...cleanTextValues(v,['date','category','status']),...plainRichUnchanged(x,fields,v,['old','new','academyPractice','source','validity']),title:requireTitle(v),active:!!v.active,sourceUrl:validLink(v.sourceUrl,'Originalquelle'),imageUrl:validLink(v.imageUrl,'Bild-URL'),related:refs,deleted:false})});
     }
+    function shelfFields(x){
+      const cats=categoryNames();
+      const current=x?.rsLitCategory;
+      return [
+        field('litCategory','Hauptkategorie',cats.includes(current)?current:'','select',{options:[{value:'',label:'Automatisch nach Thema'},...cats.map(c=>({value:c,label:c}))]}),
+        field('rsTrainingLiterature','Auch auf der Ausbildungsstartseite anzeigen',x?trainingLiterature(x):screen==='practice','checkbox')
+      ];
+    }
+    const shelfValues=v=>({rsLitCategory:v.litCategory||'',rsTrainingLiterature:!!v.rsTrainingLiterature});
     async function literatureEditor(x){
-      const cats=[...new Set([...list(currentData.literatureCategories).map(v=>typeof v==='string'?v:v?.name),...list(currentData.articles).flatMap(y=>typeof y.tags==='string'?y.tags.split(',').map(t=>t.trim()):list(y.tags)),'Sonstiges'].filter(Boolean))];
-      const fields=[field('title','Titel',x?.title||'','text',{required:true}),field('authors','Autor:innen',x?.authors||''),field('journal','Zeitschrift / Herausgeber',x?.journal||''),field('year','Jahr',x?.year||''),field('type','Publikationstyp (z. B. Studie, Leitlinie, Review)',x?.type||'Fachartikel'),field('litCategory','Hauptkategorie',cats.find(c=>tagsFor(x||{}).some(t=>norm(t)===norm(c)))||'Sonstiges','select',{options:cats.map(c=>({value:c,label:c}))}),field('topics','Themen / Stichwörter (eine Zeile pro Thema)',list(x?.topics).join('\n'),'textarea'),field('read','Lesezeit',x?.read||''),field('doi','DOI',x?.doi||''),field('freeUrl','Link zum Volltext',x?.freeUrl||'','url'),field('publisherUrl','Verlagslink / Originalquelle',x?.publisherUrl||'','url'),rich('why','Kurzbeschreibung / Lesetipp / Praxisrelevanz',x?.why||''),field('featured','Als Lesetipp auf der Startseite anzeigen',!!x?.featured,'checkbox'),statusField(x,'articles')];
+      const fields=[field('title','Titel',x?.title||'','text',{required:true}),field('authors','Autor:innen',x?.authors||''),field('journal','Zeitschrift / Herausgeber',x?.journal||''),field('year','Jahr',x?.year||''),field('type','Publikationstyp (z. B. Studie, Leitlinie, Review)',x?.type||'Fachartikel'),...shelfFields(x),field('topics','Themen / Stichwörter (eine Zeile pro Thema)',list(x?.topics).join('\n'),'textarea'),field('read','Lesezeit',x?.read||''),field('doi','DOI',x?.doi||''),field('freeUrl','Link zum Volltext',x?.freeUrl||'','url'),field('publisherUrl','Verlagslink / Originalquelle',x?.publisherUrl||'','url'),rich('why','Kurzbeschreibung / Lesetipp / Praxisrelevanz',x?.why||''),statusField(x,'articles')];
       fields.splice(1,0,...chapters.map(([c,en,de])=>field('chapter_'+c,(['A','B','C','D','E'].includes(c)?c+' – ':'')+de,list(x?.academyChapters).length?list(x.academyChapters).includes(c):(params.get('kapitel')===c||!!x&&litChapters({x,store:'articles'}).includes(c)),'checkbox')));
       await editor({name:'articles',base:x,title:x?'Literatur bearbeiten':'Literatur hinzufügen',fields,documents:true,references:true,referenceExclude:x?{x,store:'articles'}:null,
-        build:(v,old,links,refs)=>({...old,related:refs,academyChapters:chapters.filter(c=>v['chapter_'+c[0]]).map(c=>c[0]),...cleanTextValues(v,['authors','journal','year','type','read','doi','status']),...plainRichUnchanged(x,fields,v,['why']),title:requireTitle(v),topics:lines(v.topics),tags:[...new Set([v.litCategory,...list(old.tags).filter(t=>!cats.some(c=>norm(c)===norm(t)))].filter(Boolean))],freeUrl:validLink(v.freeUrl,'Volltext'),publisherUrl:validLink(v.publisherUrl,'Originalquelle'),featured:!!v.featured,links,deleted:false})});
+        build:(v,old,links,refs)=>({...old,related:refs,academyChapters:chapters.filter(c=>v['chapter_'+c[0]]).map(c=>c[0]),...cleanTextValues(v,['authors','journal','year','type','read','doi','status']),...plainRichUnchanged(x,fields,v,['why']),title:requireTitle(v),topics:lines(v.topics),...shelfValues(v),freeUrl:validLink(v.freeUrl,'Volltext'),publisherUrl:validLink(v.publisherUrl,'Originalquelle'),links,deleted:false})});
     }
     async function guidelineEditor(x){
-      const fields=[field('title','Titel',x?.title||'','text',{required:true}),field('category','Kategorie',x?.category||'Leitlinie'),field('stand','Stand / Version',x?.stand||''),rich('source','Herausgeber / Quelle',x?.source||''),field('sourceUrl','Originalquelle – URL',x?.sourceUrl||'','url'),rich('explanation','Kurzbeschreibung / Praxisrelevanz',x?.explanation||''),field('steps','Zusätzliche Hinweise (eine Zeile pro Punkt)',list(x?.steps).join('\n'),'textarea'),field('reviewOwner','Prüfverantwortliche Person',x?.reviewOwner||''),field('lastReviewed','Letzte fachliche Prüfung',x?.lastReviewed||'','date'),field('reviewDue','Nächste fachliche Prüfung',x?.reviewDue||'','date'),statusField(x,'algorithms')];
+      const fields=[field('title','Titel',x?.title||'','text',{required:true}),...shelfFields(x),field('category','Leitlinienart',x?.category||'Leitlinie'),field('stand','Stand / Version',x?.stand||''),rich('source','Herausgeber / Quelle',x?.source||''),field('sourceUrl','Originalquelle – URL',x?.sourceUrl||'','url'),rich('explanation','Kurzbeschreibung / Praxisrelevanz',x?.explanation||''),field('steps','Zusätzliche Hinweise (eine Zeile pro Punkt)',list(x?.steps).join('\n'),'textarea'),field('reviewOwner','Prüfverantwortliche Person',x?.reviewOwner||''),field('lastReviewed','Letzte fachliche Prüfung',x?.lastReviewed||'','date'),field('reviewDue','Nächste fachliche Prüfung',x?.reviewDue||'','date'),statusField(x,'algorithms')];
       fields.splice(1,0,...chapters.map(([c,en,de])=>field('chapter_'+c,(['A','B','C','D','E'].includes(c)?c+' – ':'')+de,list(x?.academyChapters).length?list(x.academyChapters).includes(c):(params.get('kapitel')===c||!!x&&litChapters({x,store:'algorithms'}).includes(c)),'checkbox')));
       await editor({name:'algorithms',base:x,title:x?'Guideline bearbeiten':'Guideline hinzufügen',fields,documents:true,references:true,referenceExclude:x?{x,store:'algorithms'}:null,
-        build:(v,old,links,refs)=>{if(String(v.category).startsWith('Schema'))throw Error('Für ein Lernschema bitte den Bereich Wissen verwenden.');return {...old,related:refs,academyChapters:chapters.filter(c=>v['chapter_'+c[0]]).map(c=>c[0]),...cleanTextValues(v,['category','stand','reviewOwner','lastReviewed','reviewDue','status']),...plainRichUnchanged(x,fields,v,['source','explanation']),title:requireTitle(v),sourceUrl:validLink(v.sourceUrl,'Originalquelle')||links[0]?.url||'',steps:lines(v.steps),materials:old.materials||{background:[],checklists:[]},links,deleted:false};}});
+        build:(v,old,links,refs)=>{if(String(v.category).startsWith('Schema'))throw Error('Für ein Lernschema bitte den Bereich Wissen verwenden.');return {...old,related:refs,academyChapters:chapters.filter(c=>v['chapter_'+c[0]]).map(c=>c[0]),...shelfValues(v),...cleanTextValues(v,['category','stand','reviewOwner','lastReviewed','reviewDue','status']),...plainRichUnchanged(x,fields,v,['source','explanation']),title:requireTitle(v),sourceUrl:validLink(v.sourceUrl,'Originalquelle')||links[0]?.url||'',steps:lines(v.steps),materials:old.materials||{background:[],checklists:[]},links,deleted:false};}});
     }
     async function categoryEditor(){
       if(!isEditing()||!await ost574Pin())return;
       const cats=list(currentData.literatureCategories).map(x=>typeof x==='string'?x:x?.name).filter(Boolean);
-      ost576Modal('Literaturkategorien bearbeiten',[field('names','Kategorien (eine pro Zeile). Bestehende Tags können beim Artikel angepasst werden.',cats.join('\n'),'textarea',{required:true})],async v=>{const next=[...new Set(lines(v.names))];if(!next.length)throw Error('Mindestens eine Kategorie erforderlich.');await mutate('literatureCategories',null,()=>next);reload();return true;});
+      ost576Modal('Literaturkategorien bearbeiten',[field('names','Kategorien (eine pro Zeile). Entfernte Kategorien werden automatisch nach Thema zugeordnet.',cats.join('\n'),'textarea',{required:true})],async v=>{const next=[...new Set(lines(v.names))];if(!next.length)throw Error('Mindestens eine Kategorie erforderlich.');await mutate('literatureCategories',null,latest=>{if(JSON.stringify(latest)!==JSON.stringify(currentData.literatureCategories))throw Error('Kategorien wurden inzwischen geändert. Bitte neu laden.');return next;});reload();return true;});
     }
     async function practiceSkillEditor(action,id){
       if(!await ost574Pin())return;
@@ -863,7 +844,12 @@
       if(action==='add-guideline'||action==='edit-guideline')return guidelineEditor(id?existing('algorithms',id):null);
       if(action==='edit-categories')return categoryEditor();
     }
-    return {start:async active=>{try{if(active==='home')await home();else if(active==='practice')await practice();else if(active==='wissen')await knowledge();else if(active==='changes')await changes();alignBackWithHeading();}catch(e){console.error('OST Academy:',e);const out=content()||root;out.innerHTML=empty('Inhalte konnten nicht vollständig geladen werden. Bitte Seite neu laden.');updateStatus();}}};
+    return {start:async active=>{try{
+      if(params.get('tab')==='literatur'){
+        location.replace(shelfUrl(active==='practice',params.get('typ')||'articles',params.get('id')));
+        return;
+      }
+      if(active==='home')await home();else if(active==='practice')await practice();else if(active==='wissen')await knowledge();else if(active==='changes')await changes();alignBackWithHeading();}catch(e){console.error('OST Academy:',e);const out=content()||root;out.innerHTML=empty('Inhalte konnten nicht vollständig geladen werden. Bitte Seite neu laden.');updateStatus();}}};
   }
   window.OSTAcademy={start:(ctx,active)=>create(ctx).start(active)};
 })();

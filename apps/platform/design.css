@@ -1213,8 +1213,6 @@ body[data-rs-knowledge] #ac-content :is(h1,.ac-title-row h1,.ac-page-title){font
 body[data-rs-knowledge] #ac-content .rs-topic-grid{margin:18px 0 26px;gap:14px}
 body[data-rs-knowledge] #ac-content .rs-topic-grid a{overflow-wrap:normal;hyphens:auto}
 @media(min-width:851px) and (max-width:1090px){body #ac-content .rs-topic-grid:not(.rs-equal){grid-template-columns:repeat(2,minmax(0,1fr))}}
-#rs-lit .rs-education-list a .rs-lit-name{display:inline!important;color:inherit!important;font-weight:400!important;background:none!important;width:auto;height:auto}
-#rs-lit .rs-education-list a small{font-weight:400}
 .rs-lit-topics{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 body #rs-lit .rs-lit-topics button{min-height:34px;width:auto;margin:0;padding:6px 11px;background:white;border:1px solid #dce1e7;border-radius:20px;color:#314258;font:500 13px/1.3 system-ui}
 body #rs-lit .rs-lit-topics button[aria-pressed=true]{color:white;background:#b01232;border-color:#b01232}
@@ -1290,9 +1288,12 @@ body #ac-content .rs-topic-heading .ac-title-row{min-width:0;margin:0!important}
 .rs-lit-list details:is([open],:hover){border-color:#dfacb7}
 .rs-lit-list details:is([open],:hover) summary{background:#fff4f6}
 .rs-lit-title{font:400 15px/1.4 system-ui;min-width:0;overflow-wrap:anywhere;color:var(--rs-ink)}
-#ac-practice-literature .rs-lit-title{font-weight:650}
 .rs-lit-title small{display:block;color:#546576;font-weight:400}
 .rs-lit-body{padding:16px;overflow-wrap:anywhere;line-height:1.55}
 .rs-lit-body :is(p,.ac-tags):empty{display:none}
 .rs-lit-body .ac-button{max-width:100%;white-space:normal;box-sizing:border-box}
-.rs-lit-detail-link{display:block;width:fit-content;margin-top:12px;color:var(--rs-red);font-weight:650;font-size:14px}
+
+#rs-lit,.rs-lit-list details{scroll-margin-top:calc(var(--rs-nav-height,60px) + 12px)}
+#rs-lit .rs-lit-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+#rs-lit .rs-lit-tools button{margin:0;min-height:36px;width:auto;max-width:100%;padding:7px 12px}
+.rs-directory .rs-equal>a:last-child:nth-child(even){grid-column:1/-1}
