@@ -340,9 +340,6 @@
   background:white!important;color:var(--rs-ink)!important;border:1px solid var(--rs-edge)!important;
   border-radius:14px!important;font:700 16px/1.35 system-ui!important;text-align:left;text-decoration:none;cursor:pointer
  }
- .admin-shell .rs-admin-menu>*::after{content:"→";color:var(--rs-red);font-size:21px}
- .admin-shell .rs-admin-menu>button::after{content:"＋"}
- .admin-shell .rs-admin-menu>button[aria-expanded=true]::after{content:"−";color:white}
  .admin-shell .rs-admin-menu>:is(button,a):hover{background:var(--rs-soft)!important}
  .admin-shell .rs-admin-menu>button[aria-expanded=true]{background:var(--rs-red)!important;color:white!important}
  @media(min-width:700px){
@@ -1250,14 +1247,14 @@ body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open],:focus-within)
 }
 body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open]) summary{background:#fff4f6!important}
 body #ac-skills .rs-skills summary:focus-visible{outline:2px solid #ad1230;outline-offset:-3px;border-radius:11px}
-body :is(#ac-skills,#reportList) summary .rd-chevron{
+body :is(#ac-skills,#reportList,.rs-lit-list,#adminMenu) .rd-chevron{
   display:grid;place-items:center;margin-left:auto;flex:none;width:30px;height:30px;
   border-radius:50%;background:#fce8ed;color:#ad1230
 }
-body :is(#ac-skills,#reportList) summary .rd-chevron svg{width:18px;height:18px;margin:0;color:inherit}
-body :is(#ac-skills,#reportList) details[open] .rd-chevron{background:#ad1230;color:white}
+body :is(#ac-skills,#reportList,.rs-lit-list,#adminMenu) .rd-chevron svg{width:18px;height:18px;margin:0;color:inherit}
+body :is(#ac-skills,#reportList,.rs-lit-list) details[open]>summary .rd-chevron{background:#ad1230;color:white}
 @media(prefers-reduced-motion:no-preference){
-  :is(#ac-skills,#reportList) .rd-chevron svg{transition:transform .16s ease}
+  :is(#ac-skills,#reportList,.rs-lit-list,#adminMenu) .rd-chevron svg{transition:transform .16s ease}
 }
 
 body[data-rs-knowledge] #ac-content .rs-topic-list[data-topic="werte"]{gap:22px;margin-top:20px}
@@ -1282,3 +1279,20 @@ body[data-rs-knowledge] #ac-content .rs-topic-list[data-topic="werte"] h2{
 body #ac-content .rs-topic-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 body[data-rs-knowledge] #ac-content .rs-topic-heading :is(h1,.ac-title-row h1){margin:0!important}
 body #ac-content .rs-topic-heading .ac-title-row{min-width:0;margin:0!important}
+
+#adminMenu button[aria-expanded=true] .rd-chevron{background:white;color:var(--rs-red)}
+#adminMenu button[aria-expanded=true] .rd-chevron svg,.rs-lit-list details[open]>summary .rd-chevron svg{transform:rotate(90deg)}
+.rs-lit-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.rs-lit-list details{background:white;border:1px solid var(--rs-edge);border-radius:12px;min-width:0;overflow:hidden}
+.rs-lit-list summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 14px;cursor:pointer;background:#f7f9fb;list-style:none;box-sizing:border-box}
+.rs-lit-list summary::-webkit-details-marker{display:none}
+.rs-lit-list summary:focus-visible{outline:2px solid var(--rs-red);outline-offset:-3px;border-radius:11px}
+.rs-lit-list details:is([open],:hover){border-color:#dfacb7}
+.rs-lit-list details:is([open],:hover) summary{background:#fff4f6}
+.rs-lit-title{font:400 15px/1.4 system-ui;min-width:0;overflow-wrap:anywhere;color:var(--rs-ink)}
+#ac-practice-literature .rs-lit-title{font-weight:650}
+.rs-lit-title small{display:block;color:#546576;font-weight:400}
+.rs-lit-body{padding:16px;overflow-wrap:anywhere;line-height:1.55}
+.rs-lit-body :is(p,.ac-tags):empty{display:none}
+.rs-lit-body .ac-button{max-width:100%;white-space:normal;box-sizing:border-box}
+.rs-lit-detail-link{display:block;width:fit-content;margin-top:12px;color:var(--rs-red);font-weight:650;font-size:14px}

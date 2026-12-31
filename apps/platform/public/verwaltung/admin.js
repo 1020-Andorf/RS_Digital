@@ -13,6 +13,12 @@
  function action(label,fn,disabled=false,cls=""){
   const b=el("button",cls,label);b.type="button";b.disabled=busy||disabled;b.onclick=fn;return b;
  }
+ function chevron(){
+    const arrow=el("span","rd-chevron");
+    arrow.setAttribute("aria-hidden","true");
+    arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+    return arrow;
+ }
  function setupReports(switchPanel){
   const endpoint="/api/wissen/admin/feedback";
   const toggle=$("showReports"),badge=$("reportCount"),list=$("reportList");
@@ -38,10 +44,7 @@
     const time=new Date(report.createdAt);
     const stamp=Number.isNaN(time.getTime())?"":date.format(time);
     copy.append(el("strong","",report.title),el("small","",[stamp,report.status].filter(Boolean).join(" · ")));
-    const arrow=el("span","rd-chevron");
-    arrow.setAttribute("aria-hidden","true");
-    arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
-    summary.append(copy,arrow);
+    summary.append(copy,chevron());
     body.append(el("p","",report.message));
     card.append(summary,body);
     if(!done){
@@ -192,6 +195,7 @@
    me=(await api("/api/me")).user;
    if(me?.role!=="admin")throw Error("Administratorberechtigung erforderlich");
    const toggle=$("showUsers");
+   for(const button of $("adminMenu").querySelectorAll("button[aria-controls]"))button.append(chevron());
    $("adminMenu").hidden=false;status("");
    let loaded=false;
    function switchPanel(current){
