@@ -60,7 +60,9 @@ export default {
    if(url.pathname==="/admin/feedback"&&request.method==="GET"){
     if(!(await editorAllowed(request,env)))return json({error:'Unauthorized'},401,cors);
     if(!feedbackAvailable(env))return json({error:'Feedback-Speicher nicht eingerichtet'},503,cors);
-    const {entries,cursor,list_complete}=await feedbackEntries(env);return json({items:entries.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)),cursor,list_complete},200,cors);
+    cors["Cache-Control"]="private, no-store";
+    const {entries,cursor,list_complete}=await feedbackEntries(env,url.searchParams.get("cursor")||undefined,url.searchParams.get("paged")==="1"?40:100);
+    return json({items:entries.sort((a,b)=>b.createdAt.localeCompare(a.createdAt)),cursor,list_complete},200,cors);
    }
    const feedbackStatus=url.pathname.match(/^\/admin\/feedback\/([a-z0-9-]+)$/);
    if(feedbackStatus&&request.method==='PATCH'){
@@ -171,14 +173,18 @@ async function feedbackWrite(env,key,value,ttl){
  return env.BACKUPS.put(feedbackObjectKey(key),JSON.stringify(value),{httpMetadata:{contentType:'application/json'}});
 }
 async function feedbackRateLimited(env,key){const obj=await feedbackRead(env,key);return Boolean(obj&&Number(obj.expires)>Date.now())}
-async function feedbackEntries(env){
+async function feedbackEntries(env,cursor,limit){
  if(env.FEEDBACK_KV){
-  const result=await env.FEEDBACK_KV.list({prefix:'feedback:',limit:100});
+  const result=await env.FEEDBACK_KV.list({prefix:'feedback:',limit,cursor});
   const entries=(await Promise.all(result.keys.map(k=>feedbackRead(env,k.name)))).filter(Boolean);
   return {entries,cursor:result.cursor,list_complete:result.list_complete};
  }
- if(env.CONTENT_DB&&!env.BACKUPS){const rows=(await env.CONTENT_DB.prepare("SELECT data FROM knowledge_feedback WHERE key LIKE 'feedback:%' ORDER BY key LIMIT 101").all()).results;return {entries:rows.slice(0,100).map(x=>JSON.parse(x.data)),list_complete:rows.length<=100,cursor:null};}
- const result=await env.BACKUPS.list({prefix:'private-feedback/feedback:',limit:100});
+ if(env.CONTENT_DB&&!env.BACKUPS){
+  const rows=(await env.CONTENT_DB.prepare("SELECT key,data FROM knowledge_feedback WHERE key LIKE 'feedback:%' AND key>? ORDER BY key LIMIT 101").bind(cursor||"").all()).results;
+  const more=rows.length>100;
+  return {entries:rows.slice(0,100).map(x=>JSON.parse(x.data)),list_complete:!more,cursor:more?rows[99].key:null};
+ }
+ const result=await env.BACKUPS.list({prefix:'private-feedback/feedback:',limit,cursor});
  const entries=(await Promise.all(result.objects.map(async obj=>{const record=await env.BACKUPS.get(obj.key);return record?await record.json():null}))).filter(Boolean);
  return {entries,cursor:result.cursor,list_complete:result.truncated===false};
 }

@@ -3,6 +3,8 @@
 @layer rsDesign {
 @media screen {
  :root{--rs-red:#b51230;--rs-soft:#fff0f2;--rs-ink:#202d40;--rs-edge:#dfe3e9;--rs-paper:#f6f7f9;--rs-lift:0 3px 12px #24324908;--rs-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ html:has(>body[data-rs-exam-page]){background:var(--rs-paper)!important}
+ body[data-rs-exam-page]{min-height:100vh;min-height:100dvh;box-sizing:border-box}
  body:not(:has(.tv-disclaimer)){background:var(--rs-paper)!important;color:var(--rs-ink)!important;font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important}
  body{accent-color:var(--rs-red)}
  :focus-visible{outline:3px solid #2362af!important;outline-offset:2px!important}
@@ -1248,14 +1250,14 @@ body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open],:focus-within)
 }
 body #ac-skills .rs-skills details.ac-skill-item:is(:hover,[open]) summary{background:#fff4f6!important}
 body #ac-skills .rs-skills summary:focus-visible{outline:2px solid #ad1230;outline-offset:-3px;border-radius:11px}
-body #ac-skills summary .rd-chevron{
+body :is(#ac-skills,#reportList) summary .rd-chevron{
   display:grid;place-items:center;margin-left:auto;flex:none;width:30px;height:30px;
   border-radius:50%;background:#fce8ed;color:#ad1230
 }
-body #ac-skills summary .rd-chevron svg{width:18px;height:18px;margin:0;color:inherit}
-body #ac-skills details[open] .rd-chevron{background:#ad1230;color:white}
+body :is(#ac-skills,#reportList) summary .rd-chevron svg{width:18px;height:18px;margin:0;color:inherit}
+body :is(#ac-skills,#reportList) details[open] .rd-chevron{background:#ad1230;color:white}
 @media(prefers-reduced-motion:no-preference){
-  #ac-skills .rd-chevron svg{transition:transform .16s ease}
+  :is(#ac-skills,#reportList) .rd-chevron svg{transition:transform .16s ease}
 }
 
 body[data-rs-knowledge] #ac-content .rs-topic-list[data-topic="werte"]{gap:22px;margin-top:20px}

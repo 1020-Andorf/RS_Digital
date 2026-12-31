@@ -13,6 +13,95 @@
  function action(label,fn,disabled=false,cls=""){
   const b=el("button",cls,label);b.type="button";b.disabled=busy||disabled;b.onclick=fn;return b;
  }
+ function setupReports(switchPanel){
+  const endpoint="/api/wissen/admin/feedback";
+  const toggle=$("showReports"),badge=$("reportCount"),list=$("reportList");
+  const info=$("reportStatus"),reload=$("refreshReports");
+  const date=new Intl.DateTimeFormat("de-AT",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Vienna"});
+  let reports=[],done=false,pending=false,loaded=false;
+  function renderReports(){
+   const open=reports.filter(r=>r.status!=="erledigt").length;
+   badge.hidden=!open;
+   badge.textContent=String(open);
+   badge.setAttribute("aria-label",open+" offen");
+   $("openReports").textContent="Offen ("+open+")";
+   $("doneReports").textContent="Erledigt ("+(reports.length-open)+")";
+   $("openReports").setAttribute("aria-pressed",String(!done));
+   $("doneReports").setAttribute("aria-pressed",String(done));
+   const expanded=new Set([...list.querySelectorAll("details[open]")].map(node=>node.dataset.report));
+   list.replaceChildren();
+   for(const report of reports){
+    if((report.status==="erledigt")!==done)continue;
+    const card=el("details","report-card"),summary=el("summary"),copy=el("span"),body=el("div","report-body");
+    card.dataset.report=report.id;
+    card.open=expanded.has(report.id);
+    const time=new Date(report.createdAt);
+    const stamp=Number.isNaN(time.getTime())?"":date.format(time);
+    copy.append(el("strong","",report.title),el("small","",[stamp,report.status].filter(Boolean).join(" · ")));
+    const arrow=el("span","rd-chevron");
+    arrow.setAttribute("aria-hidden","true");
+    arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+    summary.append(copy,arrow);
+    body.append(el("p","",report.message));
+    card.append(summary,body);
+    if(!done){
+     const finish=el("button","primary","Erledigt");
+     finish.type="button";
+     finish.setAttribute("aria-label","Erledigt – "+report.title);
+     finish.onclick=()=>run(async()=>{
+      const result=await api(endpoint+"/"+encodeURIComponent(report.id),"PATCH",{status:"erledigt"});
+      if(result.ok!==true)throw Error("Status konnte nicht gespeichert werden.");
+      report.status="erledigt";
+      renderReports();
+      info.textContent="Als erledigt markiert.";
+      (list.querySelector("summary")||$("openReports")).focus();
+     });
+     body.append(finish);
+    }
+    list.append(card);
+   }
+   if(!list.children.length)list.append(el("p","",done?"Noch keine erledigten Meldungen.":"Keine offenen Meldungen."));
+  }
+  async function run(task){
+   if(pending)return;
+   pending=true;
+   const buttons=$("reportPanel").querySelectorAll("button");
+   buttons.forEach(b=>b.disabled=true);
+   info.textContent="Bitte warten …";
+   try{await task();}
+   catch(error){
+    info.textContent=error.message+" Bitte erneut versuchen.";
+    if(!loaded){badge.textContent="!";badge.hidden=false;badge.setAttribute("aria-label","Abruf fehlgeschlagen");}
+   }finally{pending=false;buttons.forEach(b=>b.disabled=false);}
+  }
+  function loadReports(){
+   return run(async()=>{
+    const entries=new Map(),seen=new Set();
+    let cursor="";
+    do{
+     const data=await api(endpoint+"?paged=1"+(cursor?"&cursor="+encodeURIComponent(cursor):""));
+     if(!Array.isArray(data.items))throw Error("Ungültige Meldungsliste.");
+     for(const item of data.items)entries.set(item.id,item);
+     if(data.list_complete!==false)break;
+     cursor=data.cursor;
+     if(!cursor||seen.has(cursor))throw Error("Meldungsliste unvollständig.");
+     seen.add(cursor);
+    }while(cursor);
+    reports=[...entries.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+    loaded=true;
+    info.textContent="";
+    renderReports();
+   });
+  }
+  toggle.onclick=()=>{
+   switchPanel(toggle);
+   if(!$("reportPanel").hidden){done=false;if(loaded)renderReports();loadReports();}
+  };
+  reload.onclick=loadReports;
+  $("openReports").onclick=()=>{done=false;if(loaded)renderReports();else loadReports();};
+  $("doneReports").onclick=()=>{done=true;if(loaded)renderReports();else loadReports();};
+  loadReports();
+ }
  function render(){
   const q=$("search").value.trim().toLocaleLowerCase("de-AT"),filter=$("filter").value;
   const filtered=users.filter(u=>(!q||[u.display_name,u.email,u.initials].join(" ").toLocaleLowerCase("de-AT").includes(q))&&(filter==="all"||filter==="active"&&u.active||filter==="inactive"&&!u.active||filter==="admin"&&u.role==="admin"));
@@ -145,6 +234,7 @@
      switchPanel(button);
     };
    }
+   setupReports(switchPanel);
    await toggle.onclick();
   }catch(e){status(e.message,"error");}
  })();

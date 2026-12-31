@@ -359,7 +359,7 @@
         content().innerHTML=`<div class="rs-directory"><h1>Ausbildung</h1>
           ${search('Ausbildung durchsuchen …','ac-practice-search')}<div id="ac-practice-results" class="ac-results" hidden></div>
           <div class="rs-topic-grid rs-equal">${areas.sort(([a],[b])=>order.indexOf(a)-order.indexOf(b)).map(([id,label,ico])=>
-            `<a href="${practiceUrl(id)}"><span>${icon(ico)}</span><strong>${label}</strong>${icon('arrow')}</a>`).join('')}</div></div>`;
+            `<a href="${practiceUrl(id)}"><span>${icon(ico)}</span><strong>${label}</strong></a>`).join('')}</div></div>`;
         $('#ac-practice-search').oninput=e=>{const q=norm(e.target.value.trim()),out=$('#ac-practice-results');out.hidden=q.length<2;out.innerHTML=out.hidden?'':index.filter(x=>norm(x.title+' '+x.kind).includes(q)).slice(0,20).map(x=>`<a class="ac-result" href="${esc(x.href)}"><span><small>${esc(x.kind)}</small><strong>${esc(x.title)}</strong></span>${icon('arrow')}</a>`).join('')|| (out.hidden?'':empty('Keine passenden Inhalte gefunden.'));};
       }else if(tab==='fortschritt'){
         await progressPage(base);

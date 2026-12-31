@@ -88,3 +88,23 @@ test("Ausbildungsfortschritt initialisiert auch bestehende D1-Datenbank ohne neu
  const r=await req(e,"/progress");assert.equal(r.status,200);assert.deepEqual((await r.json()).items,[]);
  assert.equal((await store.saveBackup(e)).collections,store.CONTENT_NAMES.length);
 });
+
+test("Fehlermeldungen über 100 Einträge, Zugriff und Abschluss",async()=>{
+ const env=await createEnv();
+ for(let i=0;i<105;i++){
+  const id=String(i).padStart(3,"0");
+  const data=JSON.stringify({id,createdAt:new Date().toISOString(),status:"offen"});
+  await env.CONTENT_DB.prepare("INSERT INTO knowledge_feedback VALUES(?,?,?)").bind("feedback:"+id,data,null).run();
+ }
+ const path="/admin/feedback";
+ const page=async p=>(await req(env,p,"GET",undefined,true)).json();
+ const first=await page(path);
+ assert.equal(first.list_complete,false);
+ const last=await page(path+"?cursor="+encodeURIComponent(first.cursor));
+ assert.equal(last.list_complete,true);
+ assert.equal(new Set([...first.items,...last.items].map(x=>x.id)).size,105);
+ const patch=admin=>req(env,path+"/002","PATCH",{status:"erledigt"},admin);
+ assert.equal((await patch(false)).status,401);
+ assert.equal((await patch(true)).status,200);
+ assert.equal((await page(path)).items.find(x=>x.id==="002").status,"erledigt");
+});

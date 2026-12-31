@@ -8,6 +8,7 @@
     <button type="button" id="showUsers" aria-expanded="false" aria-controls="adminContent">Benutzerverwaltung</button>
     <button type="button" data-page="/verwaltung/training-tools" aria-controls="trainingPanel" aria-expanded="false">Trainingsverwaltung</button>
     <button type="button" data-page="/praxisanleiter/nachweis" aria-controls="proofPanel" aria-expanded="false">Ausbildungsnachweis</button>
+    <button type="button" id="showReports" aria-controls="reportPanel" aria-expanded="false"><span>Fehlermeldungen <span id="reportCount" hidden></span></span></button>
   </div>
   <p id="status" role="status" aria-live="polite">Zugriff wird geprüft …</p>
   <div class="admin-grid" id="adminContent" hidden>
@@ -31,6 +32,18 @@
   </div>
   <section id="trainingPanel" class="admin-sub" aria-label="Trainingsverwaltung" hidden></section>
   <section id="proofPanel" class="admin-sub" aria-label="Ausbildungsnachweis" hidden></section>
+  <section id="reportPanel" class="admin-sub panel" aria-labelledby="reportTitle" hidden>
+    <div class="report-head">
+      <h2 id="reportTitle">Fehlermeldungen</h2>
+      <button type="button" id="refreshReports">Aktualisieren</button>
+    </div>
+    <div class="report-filters" role="group" aria-label="Status filtern">
+      <button type="button" aria-pressed="true" id="openReports">Offen</button>
+      <button type="button" aria-pressed="false" id="doneReports">Erledigt</button>
+    </div>
+    <div id="reportStatus" role="status"></div>
+    <div id="reportList"></div>
+  </section>
   <dialog id="actionDialog" aria-labelledby="actionTitle" aria-describedby="actionDescription">
     <form method="dialog" id="actionForm"><h2 id="actionTitle"></h2><p id="actionDescription"></p><label id="initialsLabel" hidden>Neues Kürzel<input id="initials" maxlength="12" autocomplete="off"></label><fieldset id="permissionFields" class="permissions" hidden><legend>Plattformrechte</legend><label><input type="checkbox" id="permissionExam"> Digitale RS Prüfung</label><label><input type="checkbox" id="permissionEdit"> Inhalte bearbeiten (Wissen, Praxisanleiter, VitaSim)</label></fieldset><div class="dialog-actions"><button value="cancel" type="submit" formnovalidate>Abbrechen</button><button id="actionConfirm" class="primary" value="confirm" type="submit">Bestätigen</button></div></form>
   </dialog>

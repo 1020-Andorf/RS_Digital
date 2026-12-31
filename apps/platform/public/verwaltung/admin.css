@@ -43,3 +43,24 @@ dialog{max-width:min(470px,calc(100% - 32px));width:100%;border:1px solid var(--
 .room-form input:not([type=checkbox]){width:100%;border:1px solid #ced5dc;border-radius:10px;padding:12px;background:white}
 .room-form .room-actions{justify-content:flex-end;margin-top:12px}
 .room-form input[type=checkbox]{width:18px;height:18px;accent-color:#b31232}
+
+#reportCount:not([hidden]){display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;margin-left:4px;border-radius:20px;font:700 13px system-ui;background:#b51230;color:white;vertical-align:middle}
+#showReports[aria-expanded=true] #reportCount{background:white;color:#b51230}
+#reportPanel .report-head,#reportPanel .report-filters{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#reportPanel .report-head{justify-content:space-between}
+#reportPanel :is(h2,h3,p){margin:0}
+#reportPanel .report-filters button[aria-pressed=true]{background:#fff0f2!important;color:#ac1130!important;border-color:#e4a6b0!important}
+#reportList{display:grid;gap:10px;min-width:0}
+#reportStatus:empty{display:none}
+.report-card{min-width:0;border:1px solid #dce3e9;border-radius:12px;overflow:hidden;background:white}
+.report-card summary{display:flex;align-items:center;gap:12px;list-style:none;padding:12px 14px;cursor:pointer;background:#f7f9fb}
+.report-card summary::-webkit-details-marker{display:none}
+.report-card summary:focus-visible{outline:2px solid #ad1230;outline-offset:-3px;border-radius:11px}
+.report-card summary>span:first-child{min-width:0;overflow-wrap:anywhere}
+.report-card small{display:block;color:#546476;margin-top:3px}
+.report-card:is([open],:hover){border-color:#dfacb7}
+.report-card:is([open],:hover) summary{background:#fff4f6}
+.report-card[open] .rd-chevron svg{transform:rotate(90deg)}
+.report-body{padding:16px;display:grid;gap:14px}
+.report-body p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.report-body button{justify-self:end}
